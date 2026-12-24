@@ -20,6 +20,7 @@ using OurStory.Services.Heartbeats;
 using OurStory.Services.LlmAtmosphere;
 using OurStory.Services.Moments;
 using OurStory.Services.Notifications;
+using OurStory.Services.Reviews;
 using OurStory.Services.Search;
 using OurStory.Services.Settings;
 using OurStory.Services.Shop;
@@ -94,6 +95,7 @@ public static class ServiceCollectionExtensions {
         _ = services.AddSingleton<ICycleInsightService, CycleInsightService>();
         _ = services.AddScoped<ICycleService, CycleService>();
         _ = services.AddScoped<IHeartbeatService, HeartbeatService>();
+        _ = services.AddScoped<IAnnualReviewService, AnnualReviewService>();
         _ = services.AddScoped<IHeartPointService, HeartPointService>();
         _ = services.AddScoped<IShopService, ShopService>();
 
