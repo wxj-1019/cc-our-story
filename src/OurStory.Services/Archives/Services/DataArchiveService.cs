@@ -26,7 +26,7 @@ internal sealed partial class DataArchiveService(
     OurStoryDbContext db,
     StoragePaths paths,
     ConfigurationStore store,
-    OurStoryConfiguration configuration,
+    ActiveConfiguration configuration,
     ISettingsService settings,
     SiteClock clock) : IDataArchiveService {
     private const string UploadsPrefix = "/uploads/";

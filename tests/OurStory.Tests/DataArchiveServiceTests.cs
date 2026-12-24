@@ -215,8 +215,9 @@ public class DataArchiveServiceTests {
         });
         _ = await db.SaveChangesAsync();
         var settings = new SettingsService(db, new MemoryCache(new MemoryCacheOptions()));
-        var clock = new SiteClock(new ActiveConfiguration(store, configuration));
-        return (new DataArchiveService(db, paths, store, configuration, settings, clock), db, paths);
+        var active = new ActiveConfiguration(store, configuration);
+        var clock = new SiteClock(active);
+        return (new DataArchiveService(db, paths, store, active, settings, clock), db, paths);
     }
 
     private static string TempRoot() {
