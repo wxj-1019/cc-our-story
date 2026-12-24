@@ -623,3 +623,18 @@ public enum CycleTagTone {
     /// </summary>
     Active = 3
 }
+
+/// <summary>
+/// 一条搜索结果来自哪里
+/// </summary>
+public enum SearchSource {
+    /// <summary>
+    /// 点点滴滴
+    /// </summary>
+    Moment = 0,
+
+    /// <summary>
+    /// 纪念日
+    /// </summary>
+    Anniversary = 1
+}
