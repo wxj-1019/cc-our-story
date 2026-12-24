@@ -18,6 +18,12 @@ public enum MaintenanceAction {
     /// </summary>
     ResetPassword,
 
+    /// <summary>导出通用 Markdown、JSON 和本地图片</summary>
+    Export,
+
+    /// <summary>生成完整备份 ZIP</summary>
+    Backup,
+
     /// <summary>
     /// 显示帮助信息
     /// </summary>
@@ -33,14 +39,17 @@ public enum MaintenanceAction {
 /// <param name="Action">做什么</param>
 /// <param name="UserName">要重置哪个账号</param>
 /// <param name="NewPassword">指定的新口令；留空则随机生成一串</param>
-public record MaintenanceCommand(MaintenanceAction Action, string UserName = "", string? NewPassword = null) {
+/// <param name="OutputPath">导出目录或备份 ZIP 的路径</param>
+public record MaintenanceCommand(MaintenanceAction Action, string UserName = "", string? NewPassword = null, string? OutputPath = null) {
     private const string ResetFlag = "--reset-password";
     private const string PasswordFlag = "--new-password";
     private const string ListFlag = "--list-accounts";
+    private const string ExportFlag = "--export";
+    private const string BackupFlag = "--backup";
 
     /// <summary>
     /// 这几个开关是给我们自己用的，不能混进 Host 的配置里</summary>
-    private static readonly string[] OwnFlags = [ResetFlag, PasswordFlag, ListFlag, LanBinding.Flag, "--help"];
+    private static readonly string[] OwnFlags = [ResetFlag, PasswordFlag, ListFlag, ExportFlag, BackupFlag, LanBinding.Flag, "--help"];
 
     /// <summary>
     /// 后面不跟值的开关。摘除时不能顺手把下一个参数也吃掉
@@ -60,6 +69,22 @@ public record MaintenanceCommand(MaintenanceAction Action, string UserName = "",
 
         if (Array.Exists(args, arg => string.Equals(arg, ListFlag, StringComparison.OrdinalIgnoreCase))) {
             return new MaintenanceCommand(MaintenanceAction.ListAccounts);
+        }
+
+        var exportPath = ValueOf(args, ExportFlag);
+        if (exportPath is not null) {
+            return new MaintenanceCommand(MaintenanceAction.Export, OutputPath: exportPath);
+        }
+        if (Array.Exists(args, arg => string.Equals(arg, ExportFlag, StringComparison.OrdinalIgnoreCase))) {
+            return new MaintenanceCommand(MaintenanceAction.Help);
+        }
+
+        var backupPath = ValueOf(args, BackupFlag);
+        if (backupPath is not null) {
+            return new MaintenanceCommand(MaintenanceAction.Backup, OutputPath: backupPath);
+        }
+        if (Array.Exists(args, arg => string.Equals(arg, BackupFlag, StringComparison.OrdinalIgnoreCase))) {
+            return new MaintenanceCommand(MaintenanceAction.Help);
         }
 
         var userName = ValueOf(args, ResetFlag);

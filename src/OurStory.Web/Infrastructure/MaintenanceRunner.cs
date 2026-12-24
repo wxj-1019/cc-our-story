@@ -8,6 +8,7 @@ using OurStory.Core.Models;
 using OurStory.Data;
 using OurStory.Services;
 using OurStory.Services.Accounts;
+using OurStory.Services.Archives;
 using OurStory.Services.Settings;
 
 namespace OurStory.Web.Infrastructure;
@@ -41,10 +42,13 @@ public static class MaintenanceRunner {
 
         // 页面上的称呼存在设置表里，账号自己不带名字，列清单时现查一次
         var site = await scope.ServiceProvider.GetRequiredService<ISettingsService>().GetAsync();
+        var archives = scope.ServiceProvider.GetRequiredService<IDataArchiveService>();
 
         return command.Action switch {
             MaintenanceAction.ListAccounts => await ListAsync(users, site),
             MaintenanceAction.ResetPassword => await ResetAsync(users, site, command),
+            MaintenanceAction.Export => await ExportAsync(archives, command),
+            MaintenanceAction.Backup => await BackupAsync(archives, command),
             _ => 0
         };
     }
@@ -93,6 +97,27 @@ public static class MaintenanceRunner {
         return 0;
     }
 
+    private static async Task<int> ExportAsync(IDataArchiveService archives, MaintenanceCommand command) {
+        var path = Path.GetFullPath(command.OutputPath!);
+        var result = await archives.ExportAsync(path);
+
+        Console.WriteLine($"内容已经导出到：{path}");
+        Console.WriteLine($"点点滴滴 {result.MomentCount} 条，纪念日 {result.AnniversaryCount} 条，留言 {result.CommentCount} 条，图片 {result.MediaCount} 个文件。");
+        if (result.MissingMedia.Count > 0) {
+            Console.WriteLine($"有 {result.MissingMedia.Count} 个图片找不到源文件，已在导出目录的 README.md 里注明。");
+        }
+        return 0;
+    }
+
+    private static async Task<int> BackupAsync(IDataArchiveService archives, MaintenanceCommand command) {
+        var path = Path.GetFullPath(command.OutputPath!);
+        var result = await archives.BackupAsync(path);
+
+        Console.WriteLine($"完整备份已经生成：{result.ZipPath}（{result.Bytes} 字节）");
+        Console.WriteLine("备份里有口令哈希和密钥，请妥善保管，不要发送到公开位置。");
+        return 0;
+    }
+
     private static void PrintHelp() {
         Console.WriteLine("""
 
@@ -107,6 +132,8 @@ public static class MaintenanceRunner {
               --reset-password <登录名>            重置口令，随机生成一串并打印出来
               --reset-password <登录名> --new-password <口令>
                                                   重置成指定的口令，至少 8 位
+              --export <目录>                      导出 Markdown、JSON 和本地图片，供阅读或迁移
+              --backup <文件路径>                  生成完整备份 ZIP，含数据库、上传、密钥和配置
               --help                              这份说明
 
             """);

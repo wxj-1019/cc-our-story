@@ -107,4 +107,41 @@ public class MaintenanceCommandTests {
 
         Assert.Equal(args, MaintenanceCommand.StripFrom(args));
     }
+
+    /// <summary>认出内容导出命令和目录</summary>
+    [Fact]
+    public void 认出内容导出命令和目录() {
+        var command = MaintenanceCommand.Parse(["--export", @"D:\backups\export"]);
+
+        Assert.NotNull(command);
+        Assert.Equal(MaintenanceAction.Export, command.Action);
+        Assert.Equal(@"D:\backups\export", command.OutputPath);
+    }
+
+    /// <summary>认出完整备份命令和文件路径</summary>
+    [Fact]
+    public void 认出完整备份命令和文件路径() {
+        var command = MaintenanceCommand.Parse(["--backup", @"D:\backups\ourstory.zip"]);
+
+        Assert.NotNull(command);
+        Assert.Equal(MaintenanceAction.Backup, command.Action);
+        Assert.Equal(@"D:\backups\ourstory.zip", command.OutputPath);
+    }
+
+    /// <summary>导出或备份没有给路径时显示帮助，不启动站点</summary>
+    [Theory]
+    [InlineData("--export")]
+    [InlineData("--backup")]
+    public void 导出或备份没有给路径时显示帮助(string flag) {
+        Assert.Equal(MaintenanceAction.Help, MaintenanceCommand.Parse([flag])!.Action);
+    }
+
+    /// <summary>导出备份的开关和路径都会从 Host 参数里摘掉</summary>
+    [Fact]
+    public void 导出备份的开关和路径都会被摘掉() {
+        var kept = MaintenanceCommand.StripFrom(
+            ["--export", @"D:\backups\export", "--backup", @"D:\backups\a.zip", "--urls", "http://localhost:5080"]);
+
+        Assert.Equal(["--urls", "http://localhost:5080"], kept);
+    }
 }

@@ -1,0 +1,46 @@
+@page "/admin/backup"
+@model OurStory.Web.Areas.Admin.Pages.BackupModel
+@{
+    ViewData["ActiveMenu"] = "backup";
+    ViewData["Eyebrow"] = "DATA";
+    ViewData["Title"] = "导出与备份";
+}
+
+<div class="admin-panel">
+    <h2>@Icon("file-down")内容导出</h2>
+    <p class="admin-panel-hint">
+        每条点点滴滴导出为一个 Markdown 文件，正文引用的图片一起打包；另含纪念日、留言和不含敏感信息的站点设置。
+        这些内容离开本站也能阅读，将来迁移到其它软件时也可以使用。
+    </p>
+    <form method="post" asp-page-handler="Export">
+        <div class="form-actions">
+            <button class="btn" type="submit">@Icon("download")下载内容导出 ZIP</button>
+        </div>
+    </form>
+</div>
+
+<div class="admin-panel">
+    <h2>@Icon("archive")完整备份</h2>
+    <p class="admin-panel-hint">
+        包含数据库的一致性副本、上传的原始图片、数据保护密钥和运行配置，可用来原样恢复整个站点。
+        缩略图缓存不包含在内，恢复后会自动重新生成。
+    </p>
+    <p class="admin-error">
+        @Icon("circle-alert")备份文件里有口令哈希和密钥。请像保护数据库一样保管，不要发送到公开位置。
+    </p>
+    <form method="post" asp-page-handler="Backup">
+        <div class="form-actions">
+            <button class="btn" type="submit">@Icon("download")下载完整备份 ZIP</button>
+        </div>
+    </form>
+</div>
+
+<div class="admin-panel">
+    <h2>@Icon("server-cog")服务器上的定时备份</h2>
+    <p class="admin-panel-hint">
+        容器里可以直接执行下面两条维护命令，执行完就退出，不会启动站点。
+        把第二条放进定时任务即可每天生成备份，并定期把备份文件复制到另一台机器。
+    </p>
+    <pre><code>docker compose exec web dotnet OurStory.Web.dll --export /data/exports/latest
+docker compose exec web dotnet OurStory.Web.dll --backup /data/backups/ourstory-$(date +%F).zip</code></pre>
+</div>
