@@ -214,14 +214,50 @@ public class OnThisDayTests {
         Assert.Empty(items);
     }
 
+    /// <summary>在真正的 SQLite 提供程序上再跑一遍：时间段拼成的 UNION ALL、只取几列的投影都翻译得了，结果和规则一致。</summary>
+    [Fact]
+    public async Task 在SQLite上按同样的规则取数() {
+        await using var harness = SqliteHarness.Create();
+        var (_, girlId) = await harness.SeedCoupleAsync();
+        harness.Db.Moments.AddRange(
+            Item(1, "前年的今天", new DateTimeOffset(2024, 12, 23, 16, 30, 0, TimeSpan.Zero), authorId: girlId),
+            Item(2, "去年的今天", new DateTimeOffset(2025, 12, 24, 8, 0, 0, TimeSpan.Zero), authorId: girlId),
+            Item(3, "去年的草稿", new DateTimeOffset(2025, 12, 24, 9, 0, 0, TimeSpan.Zero), MomentStatus.Draft, authorId: girlId),
+            Item(4, "上锁的记录", new DateTimeOffset(2025, 12, 24, 11, 0, 0, TimeSpan.Zero), password: "1234", authorId: girlId));
+        _ = await harness.Db.SaveChangesAsync();
+
+        var items = await Service(harness.Db, "Asia/Shanghai").GetOnThisDayAsync(MomentViewer.Anonymous, Today);
+
+        Assert.Equal(["去年的今天", "前年的今天"], items.Select(item => item.Title));
+        Assert.Equal(new DateTime(2025, 12, 24, 8, 0, 0), items[0].MomentDate);
+    }
+
+    /// <summary>查询是只读的，取出来的记录不进变更跟踪。</summary>
+    [Fact]
+    public async Task 查询不会把记录放进变更跟踪() {
+        await using var harness = SqliteHarness.Create();
+        var (_, girlId) = await harness.SeedCoupleAsync();
+        _ = harness.Db.Moments.Add(Item(1, "去年的今天", new DateTimeOffset(2025, 12, 24, 8, 0, 0, TimeSpan.Zero), authorId: girlId));
+        _ = await harness.Db.SaveChangesAsync();
+        harness.Db.ChangeTracker.Clear();
+        var service = Service(harness.Db);
+
+        var items = await service.GetOnThisDayAsync(MomentViewer.Anonymous, Today);
+
+        Assert.Single(items);
+        Assert.Empty(harness.Db.ChangeTracker.Entries<Moment>());
+    }
+
     private static Moment Item(
         int id,
         string title,
         DateTimeOffset momentDate,
         MomentStatus status = MomentStatus.Published,
         string? password = null,
-        string? coverUrl = null) => new() {
+        string? coverUrl = null,
+        int authorId = 0) => new() {
         Id = id,
+        AuthorId = authorId,
         Title = title,
         Slug = "slug-" + id,
         Status = status,
