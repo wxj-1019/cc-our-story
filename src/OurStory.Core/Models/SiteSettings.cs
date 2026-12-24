@@ -89,6 +89,9 @@ public class SiteSettings {
     /// </summary>
     public bool AllowGuestComments { get; set; } = true;
 
+    /// <summary>获取或设置整站是否仅情侣可见；打开后没登录的人只能看到登录页</summary>
+    public bool MembersOnly { get; set; }
+
     /// <summary>
     /// 获取或设置同一个人一天最多记多少次心动
     /// </summary>
@@ -239,6 +242,10 @@ public static class SettingKeys {
     /// 表示 AllowGuestComments
     /// </summary>
     public const string AllowGuestComments = "comments.allowGuest";
+    /// <summary>
+    /// 表示 MembersOnly
+    /// </summary>
+    public const string MembersOnly = "site.membersOnly";
     /// <summary>
     /// 表示 HeartbeatDailyLimit
     /// </summary>
