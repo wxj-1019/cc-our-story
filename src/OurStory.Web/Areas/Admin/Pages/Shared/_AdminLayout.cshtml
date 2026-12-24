@@ -24,6 +24,10 @@
 	};
 
 	var quick = menu.Where(item => item.Quick).Take(3).ToArray();
+	if (site.PersonalMode)
+	{
+		menu = menu.Where(item => item.Key is not ("affinity" or "cycles" or "shop" or "atmosphere")).ToArray();
+	}
 }
 <!doctype html>
 <html lang="zh-CN">

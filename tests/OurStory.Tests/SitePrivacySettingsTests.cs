@@ -146,6 +146,51 @@ public class SitePrivacySettingsTests {
         }
     }
 
+    /// <summary>个人模式默认关闭，开启后下一次读取就生效。</summary>
+    [Fact]
+    public async Task 个人模式默认关闭且保存后立即生效() {
+        await using var db = TestDoubles.Database(nameof(个人模式默认关闭且保存后立即生效));
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var service = new SettingsService(db, cache);
+
+        Assert.False(new SiteSettings().PersonalMode);
+        Assert.False((await service.GetAsync()).PersonalMode);
+
+        var site = await service.GetAsync();
+        site.PersonalMode = true;
+        await service.SaveAsync(site);
+
+        Assert.True((await new SettingsService(db, cache).GetAsync()).PersonalMode);
+        Assert.Equal("1", await service.GetRawAsync(SettingKeys.PersonalMode));
+    }
+
+    /// <summary>后台打开个人模式后，保存进设置。</summary>
+    [Fact]
+    public async Task 后台打开个人模式后保存进设置() {
+        await using var db = TestDoubles.Database(nameof(后台打开个人模式后保存进设置));
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var settings = new SettingsService(db, cache);
+        var root = TempRoot();
+        try {
+            var page = Page(settings, Member(), root);
+            page.Input = new SettingsModel.InputModel {
+                SiteTitle = "我的时光",
+                BoyName = "我",
+                GirlName = "我",
+                PersonalMode = true
+            };
+
+            var result = await page.OnPostAsync(default);
+
+            Assert.IsType<RedirectToPageResult>(result);
+            Assert.True((await settings.GetAsync()).PersonalMode);
+        } finally {
+            if (Directory.Exists(root)) {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
     /// <summary>每次测试单独用的临时目录，站点配置文件写在这里</summary>
     private static string TempRoot() {
         var root = Path.Combine(Path.GetTempPath(), "ourstory-privacy-" + Guid.NewGuid().ToString("n"));

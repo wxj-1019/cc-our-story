@@ -92,6 +92,9 @@ public class SiteSettings {
     /// <summary>获取或设置整站是否仅情侣可见；打开后没登录的人只能看到登录页</summary>
     public bool MembersOnly { get; set; }
 
+    /// <summary>获取或设置是否为个人记录模式；打开后隐藏情侣互动入口和对应页面</summary>
+    public bool PersonalMode { get; set; }
+
     /// <summary>
     /// 获取或设置同一个人一天最多记多少次心动
     /// </summary>
@@ -246,6 +249,10 @@ public static class SettingKeys {
     /// 表示 MembersOnly
     /// </summary>
     public const string MembersOnly = "site.membersOnly";
+    /// <summary>
+    /// 表示 PersonalMode
+    /// </summary>
+    public const string PersonalMode = "site.personalMode";
     /// <summary>
     /// 表示 HeartbeatDailyLimit
     /// </summary>

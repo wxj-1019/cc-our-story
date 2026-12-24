@@ -110,29 +110,32 @@ public class IndexModel(
         MomentsCount = await moments.CountPublishedAsync(cancellationToken);
         AnniversariesCount = await anniversaries.CountForViewerAsync(User.IsOwner(), cancellationToken);
 
-        var shopViewer = new ShopViewer(User.Role(), User.UserId());
-        var latestShop = await shop.GetPageAsync(
-            new ShopQuery(PageSize: 3, Status: ShopItemStatus.Listed),
-            shopViewer,
-            cancellationToken);
-        LatestShopItems = latestShop.Items;
-        ShopCount = latestShop.TotalCount;
+        if (!Site.PersonalMode)
+        {
+            var shopViewer = new ShopViewer(User.Role(), User.UserId());
+            var latestShop = await shop.GetPageAsync(
+                new ShopQuery(PageSize: 3, Status: ShopItemStatus.Listed),
+                shopViewer,
+                cancellationToken);
+            LatestShopItems = latestShop.Items;
+            ShopCount = latestShop.TotalCount;
 
-        var who = await visitors.GetAsync(cancellationToken);
-        Heartbeat = await heartbeats.GetSummaryAsync(who, cancellationToken);
-        HeartbeatToken = tokens.Issue(who);
+            var who = await visitors.GetAsync(cancellationToken);
+            Heartbeat = await heartbeats.GetSummaryAsync(who, cancellationToken);
+            HeartbeatToken = tokens.Issue(who);
 
-        AffinityStatus = User.UserId() is { } userId
-            ? await affinity.GetTodayStatusAsync(userId, User.Role(), cancellationToken)
-            : "登录后参与 · 仅限情侣";
+            AffinityStatus = User.UserId() is { } userId
+                ? await affinity.GetTodayStatusAsync(userId, User.Role(), cancellationToken)
+                : "登录后参与 · 仅限情侣";
 
-        CycleStatus = User.UserId() is { } cycleUserId
-            ? await cycles.GetHomeStatusAsync(cycleUserId, cancellationToken)
-            : "登录后查看 · 仅限情侣";
+            CycleStatus = User.UserId() is { } cycleUserId
+                ? await cycles.GetHomeStatusAsync(cycleUserId, cancellationToken)
+                : "登录后查看 · 仅限情侣";
 
-        LoveLetter = Site.LoveLetters.Count == 0
-            ? string.Empty
-            : Site.LoveLetters[RandomNumberGenerator.GetInt32(Site.LoveLetters.Count)];
+            LoveLetter = Site.LoveLetters.Count == 0
+                ? string.Empty
+                : Site.LoveLetters[RandomNumberGenerator.GetInt32(Site.LoveLetters.Count)];
+        }
     }
 
     /// <summary>

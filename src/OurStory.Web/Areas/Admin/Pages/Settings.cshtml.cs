@@ -99,6 +99,7 @@ public class SettingsModel(
             CommentsRequireMail = site.CommentsRequireMail,
             AllowGuestComments = site.AllowGuestComments,
             MembersOnly = site.MembersOnly,
+            PersonalMode = site.PersonalMode,
             RewardVisit = site.RewardVisit,
             RewardHeartbeat = site.RewardHeartbeat,
             RewardMoment = site.RewardMoment,
@@ -169,6 +170,7 @@ public class SettingsModel(
 
         // 放在全部校验之后：别的内容填错了、这一下没存成的时候，这个开关不能「看着已经生效」
         site.MembersOnly = Input.MembersOnly;
+        site.PersonalMode = Input.PersonalMode;
 
         await settings.SaveAsync(site, cancellationToken);
 
@@ -486,6 +488,11 @@ public class SettingsModel(
         /// 获取或设置整站是否仅情侣可见
         /// </summary>
         public bool MembersOnly { get; set; }
+
+        /// <summary>
+        /// 获取或设置是否为个人记录模式
+        /// </summary>
+        public bool PersonalMode { get; set; }
 
         #region boy 特有
 

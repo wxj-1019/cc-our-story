@@ -4,9 +4,11 @@
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using OurStory.Core.Models;
 using OurStory.Core.Time;
 using OurStory.Services.Moments;
 using OurStory.Services.Reviews;
+using OurStory.Services.Settings;
 using OurStory.Web.Infrastructure;
 
 namespace OurStory.Web.Pages.Review;
@@ -17,7 +19,8 @@ namespace OurStory.Web.Pages.Review;
 public class IndexModel(
     IAnnualReviewService reviews,
     MomentUnlockStore unlockStore,
-    SiteClock clock) : PageModel {
+    SiteClock clock,
+    ISettingsService settingsService) : PageModel {
     /// <summary>
     /// 获取有记录的年份，从新到旧，用来切换年份
     /// </summary>
@@ -33,11 +36,15 @@ public class IndexModel(
     /// </summary>
     public AnnualReview Review { get; private set; } = new();
 
+    /// <summary>获取是否为个人记录模式，开启后隐藏心动和在一起天数</summary>
+    public bool PersonalMode { get; private set; }
+
     /// <summary>
     /// 处理 GET 请求
     /// </summary>
     public async Task<IActionResult> OnGetAsync(int? year, CancellationToken cancellationToken) {
         var viewer = new MomentViewer(User.IsOwner(), unlockStore.UnlockedIds());
+        PersonalMode = (await settingsService.GetAsync(cancellationToken)).PersonalMode;
         var thisYear = clock.Today.Year;
 
         // 四位数字、而且已经到来的年份才认，其余回到默认那一年

@@ -48,6 +48,7 @@ internal class SettingsService(OurStoryDbContext db, IMemoryCache cache) : ISett
             [SettingKeys.CommentsRequireMail] = settings.CommentsRequireMail ? "1" : "0",
             [SettingKeys.AllowGuestComments] = settings.AllowGuestComments ? "1" : "0",
             [SettingKeys.MembersOnly] = settings.MembersOnly ? "1" : "0",
+            [SettingKeys.PersonalMode] = settings.PersonalMode ? "1" : "0",
             [SettingKeys.HeartbeatDailyLimit] = settings.HeartbeatDailyLimit.ToString(CultureInfo.InvariantCulture),
             [SettingKeys.RewardVisit] = settings.RewardVisit.ToString(CultureInfo.InvariantCulture),
             [SettingKeys.RewardHeartbeat] = settings.RewardHeartbeat.ToString(CultureInfo.InvariantCulture),
@@ -128,6 +129,7 @@ internal class SettingsService(OurStoryDbContext db, IMemoryCache cache) : ISett
         settings.CommentsRequireMail = Flag(raw, SettingKeys.CommentsRequireMail, settings.CommentsRequireMail);
         settings.AllowGuestComments = Flag(raw, SettingKeys.AllowGuestComments, settings.AllowGuestComments);
         settings.MembersOnly = Flag(raw, SettingKeys.MembersOnly, settings.MembersOnly);
+        settings.PersonalMode = Flag(raw, SettingKeys.PersonalMode, settings.PersonalMode);
 
         settings.RewardVisit = Math.Clamp(Number(raw, SettingKeys.RewardVisit, settings.RewardVisit), HeartPointRules.MinReward, HeartPointRules.MaxReward);
         settings.RewardHeartbeat = Math.Clamp(Number(raw, SettingKeys.RewardHeartbeat, settings.RewardHeartbeat), HeartPointRules.MinReward, HeartPointRules.MaxReward);

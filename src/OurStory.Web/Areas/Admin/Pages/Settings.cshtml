@@ -85,6 +85,20 @@
     </div>
 
     <div class="admin-panel">
+        <div class="panel-head">
+            <h2>@Icon("user-round")个人记录模式</h2>
+            <label class="panel-switch">
+                <input asp-for="Input.PersonalMode" type="checkbox">
+                <span>隐藏情侣互动内容</span>
+            </label>
+        </div>
+        <p class="admin-panel-hint" style="margin-bottom:0">
+            开启后隐藏心动、心有灵犀、花信如期、心意商城和氛围组，以及首页的相恋天数和情侣互动区块。
+            保留照片日记、纪念日、全文搜索、那年今日、年度回顾和导出备份；已有数据不删除，关闭后可恢复。
+        </p>
+    </div>
+
+    <div class="admin-panel">
         <h2>@Icon("heart")两个人</h2>
         <div class="field-grid">
             <label class="field">

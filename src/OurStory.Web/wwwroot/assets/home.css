@@ -690,6 +690,32 @@ button.heart.is-capped > .icon { animation: none }
     line-height: 1.5;
 }
 
+/* 个人记录模式：不显示双人头像和相恋计时，只留简洁的记录入口 */
+.personal-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin: 54px auto 0;
+    padding: 25px 30px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+}
+
+.personal-summary > p { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 14px }
+.personal-summary > p .icon { color: var(--pink); font-size: 20px }
+.personal-stats { display: flex; gap: 22px; flex: none }
+.personal-stats a { display: flex; align-items: baseline; gap: 6px; color: var(--pink-dark) }
+.personal-stats strong { font: 400 32px Georgia, serif }
+.personal-stats span { color: var(--muted); font-size: 12px }
+
+@media (max-width: 700px) {
+    .personal-summary { align-items: flex-start; flex-direction: column; padding: 22px }
+    .personal-stats { width: 100%; justify-content: space-between }
+}
+
 .daily-note {
     margin-top: 76px;
     padding: 54px 20px;

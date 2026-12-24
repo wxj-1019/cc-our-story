@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using OurStory.Core.Entities;
+using OurStory.Core.Models;
 using OurStory.Core.Time;
 using OurStory.Data;
 using OurStory.Services.Reviews;
@@ -133,10 +134,25 @@ public class AnnualReviewPageTests {
         Assert.Equal(2, page.Review.MomentCount);
     }
 
+    [Fact]
+    public async Task 个人模式会隐藏年度页情侣指标() {
+        await using var db = TestDoubles.Database(nameof(个人模式会隐藏年度页情侣指标));
+        var clock = TestDoubles.Clock();
+        var thisYear = clock.Today.Year;
+        Add(db, clock, new DateTime(thisYear, 4, 1));
+        _ = await db.SaveChangesAsync();
+        var page = Page(db, clock, personal: true);
+
+        _ = await page.OnGetAsync(thisYear, default);
+
+        Assert.True(page.PersonalMode);
+        Assert.Equal(1, page.Review.MomentCount);
+    }
+
     #region 搭页面
 
     // 「今年」现读时钟，造数据和断言都相对它写，和 CycleInsightTests 的做法一样
-    private static ReviewPage Page(OurStoryDbContext db, SiteClock clock, bool owner = false) {
+    private static ReviewPage Page(OurStoryDbContext db, SiteClock clock, bool owner = false, bool personal = false) {
         var httpContext = new DefaultHttpContext();
         if (owner) {
             httpContext.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, "Boy")], "Test"));
@@ -144,7 +160,11 @@ public class AnnualReviewPageTests {
 
         var unlockStore = new MomentUnlockStore(new HttpContextAccessor(), new EphemeralDataProtectionProvider());
 
-        return new ReviewPage(new AnnualReviewService(db, new SettingsStub(), clock), unlockStore, clock) {
+        return new ReviewPage(
+            new AnnualReviewService(db, new SettingsStub(), clock),
+            unlockStore,
+            clock,
+            new SettingsStub(new SiteSettings { PersonalMode = personal })) {
             PageContext = new PageContext { HttpContext = httpContext }
         };
     }

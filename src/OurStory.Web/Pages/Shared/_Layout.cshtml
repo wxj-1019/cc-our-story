@@ -101,10 +101,16 @@
         <nav aria-label="站内导航">
             <a href="/"@(activeNav == "home" ? Html.Raw(" class=\"active\" aria-current=\"page\"") : null)>@Icon("house")<span>首页</span></a>
             <a href="/moments"@(activeNav == "moments" ? Html.Raw(" class=\"active\" aria-current=\"page\"") : null)>@Icon("camera")<span>点点滴滴</span></a>
-            <a href="/affinity"@(activeNav == "affinity" ? Html.Raw(" class=\"active\" aria-current=\"page\"") : null)>@Icon("sparkles")<span>心有灵犀</span></a>
+            @if (!site.PersonalMode)
+            {
+                <a href="/affinity"@(activeNav == "affinity" ? Html.Raw(" class=\"active\" aria-current=\"page\"") : null)>@Icon("sparkles")<span>心有灵犀</span></a>
+            }
             <a href="/anniversaries"@(activeNav == "anniversaries" ? Html.Raw(" class=\"active\" aria-current=\"page\"") : null)>@Icon("calendar-heart")<span>纪念日</span></a>
-            <a href="/cycles"@(activeNav == "cycles" ? Html.Raw(" class=\"active\" aria-current=\"page\"") : null)>@Icon("calendar-days")<span>花信如期</span></a>
-            <a href="/shop"@(activeNav == "shop" ? Html.Raw(" class=\"active\" aria-current=\"page\"") : null)>@Icon("store")<span>心意商城</span></a>
+            @if (!site.PersonalMode)
+            {
+                <a href="/cycles"@(activeNav == "cycles" ? Html.Raw(" class=\"active\" aria-current=\"page\"") : null)>@Icon("calendar-days")<span>花信如期</span></a>
+                <a href="/shop"@(activeNav == "shop" ? Html.Raw(" class=\"active\" aria-current=\"page\"") : null)>@Icon("store")<span>心意商城</span></a>
+            }
             <a href="/review"@(activeNav == "review" ? Html.Raw(" class=\"active\" aria-current=\"page\"") : null)>@Icon("history")<span>年度回顾</span></a>
         </nav>
         <div class="nav-actions">

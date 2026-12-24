@@ -35,6 +35,13 @@ public static class SitePrivacy {
     private const string ReturnUrlParameter = "ReturnUrl";
     private const string Refusal = "站点只对两个人开放，登录后才能访问。";
 
+    /// <summary>个人记录模式下隐藏的情侣专属页面、后台入口和 API</summary>
+    private static readonly PathString[] PersonalHiddenPaths = [
+        "/affinity", "/cycles", "/shop",
+        "/admin/affinity", "/admin/cycles", "/admin/shop", "/admin/atmosphere",
+        "/api/heartbeat", "/api/atmosphere", "/api/cycle-insight"
+    ];
+
     /// <summary>
     /// 启用整站仅情侣可见；需放在 UseStaticFiles 之前，/uploads 上的原图才会一起被拦下
     /// </summary>
@@ -58,6 +65,13 @@ public static class SitePrivacy {
 
         var settings = context.RequestServices.GetRequiredService<ISettingsService>();
         var site = await settings.GetAsync(context.RequestAborted);
+
+        // 个人记录模式只隐藏情侣互动，记录和回看功能不受影响；已有数据不删除
+        if (site.PersonalMode && IsPersonalHidden(context.Request.Path)) {
+            context.Response.Redirect("/");
+            return false;
+        }
+
         if (!site.MembersOnly) {
             return true;
         }
@@ -84,6 +98,10 @@ public static class SitePrivacy {
     private static bool IsOpen(PathString path) =>
         Array.Exists(OpenPaths, item => string.Equals(path.Value, item, StringComparison.OrdinalIgnoreCase))
         || Array.Exists(OpenFolders, item => path.StartsWithSegments(item, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>个人模式下要隐藏的情侣专属地址</summary>
+    private static bool IsPersonalHidden(PathString path) =>
+        Array.Exists(PersonalHiddenPaths, item => path.StartsWithSegments(item, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// 这次请求是不是脚本或接口发出的

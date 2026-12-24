@@ -25,6 +25,11 @@
         ("heart", "心动", $"{review.HeartbeatCount:N0}", "次，含访客送上的祝福", "peach"),
         ("clock", "在一起", loveDays, loveHint, "gold")
     };
+
+    if (Model.PersonalMode)
+    {
+        cards = [.. cards.Where(card => card.Icon is not ("heart" or "clock"))];
+    }
 }
 <main class="review-page" id="main">
     <header class="review-heading">
