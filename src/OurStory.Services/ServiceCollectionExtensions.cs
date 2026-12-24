@@ -12,6 +12,7 @@ using OurStory.Data;
 using OurStory.Services.Accounts;
 using OurStory.Services.Affinity;
 using OurStory.Services.Anniversaries;
+using OurStory.Services.Archives;
 using OurStory.Services.Comments;
 using OurStory.Services.Cycles;
 using OurStory.Services.HeartPoints;
@@ -78,6 +79,7 @@ public static class ServiceCollectionExtensions {
         _ = services.AddSingleton<IFileStorage, FileStorageRouter>();
 
         _ = services.AddScoped<ISettingsService, SettingsService>();
+        _ = services.AddScoped<IDataArchiveService, DataArchiveService>();
         _ = services.AddScoped<IUserService, UserService>();
         _ = services.AddScoped<IAffinityService, AffinityService>();
         _ = services.AddScoped<IAnniversaryService, AnniversaryService>();
