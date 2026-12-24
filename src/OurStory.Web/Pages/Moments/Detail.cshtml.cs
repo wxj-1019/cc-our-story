@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using OurStory.Core.Models;
 using OurStory.Services.Comments;
 using OurStory.Services.Moments;
+using OurStory.Services.Reviews;
 using OurStory.Services.Settings;
 using OurStory.Web.Infrastructure;
 
@@ -22,7 +23,8 @@ public class DetailModel(
     ICommentService comments,
     ArticleMedia articleMedia,
     MomentUnlockStore unlockStore,
-    VisitorIdentityAccessor visitors) : PageModel {
+    VisitorIdentityAccessor visitors,
+    IAnnualReviewService reviews) : PageModel {
     private const string CommentErrorKey = "CommentError";
 
     /// <summary>
@@ -55,6 +57,11 @@ public class DetailModel(
         }
 
         Detail = detail;
+        // 上锁又没解开时只看到密码框，不算真的看过；年度回顾的「最常被翻开」靠这一次次记下来
+        if (!detail.IsLocked) {
+            await reviews.RecordViewAsync(detail.Id, cancellationToken);
+        }
+
         Story = await articleMedia.RenderAsync(detail.ContentHtml, $"moment-{detail.Slug}", cancellationToken);
         Comments = await BuildCommentsAsync(detail, replyTo, TempData[CommentErrorKey] as string, cancellationToken);
         return Page();
