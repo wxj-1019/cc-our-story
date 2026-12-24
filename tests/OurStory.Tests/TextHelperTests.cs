@@ -85,4 +85,15 @@ public class HtmlTextTests {
     public void 没有图片时返回空串() {
         Assert.Equal(string.Empty, HtmlText.FirstImage("<p>只有文字</p>"));
     }
+
+    /// <summary>
+    /// 验证纯文本和摘要走同一套清洗，只是不截断()
+    /// </summary>
+    [Fact]
+    public void 纯文本不截断也不留省略号() {
+        var html = "<h2>海边的一天</h2>\n<p>今天<strong>很开心</strong>，浪很大。</p>";
+
+        Assert.Equal("海边的一天 今天 很开心 ，浪很大。", HtmlText.PlainText(html));
+        Assert.Equal(string.Empty, HtmlText.PlainText("   "));
+    }
 }

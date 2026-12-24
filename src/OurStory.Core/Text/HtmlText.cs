@@ -39,6 +39,19 @@ public static partial class HtmlText {
     }
 
     /// <summary>
+    /// 纯文本：去掉标签、还原实体、把连续空白压成一个空格，不截断
+    /// </summary>
+    /// <param name="html">渲染好的正文</param>
+    /// <returns>纯文本；html 为空时返回空字符串</returns>
+    public static string PlainText(string? html) {
+        if (string.IsNullOrWhiteSpace(html)) {
+            return string.Empty;
+        }
+
+        return Whitespace().Replace(WebUtility.HtmlDecode(Tags().Replace(html, " ")), " ").Trim();
+    }
+
+    /// <summary>
     /// 正文里的第一张图，没有就返回空串
     /// </summary>
     /// <param name="html">渲染好的正文</param>
