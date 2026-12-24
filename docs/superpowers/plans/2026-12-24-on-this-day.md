@@ -1160,6 +1160,16 @@ git log --oneline -1
 
 ---
 
+## 实际执行与验收补充（2026-12-24）
+
+- 基本取数、闰日和 SQLite 三组测试均已通过；全量测试为 **511 个，失败 0 个**。
+- 真实 SQLite 验收时修正了计划中一处时区断言：UTC 2025-12-24 08:00 在东八区应显示为 2025-12-24 16:00，原计划的 08:00 不正确。产品查询逻辑无需修改。
+- 首页已通过真实表单创建公开与上锁两条去年今日记录验证：登录成员看到两条，匿名访客只看到公开的一条；截图确认区块、占位图标、日期和「1 年前」排版正常。验收记录随后删除，空数据时区块自动隐藏。
+- `dotnet dotnet-ef migrations has-pending-model-changes` 输出 `No changes have been made to the model since the last migration.`，本功能不需要迁移。
+- Release 构建仍被 ImageSharp 的 `No Six Labors license found` 挡住，与总方案 P0-3 相同，**不是本功能代码错误**；Debug 构建和全量测试通过。部署前仍须取得 Six Labors 许可密钥，才能执行计划中的 Release 验收。
+
+---
+
 ## 和功能说明的对照
 
 | 要求 | 落在哪里 |
