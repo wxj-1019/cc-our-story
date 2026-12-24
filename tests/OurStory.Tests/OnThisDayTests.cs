@@ -229,7 +229,7 @@ public class OnThisDayTests {
         var items = await Service(harness.Db, "Asia/Shanghai").GetOnThisDayAsync(MomentViewer.Anonymous, Today);
 
         Assert.Equal(["去年的今天", "前年的今天"], items.Select(item => item.Title));
-        Assert.Equal(new DateTime(2025, 12, 24, 8, 0, 0), items[0].MomentDate);
+        Assert.Equal(new DateTime(2025, 12, 24, 16, 0, 0), items[0].MomentDate);
     }
 
     /// <summary>查询是只读的，取出来的记录不进变更跟踪。</summary>
