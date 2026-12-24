@@ -36,6 +36,22 @@ public interface IMomentService {
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// 异步获取往年同一天发生过的点点滴滴，供首页「那年今日」使用
+    /// </summary>
+    /// <remarks>
+    /// 只取已发布的记录，按站点时区判断「同一天」，年份新的排在前面，最多 6 条；
+    /// 对当前访问者还锁着的记录不会出现在结果里
+    /// </remarks>
+    /// <param name="viewer">当前访问者身份及权限信息</param>
+    /// <param name="today">作为基准的今天，按站点时区理解</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>往年同一天的点点滴滴卡片列表</returns>
+    Task<IReadOnlyList<OnThisDayCard>> GetOnThisDayAsync(
+        MomentViewer viewer,
+        DateOnly today,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// 异步获取已发布回忆数量
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

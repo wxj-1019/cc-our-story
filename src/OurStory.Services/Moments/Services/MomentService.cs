@@ -24,6 +24,10 @@ internal class MomentService(
     INotificationQueue notifications,
     ILlmAtmosphereScheduler atmosphere,
     SiteClock clock) : IMomentService {
+    private const int OnThisDayLimit = 6;
+    private const int OnThisDayLookbackYears = 100;
+    private const int OnThisDayWindowDays = 2;
+
     public async Task<PagedList<MomentCard>> GetPageAsync(int page, MomentViewer viewer, CancellationToken cancellationToken = default) {
         var site = await settings.GetAsync(cancellationToken);
         var pageSize = site.MomentsPageSize;
@@ -60,6 +64,69 @@ internal class MomentService(
 
         var counts = await CommentCountsAsync(moments, cancellationToken);
         return [.. moments.Select(moment => ToCard(moment, viewer, site, counts))];
+    }
+
+    public async Task<IReadOnlyList<OnThisDayCard>> GetOnThisDayAsync(MomentViewer viewer, DateOnly today, CancellationToken cancellationToken = default) {
+        var earliest = await db.Moments
+            .Where(moment => moment.Status == MomentStatus.Published)
+            .OrderBy(moment => moment.MomentDate)
+            .Select(moment => moment.MomentDate)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        // 一条已发布的记录都没有，就没有「往年」可回看
+        if (earliest == default) {
+            return [];
+        }
+
+        // 往年每一年，取站点时区下这一天正午的前后两天，换算成 UTC 时间段交给数据库去筛；
+        // 两头放宽是为了兜住夏令时切换，多出来的行在内存里还会再判一次
+        var windows = new List<(DateTimeOffset Start, DateTimeOffset End)>();
+        var firstYear = Math.Max(clock.ToLocal(earliest).Year, today.Year - OnThisDayLookbackYears);
+        for (var year = firstYear; year < today.Year; year++) {
+            // 2 月 29 日只存在于闰年，平年那一段没有可回看的日子
+            if (today.Day > DateTime.DaysInMonth(year, today.Month)) {
+                continue;
+            }
+
+            var noon = clock.ToUtc(new DateTime(year, today.Month, today.Day, 12, 0, 0));
+            windows.Add((noon.AddDays(-OnThisDayWindowDays), noon.AddDays(OnThisDayWindowDays)));
+        }
+
+        if (windows.Count == 0) {
+            return [];
+        }
+
+        // 每个时间段各查一段，用 Concat 拼成一条 UNION ALL 发给数据库
+        var parts = windows
+            .Select(window => db.Moments.Where(moment => moment.Status == MomentStatus.Published
+                && moment.MomentDate >= window.Start
+                && moment.MomentDate < window.End))
+            .ToList();
+        var candidates = parts[0];
+        foreach (var part in parts.Skip(1)) {
+            candidates = candidates.Concat(part);
+        }
+
+        // 只取要用的几列，正文和渲染后的 HTML 都不带出来
+        var moments = await candidates
+            .Select(moment => new Moment {
+                Id = moment.Id,
+                Title = moment.Title,
+                Slug = moment.Slug,
+                CoverUrl = moment.CoverUrl,
+                Password = moment.Password,
+                MomentDate = moment.MomentDate
+            })
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        // 同月同日和上锁这两条规矩放到内存里判：库里存的是 UTC，翻不出「站点时区的月日」
+        return [.. moments
+            .Where(moment => HappenedOnThisDay(moment.MomentDate, today) && !viewer.IsLockedFor(moment))
+            .OrderByDescending(moment => moment.MomentDate)
+            .ThenByDescending(moment => moment.Id)
+            .Take(OnThisDayLimit)
+            .Select(moment => ToOnThisDayCard(moment, today))];
     }
 
     public Task<int> CountPublishedAsync(CancellationToken cancellationToken = default) =>
@@ -349,6 +416,26 @@ internal class MomentService(
 
     private static string? NullIfEmpty(string value) =>
         string.IsNullOrWhiteSpace(value) ? null : value;
+
+    private bool HappenedOnThisDay(DateTimeOffset instant, DateOnly today) {
+        var date = DateOnly.FromDateTime(clock.ToLocal(instant));
+        return date.Year < today.Year && IsSameMonthDay(date, today);
+    }
+
+    private static bool IsSameMonthDay(DateOnly date, DateOnly today) =>
+        date.Month == today.Month && date.Day == today.Day;
+
+    private OnThisDayCard ToOnThisDayCard(Moment moment, DateOnly today) {
+        var localDate = clock.ToLocal(moment.MomentDate);
+
+        return new OnThisDayCard {
+            Title = moment.Title,
+            Slug = moment.Slug,
+            CoverUrl = moment.CoverUrl ?? string.Empty,
+            MomentDate = localDate,
+            YearsAgo = today.Year - localDate.Year
+        };
+    }
 
     #endregion
 }
