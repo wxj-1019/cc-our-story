@@ -637,6 +637,59 @@ button.heart.is-capped > .icon { animation: none }
 .recent-body strong { font-family: var(--serif); font-size: 18px; font-weight: 400; line-height: 1.5 }
 .recent-excerpt { font-size: 11px; line-height: 1.75; color: var(--muted) }
 
+/* 首页那年今日：往年同一天的记录，横着排的小卡，最多 6 张 */
+.memory-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px }
+
+.memory-card {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: var(--surface);
+    transition: transform .25s, box-shadow .25s;
+}
+
+.memory-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md) }
+
+.memory-cover {
+    display: flex;
+    flex: 0 0 92px;
+    align-items: center;
+    justify-content: center;
+    width: 92px;
+    height: 92px;
+    border-radius: 16px;
+    background: var(--surface-muted);
+    color: var(--faint);
+    overflow: hidden;
+}
+
+.memory-cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 50%;
+    transform-origin: center;
+}
+
+.memory-card:hover .memory-cover img { transform: scale(1.04) }
+.memory-cover .cover-placeholder { font-size: 26px }
+
+.memory-body { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 8px }
+
+.memory-body strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
 .daily-note {
     margin-top: 76px;
     padding: 54px 20px;
@@ -707,6 +760,9 @@ button.heart.is-capped > .icon { animation: none }
     .feature-card { min-height: 215px }
     .feature-section { padding-top: 75px }
     .recent-moments { margin-top: 60px }
+    .memory-grid { grid-template-columns: 1fr }
+    .memory-cover { flex-basis: 72px; width: 72px; height: 72px }
+    .memory-body strong { font-size: 16px }
     .daily-note p { font-size: 17px }
 }
 

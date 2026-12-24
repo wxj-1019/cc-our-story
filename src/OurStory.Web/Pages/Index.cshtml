@@ -167,6 +167,41 @@
             </section>
         }
 
+        @if (Model.OnThisDay.Count > 0)
+        {
+            <section class="recent-moments" aria-labelledby="on-this-day-title">
+                <div class="section-title">
+                    <div>
+                        <p>ON THIS DAY</p>
+                        <h2 id="on-this-day-title">那年今日</h2>
+                    </div>
+                    <span>往年的今天，也有值得回头看看的瞬间。</span>
+                </div>
+                <div class="memory-grid">
+                    @foreach (var item in Model.OnThisDay)
+                    {
+                        <a class="memory-card" href="@item.Url">
+                            @* 和上面的最近记录一样：没有封面就直接显示图标，不启用封面加载骨架。 *@
+                            <span class="memory-cover"@(item.CoverUrl.Length > 0 ? Html.Raw(" data-cover") : null)>
+                                @if (item.CoverUrl.Length > 0)
+                                {
+                                    <img src="@Media.Cover(item.CoverUrl)" alt="@item.Title" loading="lazy" decoding="async">
+                                }
+                                else
+                                {
+                                    @Icon("image", "cover-placeholder")
+                                }
+                            </span>
+                            <span class="memory-body">
+                                <strong>@item.Title</strong>
+                                <span class="recent-meta">@Icon("calendar-days")@item.MomentDate.ToString("yyyy.MM.dd")<em>@item.YearsAgo 年前</em></span>
+                            </span>
+                        </a>
+                    }
+                </div>
+            </section>
+        }
+
         @if (Model.LatestShopItems.Count > 0)
         {
             <section class="recent-moments recent-wishes" aria-labelledby="recent-wishes-title">

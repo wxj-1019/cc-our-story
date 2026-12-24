@@ -5,6 +5,7 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using OurStory.Core;
 using OurStory.Core.Models;
+using OurStory.Core.Time;
 using OurStory.Services.Heartbeats;
 using OurStory.Services.Affinity;
 using OurStory.Services.Anniversaries;
@@ -30,7 +31,8 @@ public class IndexModel(
     ICycleService cycles,
     VisitorIdentityAccessor visitors,
     HeartbeatTokenService tokens,
-    MomentUnlockStore unlockStore) : PageModel {
+    MomentUnlockStore unlockStore,
+    SiteClock clock) : PageModel {
     /// <summary>
     /// 执行 Site 操作
     /// </summary>
@@ -40,6 +42,11 @@ public class IndexModel(
     /// 获取或设置 LatestMoments
     /// </summary>
     public IReadOnlyList<MomentCard> LatestMoments { get; private set; } = [];
+
+    /// <summary>
+    /// 获取或设置往年同一天发生过的点点滴滴；一条都没有时首页不显示「那年今日」
+    /// </summary>
+    public IReadOnlyList<OnThisDayCard> OnThisDay { get; private set; } = [];
 
     /// <summary>
     /// 获取或设置 MomentsCount
@@ -99,6 +106,7 @@ public class IndexModel(
 
         var viewer = new MomentViewer(User.IsOwner(), unlockStore.UnlockedIds());
         LatestMoments = await moments.GetLatestAsync(3, viewer, cancellationToken);
+        OnThisDay = await moments.GetOnThisDayAsync(viewer, clock.Today, cancellationToken);
         MomentsCount = await moments.CountPublishedAsync(cancellationToken);
         AnniversariesCount = await anniversaries.CountForViewerAsync(User.IsOwner(), cancellationToken);
 
