@@ -325,6 +325,12 @@ p > .article-figure-frame { display: inline-block; width: auto; max-width: 100%;
 
 .will-reveal.is-visible { opacity: 1; transform: none }
 
+/* 站内导航有七项以后，中等宽度的屏幕先只留图标；更窄的那条规则照旧 */
+@media (min-width: 801px) and (max-width: 1100px) {
+    .site-nav nav a { padding: 9px 13px }
+    .site-nav nav a span { display: none }
+}
+
 @media (max-width: 800px) {
     .nav-inner { padding: 0 14px; gap: 8px }
     .logo { font-size: 14px }
