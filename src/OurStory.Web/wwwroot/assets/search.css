@@ -1,5 +1,73 @@
 /* 搜索：搜索页自己的样式；顶部导航里的搜索框样式也在这个文件里，因为导航栏每一页都有 */
 
+/* 顶部导航里的搜索框 ------------------------------------------------------ */
+/* 不到 1200px 只露一个放大镜，点它先进入搜索页再输入；够宽了才把输入框展开 */
+.nav-search {
+    display: flex;
+    align-items: center;
+    flex: none;
+    height: 36px;
+    border: 1px solid var(--card-ring);
+    border-radius: 99px;
+    background: var(--nav-bg);
+    box-shadow: var(--shadow-sm);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    transition: border-color .2s;
+}
+
+.nav-search:focus-within { border-color: var(--pink) }
+
+.nav-search input {
+    display: none;
+    width: 110px;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 12px;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.nav-search input::placeholder { color: var(--faint) }
+
+.nav-search button {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 99px;
+    color: var(--muted);
+    font-size: 16px;
+    cursor: pointer;
+    transition: color .2s;
+}
+
+.nav-search button:hover { color: var(--pink-dark) }
+
+@media (min-width: 1200px) {
+    .nav-search { padding-left: 15px }
+    .nav-search input { display: block }
+    .nav-search button { width: 30px; height: 30px }
+}
+
+/* 手机上导航条本来已经排满，放大镜进来后把每个图标的左右留白收窄一点，
+   整条导航需要的宽度和加搜索框之前一样（见实施计划「动工前先知道的事」第 9 条） */
+@media (max-width: 560px) {
+    .site-nav nav a { padding-left: 7px; padding-right: 7px }
+    .nav-search { height: 30px }
+    .nav-search button { width: 28px; height: 28px }
+}
+
+@media (max-width: 360px) {
+    .site-nav nav a { padding-left: 4px; padding-right: 4px }
+    .nav-search { height: 34px }
+    .nav-search button { width: 32px; height: 32px }
+}
+
 /* 搜索页 ------------------------------------------------------------------ */
 /* 标题上面那行小字，和点点滴滴、心意商城的页头保持一致 */
 .search-heading { margin-bottom: 38px }

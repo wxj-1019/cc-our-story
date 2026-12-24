@@ -107,6 +107,10 @@
             <a href="/shop"@(activeNav == "shop" ? Html.Raw(" class=\"active\" aria-current=\"page\"") : null)>@Icon("store")<span>心意商城</span></a>
         </nav>
         <div class="nav-actions">
+            <form class="nav-search" action="/search" method="get" role="search">
+                <input type="search" name="q" placeholder="搜索点滴和纪念日" maxlength="100" aria-label="搜索点点滴滴和纪念日" autocomplete="off">
+                <button type="submit" aria-label="搜索">@Icon("search")</button>
+            </form>
             <button class="theme-toggle" type="button" aria-label="配色：跟随系统" title="配色：跟随系统">@Icon("sun-moon", "icon-auto")@Icon("sun", "icon-sun")@Icon("moon-star", "icon-moon")</button>
             <a class="admin-link" href="/admin" aria-label="进入后台" title="进入后台">@Icon("layout-dashboard")<span>管理</span></a>
         </div>
