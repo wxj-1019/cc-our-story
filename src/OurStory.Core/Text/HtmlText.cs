@@ -52,6 +52,20 @@ public static partial class HtmlText {
     }
 
     /// <summary>
+    /// 正文里的全部图片地址，没有就返回空列表
+    /// </summary>
+    /// <param name="html">渲染好的正文</param>
+    /// <returns>按正文顺序排列的图片地址，已进行 HTML 实体解码</returns>
+    public static IReadOnlyList<string> Images(string? html) {
+        if (string.IsNullOrWhiteSpace(html)) {
+            return [];
+        }
+
+        return [.. ImageSource().Matches(html)
+            .Select(match => WebUtility.HtmlDecode(match.Groups[1].Value))];
+    }
+
+    /// <summary>
     /// 正文里的第一张图，没有就返回空串
     /// </summary>
     /// <param name="html">渲染好的正文</param>

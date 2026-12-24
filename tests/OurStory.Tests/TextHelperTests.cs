@@ -96,4 +96,14 @@ public class HtmlTextTests {
         Assert.Equal("海边的一天 今天 很开心 ，浪很大。", HtmlText.PlainText(html));
         Assert.Equal(string.Empty, HtmlText.PlainText("   "));
     }
+
+    /// <summary>提取正文中的全部图片地址，没有图片时为空</summary>
+    [Fact]
+    public void 提取全部图片地址() {
+        var html = "<p>a</p><img src=\"/uploads/a.png\"><IMG src=\"/uploads/b.png\">";
+
+        Assert.Equal(["/uploads/a.png", "/uploads/b.png"], HtmlText.Images(html));
+        Assert.Empty(HtmlText.Images("<p>没有图</p>"));
+        Assert.Empty(HtmlText.Images(null));
+    }
 }
