@@ -115,6 +115,9 @@ if (!app.Environment.IsDevelopment()) {
 
 app.UseStatusCodePagesWithReExecute("/error/{0}");
 
+// 整站仅情侣可见：要排在两个静态文件中间件前面，/uploads 上的原图才会一起被拦下
+_ = app.UseSitePrivacy();
+
 // 显式注册 .webmanifest MIME 类型，避免静态文件中间件返回 404。
 var contentTypes = new FileExtensionContentTypeProvider();
 contentTypes.Mappings[".webmanifest"] = "application/manifest+json";

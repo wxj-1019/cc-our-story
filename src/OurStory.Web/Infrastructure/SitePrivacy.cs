@@ -1,0 +1,79 @@
+// Copyright (c) 2026 Keeleycenc.
+// Licensed under the MIT License.
+// See LICENSE file in the project root for full license information.
+
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using OurStory.Services.Settings;
+
+namespace OurStory.Web.Infrastructure;
+
+/// <summary>
+/// 整站仅情侣可见
+///
+/// 后台打开这个开关之后，没登录的人除了登录页和它要用到的静态资源，什么也拿不到
+/// </summary>
+/// <remarks>
+/// 要挂在两个 UseStaticFiles 之前，/uploads 上的原图才会一起被拦；
+/// 也挂在 UseAuthentication 之前，所以身份要自己向 Cookie 问一次。
+/// 开关没打开时只多读一次站点设置（命中的是内存缓存），请求原样往下走
+/// </remarks>
+public static class SitePrivacy {
+    /// <summary>
+    /// 不管开关开没开都放行的地址
+    /// </summary>
+    private static readonly string[] OpenPaths = ["/login", "/logout", "/healthz", "/favicon.ico", "/manifest.webmanifest", "/sw.js"];
+
+    /// <summary>
+    /// 不管开关开没开都放行的目录
+    /// </summary>
+    private static readonly PathString[] OpenFolders = ["/assets", "/error"];
+
+    private const string LoginPath = "/login";
+    private const string ReturnUrlParameter = "ReturnUrl";
+
+    /// <summary>
+    /// 启用整站仅情侣可见；需放在 UseStaticFiles 之前，/uploads 上的原图才会一起被拦下
+    /// </summary>
+    /// <param name="app">应用构建器</param>
+    /// <returns>当前应用构建器</returns>
+    public static IApplicationBuilder UseSitePrivacy(this IApplicationBuilder app) {
+        ArgumentNullException.ThrowIfNull(app);
+
+        return app.Use(async (context, next) => {
+            if (await IsAllowedAsync(context)) {
+                await next(context);
+            }
+        });
+    }
+
+    private static async Task<bool> IsAllowedAsync(HttpContext context) {
+        // 放行名单排在最前面：登录页、错误页和它们要用的样式脚本不依赖站点设置
+        if (IsOpen(context.Request.Path)) {
+            return true;
+        }
+
+        var settings = context.RequestServices.GetRequiredService<ISettingsService>();
+        var site = await settings.GetAsync(context.RequestAborted);
+        if (!site.MembersOnly) {
+            return true;
+        }
+
+        // 这里在 UseAuthentication 之前，context.User 还是空的，得自己问一次 Cookie
+        var result = await context.AuthenticateAsync();
+        if (result.Succeeded && result.Principal.IsOwner()) {
+            return true;
+        }
+
+        // 和 Cookie 鉴权的跳法一致：带上原来要去的地址，登录后回到那一页
+        var back = context.Request.Path.ToUriComponent() + context.Request.QueryString.ToUriComponent();
+        context.Response.Redirect(LoginPath + QueryString.Create(ReturnUrlParameter, back));
+        return false;
+    }
+
+    private static bool IsOpen(PathString path) =>
+        Array.Exists(OpenPaths, item => string.Equals(path.Value, item, StringComparison.OrdinalIgnoreCase))
+        || Array.Exists(OpenFolders, item => path.StartsWithSegments(item, StringComparison.OrdinalIgnoreCase));
+}
