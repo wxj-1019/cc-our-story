@@ -19,6 +19,8 @@ public static class MediaEndpoints {
     ///
     /// 第一次访问时现压一张缓存下来，之后直接发文件。原图本来就由静态文件中间件
     /// 公开挂在 /uploads 上，所以这里不额外要求登录。
+    /// 站点打开「整站仅情侣可见」时，这里和 /uploads 一样，都由挂在管道最前面的
+    /// <c>SitePrivacy</c> 中间件统一拦下，不用再各管各的。
     /// </summary>
     public static void MapMediaEndpoints(this WebApplication app) {
         ArgumentNullException.ThrowIfNull(app);
