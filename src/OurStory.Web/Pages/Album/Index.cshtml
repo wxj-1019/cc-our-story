@@ -1,0 +1,52 @@
+@page "/album"
+@model OurStory.Web.Pages.Album.IndexModel
+@inject MediaUrls Media
+@{
+    ViewData["Title"] = "照片墙";
+    ViewData["ActiveNav"] = "album";
+    ViewData["Bundle"] = "gallery";
+    ViewData["BundleScript"] = false;
+}
+
+<main class="album-page" id="main">
+    <header class="album-heading">
+        <p>PHOTO ALBUM</p>
+        <h1>照片墙</h1>
+        <span>不翻帖子，也能一页页走过这些瞬间。</span>
+    </header>
+
+    @if (Model.Items.TotalCount == 0)
+    {
+        <section class="moment-empty album-empty">
+            @Icon("image")
+            <h2>还没有照片</h2>
+            <p>在点点滴滴里放入第一张图片，它就会出现在这里。</p>
+        </section>
+    }
+    else
+    {
+        <div class="album-grid">
+            @foreach (var photo in Model.Items.Items)
+            {
+                <a class="album-photo" href="@photo.Url">
+                    <span class="album-photo-frame" data-cover>
+                        <img src="@Media.Cover(photo.ImageUrl)" alt="@photo.Title" loading="lazy" decoding="async">
+                    </span>
+                    <span class="album-photo-meta">
+                        <small>@photo.SourceName</small>
+                        <strong>@photo.Title</strong>
+                        <span>
+                            @photo.Date.ToString("yyyy.MM.dd")
+                            @if (photo.Location.Length > 0)
+                            {
+                                <em> · @photo.Location</em>
+                            }
+                        </span>
+                    </span>
+                </a>
+            }
+        </div>
+
+        <partial name="_Pagination" model="Model.Pager" />
+    }
+</main>
