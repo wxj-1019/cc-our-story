@@ -372,6 +372,61 @@
     };
   };
 
+  /* iPhone 的 HEIC 先在浏览器里转成 JPEG。
+     createImageBitmap 不行时退回 <img> 解码；都不支持时给出明确的处理建议。 */
+  const isHeic = (file) => /\.(heic|heif)$/i.test(file.name) || /image\/(heic|heif)/i.test(file.type);
+
+  const decodeImage = async (file) => {
+    if (window.createImageBitmap) {
+      try {
+        return await window.createImageBitmap(file);
+      } catch (_) {
+        // 某些浏览器不支持按文件类型解码，继续尝试 <img> 路径。
+      }
+    }
+
+    const url = URL.createObjectURL(file);
+    try {
+      return await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('图片解码失败'));
+        image.src = url;
+      });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  const toJpeg = async (file) => {
+    const image = await decodeImage(file);
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width || image.naturalWidth;
+    canvas.height = image.height || image.naturalHeight;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    if (typeof image.close === 'function') image.close();
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+    if (!blob) throw new Error('JPEG 编码失败');
+
+    const name = file.name.replace(/\.(heic|heif)$/i, '') + '.jpg';
+    return new File([blob], name, { type: 'image/jpeg', lastModified: file.lastModified });
+  };
+
+  const prepareUploadFile = async (file) => {
+    if (!isHeic(file)) return file;
+
+    try {
+      return await toJpeg(file);
+    } catch (_) {
+      throw new Error('这张 iPhone 原图在当前浏览器里无法转换，请先在手机相册中导出为 JPG，或改用 Safari 上传。');
+    }
+  };
+
+  // 留一个小的测试入口，便于在浏览器里验证转换本身，而不必实际上传。
+  window.ccHeic = { isHeic, toJpeg };
+
   /* 顺序上传文件，每个文件完成后回调，并在结束时返回批次结果。 */
   const uploadAll = async (files, host, onDone) => {
     const board = progressBoard(host);
@@ -388,7 +443,13 @@
       );
 
       step(0);
-      const result = await uploadOne(files[index], step);
+      let result;
+      try {
+        const prepared = await prepareUploadFile(files[index]);
+        result = await uploadOne(prepared, step);
+      } catch (error) {
+        result = { ok: false, error: error instanceof Error ? error.message : '图片处理失败。' };
+      }
 
       if (result.ok) {
         uploaded++;

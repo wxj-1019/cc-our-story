@@ -13,6 +13,12 @@
     var moodPeak = Math.Max(1, review.TopMoods.Count == 0 ? 1 : review.TopMoods.Max(item => item.Count));
     var loveDays = review.LoveDays > 0 ? $"第 {review.LoveDays:N0} 天" : "—";
     var loveHint = review.LoveDays > 0 ? "到 12 月 31 日为止" : "这一年你们还没在一起";
+    var headingSummary = Model.PersonalMode
+        ? "这一年写下的、收到的，都替你数好了。"
+        : "这一年写下的、收到的、心动的，都替你们数好了。";
+    var emptySummary = Model.PersonalMode
+        ? "这一年还没有记录，写下第一篇以后，这里就会替你把它数进去。"
+        : "这一年还没有记录，写下第一篇以后，这里就会替你们把它数进去。";
     var monthSummary = string.Join("，", review.Months
         .Where(item => item.Count > 0)
         .Select(item => $"{item.Month} 月 {item.Count} 条"));
@@ -35,7 +41,7 @@
     <header class="review-heading">
         <p>OUR YEAR</p>
         <h1>@Model.Year<span> 年度回顾</span></h1>
-        <span>这一年写下的、收到的、心动的，都替你们数好了。</span>
+        <span>@headingSummary</span>
 
         @if (Model.Years.Count > 0)
         {
@@ -46,6 +52,7 @@
                 }
             </nav>
         }
+        <a class="review-print" href="#" onclick="window.print();return false;">@Icon("file-text")打印 / 保存 PDF</a>
     </header>
 
     <section class="review-stats" aria-label="这一年的数字">
@@ -61,7 +68,7 @@
 
     @if (review.MomentCount == 0)
     {
-        <p class="review-notice">@Icon("sparkles")这一年还没有记录，写下第一篇以后，这里就会替你们把它数进去。</p>
+        <p class="review-notice">@Icon("sparkles")@emptySummary</p>
     }
     else
     {
