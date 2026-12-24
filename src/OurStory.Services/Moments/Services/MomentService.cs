@@ -423,7 +423,15 @@ internal class MomentService(
     }
 
     private static bool IsSameMonthDay(DateOnly date, DateOnly today) =>
-        date.Month == today.Month && date.Day == today.Day;
+        (date.Month == today.Month && date.Day == today.Day)
+        || (IsLeapDayMovedToToday(today) && date is { Month: 2, Day: 29 });
+
+    /// <summary>
+    /// 平年没有 2 月 29 日，这天按 2 月 28 日回看闰日的记录；
+    /// 闰年的 2 月 28 日不算，因为 29 日就在明天
+    /// </summary>
+    private static bool IsLeapDayMovedToToday(DateOnly today) =>
+        today is { Month: 2, Day: 28 } && !DateTime.IsLeapYear(today.Year);
 
     private OnThisDayCard ToOnThisDayCard(Moment moment, DateOnly today) {
         var localDate = clock.ToLocal(moment.MomentDate);

@@ -151,6 +151,69 @@ public class OnThisDayTests {
         Assert.Equal(["公开的记录"], otherUnlocked.Select(item => item.Title));
     }
 
+    /// <summary>平年没有 2 月 29 日，2 月 28 日回看闰日的记录；闰年 2 月 27 日和 3 月 1 日的记录仍然不算。</summary>
+    [Fact]
+    public async Task 平年的二月二十八日会匹配二月二十九日的记录() {
+        var today = new DateOnly(2026, 2, 28);
+        await using var db = TestDoubles.Database(nameof(平年的二月二十八日会匹配二月二十九日的记录));
+        db.Moments.AddRange(
+            Item(1, "闰日那天的记录", new DateTimeOffset(2024, 2, 29, 10, 0, 0, TimeSpan.Zero)),
+            Item(2, "去年二月二十八日", new DateTimeOffset(2025, 2, 28, 10, 0, 0, TimeSpan.Zero)),
+            Item(3, "闰年二月二十七日", new DateTimeOffset(2024, 2, 27, 10, 0, 0, TimeSpan.Zero)),
+            Item(4, "闰年三月一日", new DateTimeOffset(2024, 3, 1, 10, 0, 0, TimeSpan.Zero)));
+        _ = await db.SaveChangesAsync();
+
+        var items = await Service(db).GetOnThisDayAsync(MomentViewer.Anonymous, today);
+
+        Assert.Equal(["去年二月二十八日", "闰日那天的记录"], items.Select(item => item.Title));
+        Assert.Equal([1, 2], items.Select(item => item.YearsAgo));
+        Assert.Equal(new DateTime(2024, 2, 29, 10, 0, 0), items[1].MomentDate);
+    }
+
+    /// <summary>闰年的 2 月 29 日就在明天，2 月 28 日这天还轮不到闰日的记录。</summary>
+    [Fact]
+    public async Task 闰年的二月二十八日不匹配二月二十九日的记录() {
+        var today = new DateOnly(2028, 2, 28);
+        await using var db = TestDoubles.Database(nameof(闰年的二月二十八日不匹配二月二十九日的记录));
+        db.Moments.AddRange(
+            Item(1, "闰日那天的记录", new DateTimeOffset(2024, 2, 29, 10, 0, 0, TimeSpan.Zero)),
+            Item(2, "去年二月二十八日", new DateTimeOffset(2027, 2, 28, 10, 0, 0, TimeSpan.Zero)));
+        _ = await db.SaveChangesAsync();
+
+        var items = await Service(db).GetOnThisDayAsync(MomentViewer.Anonymous, today);
+
+        Assert.Equal(["去年二月二十八日"], items.Select(item => item.Title));
+    }
+
+    /// <summary>2 月 29 日当天只列闰日的记录，2 月 28 日的记录不算。</summary>
+    [Fact]
+    public async Task 二月二十九日只匹配闰日的记录() {
+        var today = new DateOnly(2028, 2, 29);
+        await using var db = TestDoubles.Database(nameof(二月二十九日只匹配闰日的记录));
+        db.Moments.AddRange(
+            Item(1, "上一个闰日", new DateTimeOffset(2024, 2, 29, 10, 0, 0, TimeSpan.Zero)),
+            Item(2, "去年二月二十八日", new DateTimeOffset(2027, 2, 28, 10, 0, 0, TimeSpan.Zero)));
+        _ = await db.SaveChangesAsync();
+
+        var items = await Service(db).GetOnThisDayAsync(MomentViewer.Anonymous, today);
+
+        Assert.Equal(["上一个闰日"], items.Select(item => item.Title));
+        Assert.Equal(4, items[0].YearsAgo);
+    }
+
+    /// <summary>今天是 2 月 29 日而往年都没有闰年时，没有哪一段可查，直接返回空列表而不是报错。</summary>
+    [Fact]
+    public async Task 二月二十九日而往年没有闰年时返回空列表() {
+        var today = new DateOnly(2028, 2, 29);
+        await using var db = TestDoubles.Database(nameof(二月二十九日而往年没有闰年时返回空列表));
+        _ = db.Moments.Add(Item(1, "去年二月二十八日", new DateTimeOffset(2027, 2, 28, 10, 0, 0, TimeSpan.Zero)));
+        _ = await db.SaveChangesAsync();
+
+        var items = await Service(db).GetOnThisDayAsync(MomentViewer.Anonymous, today);
+
+        Assert.Empty(items);
+    }
+
     private static Moment Item(
         int id,
         string title,
