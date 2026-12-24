@@ -17,10 +17,10 @@
         $"assets/{bundle}.css"
     };
 
-    var scripts = new[] {
-        "assets/core.js",
-        $"assets/{bundle}.js"
-    };
+    // 页面没有自己的脚本时把 BundleScript 设成 false，只带通用的 core.js
+    var scripts = ViewData["BundleScript"] is false
+        ? new[] { "assets/core.js" }
+        : new[] { "assets/core.js", $"assets/{bundle}.js" };
 
     var pageTitle = ViewData["Title"] as string;
 }

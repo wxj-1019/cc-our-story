@@ -1,0 +1,272 @@
+/* 年度回顾：年份切换、数字卡片、十二个月的柱状图、心情和最常被翻开的一条 */
+
+.review-page {
+    min-height: 75vh;
+    padding: 150px max(24px, calc((100vw - 1120px)/2)) 100px;
+}
+
+/* 页头与年份切换 ---------------------------------------------------------- */
+.review-heading { text-align: center; margin-bottom: 46px }
+
+.review-heading > p {
+    margin: 0 0 8px;
+    color: var(--pink-dark);
+    font: 700 10px Arial, sans-serif;
+    letter-spacing: .2em;
+}
+
+.review-heading h1 {
+    margin: 12px 0;
+    font: 400 clamp(38px, 6vw, 62px)/1.1 var(--serif);
+    letter-spacing: -.04em;
+}
+
+.review-heading h1 span { margin-left: 9px; color: var(--pink-dark); font-style: italic }
+
+.review-heading > span { display: block; color: var(--muted); font-size: 13px; line-height: 1.8 }
+
+.review-years {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 22px;
+}
+
+.review-years a {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    font: 400 13px Georgia, serif;
+    transition: color .2s, border-color .2s, background-color .2s;
+}
+
+.review-years a:hover { color: var(--pink-dark); border-color: var(--line-strong) }
+
+.review-years a.is-current {
+    border-color: var(--pink);
+    background: var(--pink-softer);
+    color: var(--pink-dark);
+}
+
+/* 数字卡片 --------------------------------------------------------------- */
+.review-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px }
+
+.review-card {
+    position: relative;
+    overflow: hidden;
+    padding: 25px;
+    border-radius: 23px;
+}
+
+.review-card:after {
+    content: "";
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    right: -55px;
+    top: -55px;
+    border: 1px solid var(--card-ring);
+    border-radius: 50%;
+}
+
+.review-card.tone-rose { background: var(--card-rose) }
+.review-card.tone-blue { background: var(--card-blue) }
+.review-card.tone-mint { background: var(--card-mint) }
+.review-card.tone-lilac { background: var(--card-lilac) }
+.review-card.tone-peach { background: var(--card-peach) }
+.review-card.tone-gold { background: var(--card-gold) }
+
+.review-card-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.review-card-label .icon { font-size: 15px; color: var(--pink-dark) }
+
+.review-card strong {
+    display: block;
+    margin: 16px 0 4px;
+    font: 400 40px/1.1 Georgia, serif;
+    letter-spacing: -.03em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.review-card small { font-size: 10px; line-height: 1.6; color: var(--muted) }
+
+/* 分块标题 --------------------------------------------------------------- */
+.review-section { margin-top: 66px }
+
+.review-section > header { margin-bottom: 24px; text-align: center }
+
+.review-section > header p {
+    margin: 0 0 6px;
+    color: var(--pink-dark);
+    font: 700 9px Arial;
+    letter-spacing: .25em;
+}
+
+.review-section > header h2 { margin: 0; font: 400 27px var(--serif) }
+
+.review-section > header span { display: block; margin-top: 8px; font-size: 12px; line-height: 1.8; color: var(--muted) }
+
+/* 十二个月的柱状图：柱子的高度是内联的百分比，其余全靠样式 ------------------- */
+.review-bars {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 8px;
+    padding: 28px 24px 20px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+}
+
+.review-bar { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0 }
+
+.review-bar-value { font: 400 11px Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums }
+.review-bar.is-empty .review-bar-value { color: var(--faint) }
+
+.review-bar-track {
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    height: 170px;
+    border-bottom: 1px solid var(--line-strong);
+}
+
+.review-bar-track i {
+    display: block;
+    width: 100%;
+    max-width: 34px;
+    min-height: 4px;
+    margin: 0 auto;
+    border-radius: 8px 8px 3px 3px;
+    background: linear-gradient(180deg, var(--pink), var(--pink-dark));
+}
+
+/* 没有记录的月份不留那 4px 的底，免得看着像有一条记录 */
+.review-bar.is-empty .review-bar-track i { min-height: 0 }
+
+.review-bar-label { font: 9px Arial; letter-spacing: .06em; color: var(--faint) }
+
+/* 心情 ------------------------------------------------------------------- */
+.review-moods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px }
+
+.review-mood {
+    padding: 20px 22px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+}
+
+.review-mood-head { display: flex; align-items: baseline; gap: 10px }
+
+.review-mood-head small { font: 700 8px Arial; letter-spacing: .16em; color: var(--faint) }
+
+.review-mood-head strong { flex: 1; font: 400 22px var(--serif) }
+
+.review-mood-head span { font-size: 12px; color: var(--muted) }
+
+.review-mood-track {
+    display: block;
+    margin-top: 14px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--surface-muted);
+    overflow: hidden;
+}
+
+.review-mood-track i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--pink), var(--pink-dark));
+}
+
+/* 最常被翻开的一条 -------------------------------------------------------- */
+.review-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 26px 28px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    transition: transform .25s, box-shadow .25s;
+}
+
+.review-top:hover { transform: translateY(-4px); box-shadow: var(--shadow-md) }
+
+.review-top-copy { display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+
+.review-top-copy small { font: 9px Arial; letter-spacing: .1em; color: var(--faint) }
+
+.review-top-copy strong {
+    overflow: hidden;
+    font: 400 22px/1.5 var(--serif);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.review-top-count {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--pink-softer);
+    color: var(--pink-dark);
+    font-size: 12px;
+}
+
+.review-top-count .icon { font-size: 14px }
+
+/* 空状态的提示 ------------------------------------------------------------ */
+.review-notice {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    padding: 34px 20px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 22px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.8;
+    text-align: center;
+}
+
+.review-notice .icon { flex: none; font-size: 17px; color: var(--pink) }
+
+/* 响应式 ----------------------------------------------------------------- */
+@media (max-width: 960px) {
+    .review-stats, .review-moods { grid-template-columns: repeat(2, 1fr) }
+}
+
+@media (max-width: 800px) {
+    .review-page { padding-top: 120px }
+    .review-bars { gap: 4px; padding: 20px 12px 16px }
+    .review-bar-track { height: 120px }
+    .review-bar-label { font-size: 8px; letter-spacing: 0 }
+    .review-top { padding: 22px 20px }
+    .review-top-copy strong { white-space: normal }
+}
+
+@media (max-width: 560px) {
+    .review-stats, .review-moods { grid-template-columns: 1fr }
+    .review-card strong { font-size: 34px }
+}
