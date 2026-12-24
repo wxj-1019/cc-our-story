@@ -1,0 +1,128 @@
+@page "/review/{year:int?}"
+@model OurStory.Web.Pages.Review.IndexModel
+@using OurStory.Services.Reviews
+@{
+    ViewData["Title"] = $"{Model.Year} 年度回顾";
+    ViewData["ActiveNav"] = "review";
+    ViewData["Bundle"] = "review";
+    // 这一页没有交互，样式之外不加载脚本，免得去要一份不存在的 review.js
+    ViewData["BundleScript"] = false;
+
+    var review = Model.Review;
+    var peak = Math.Max(1, review.Months.Max(item => item.Count));
+    var moodPeak = Math.Max(1, review.TopMoods.Count == 0 ? 1 : review.TopMoods.Max(item => item.Count));
+    var loveDays = review.LoveDays > 0 ? $"第 {review.LoveDays:N0} 天" : "—";
+    var loveHint = review.LoveDays > 0 ? "到 12 月 31 日为止" : "这一年你们还没在一起";
+    var monthSummary = string.Join("，", review.Months
+        .Where(item => item.Count > 0)
+        .Select(item => $"{item.Month} 月 {item.Count} 条"));
+    var cards = new (string Icon, string Label, string Number, string Unit, string Tone)[]
+    {
+        ("camera", "点点滴滴", $"{review.MomentCount:N0}", "条记录", "rose"),
+        ("image", "照片", $"{review.ImageCount:N0}", "张，都嵌在正文里", "blue"),
+        ("book-heart", "正文字数", $"{review.WordCount:N0}", "字，不算空白", "mint"),
+        ("message-circle-heart", "留言", $"{review.CommentCount:N0}", "条，都挂在这一年的记录下面", "lilac"),
+        ("heart", "心动", $"{review.HeartbeatCount:N0}", "次，含访客送上的祝福", "peach"),
+        ("clock", "在一起", loveDays, loveHint, "gold")
+    };
+}
+<main class="review-page" id="main">
+    <header class="review-heading">
+        <p>OUR YEAR</p>
+        <h1>@Model.Year<span> 年度回顾</span></h1>
+        <span>这一年写下的、收到的、心动的，都替你们数好了。</span>
+
+        @if (Model.Years.Count > 0)
+        {
+            <nav class="review-years" aria-label="切换年份">
+                @foreach (var year in Model.Years)
+                {
+                    <a href="/review/@year"@(year == Model.Year ? Html.Raw(" class=\"is-current\" aria-current=\"page\"") : null)>@year</a>
+                }
+            </nav>
+        }
+    </header>
+
+    <section class="review-stats" aria-label="这一年的数字">
+        @foreach (var card in cards)
+        {
+            <article class="review-card tone-@card.Tone">
+                <span class="review-card-label">@Icon(card.Icon)@card.Label</span>
+                <strong>@card.Number</strong>
+                <small>@card.Unit</small>
+            </article>
+        }
+    </section>
+
+    @if (review.MomentCount == 0)
+    {
+        <p class="review-notice">@Icon("sparkles")这一年还没有记录，写下第一篇以后，这里就会替你们把它数进去。</p>
+    }
+    else
+    {
+        <section class="review-section" aria-labelledby="review-months-title">
+            <header>
+                <p>MONTH BY MONTH</p>
+                <h2 id="review-months-title">哪个月写得最勤</h2>
+                <span>一共 @review.MomentCount 条记录，最多的那个月有 @peak 条。</span>
+            </header>
+            <div class="review-bars" role="img" aria-label="@Model.Year 年每个月的记录数：@monthSummary">
+                @foreach (var item in review.Months)
+                {
+                    <div class="review-bar@(item.Count == 0 ? " is-empty" : null)">
+                        <span class="review-bar-value">@(item.Count == 0 ? string.Empty : item.Count.ToString())</span>
+                        <span class="review-bar-track"><i style="height:@(item.Count * 100 / peak)%"></i></span>
+                        <span class="review-bar-label">@item.Month 月</span>
+                    </div>
+                }
+            </div>
+        </section>
+
+        @if (review.TopMoods.Count > 0)
+        {
+            <section class="review-section" aria-labelledby="review-moods-title">
+                <header>
+                    <p>MOODS</p>
+                    <h2 id="review-moods-title">这一年的心情</h2>
+                    <span>出现最多的三种心情，没填心情的记录算作「日常」。</span>
+                </header>
+                <div class="review-moods">
+                    @for (var index = 0; index < review.TopMoods.Count; index++)
+                    {
+                        var mood = review.TopMoods[index];
+
+                        <article class="review-mood">
+                            <span class="review-mood-head">
+                                <small>0@(index + 1)</small>
+                                <strong>@mood.Mood</strong>
+                                <span>@mood.Count 次</span>
+                            </span>
+                            <span class="review-mood-track"><i style="width:@(mood.Count * 100 / moodPeak)%"></i></span>
+                        </article>
+                    }
+                </div>
+            </section>
+        }
+
+        <section class="review-section" aria-labelledby="review-top-title">
+            <header>
+                <p>MOST VISITED</p>
+                <h2 id="review-top-title">这一年最常被翻开的一条</h2>
+            </header>
+            @if (review.MostViewed is { } top)
+            {
+                <a class="review-top" href="@top.Url">
+                    <span class="review-top-copy">
+                        <small>@top.MomentDate.ToString("yyyy 年 MM 月 dd 日")</small>
+                        <strong>@top.Title</strong>
+                    </span>
+                    <span class="review-top-count">@Icon("eye")被看了 @top.ViewCount 次</span>
+                </a>
+            }
+            else
+            {
+                <p class="review-notice">@Icon("eye")这一年的记录还没有被打开过，等有人翻开几篇再回来看看。</p>
+            }
+        </section>
+    }
+</main>
