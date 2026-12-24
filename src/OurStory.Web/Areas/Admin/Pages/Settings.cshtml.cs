@@ -98,6 +98,7 @@ public class SettingsModel(
             HeartbeatDailyLimit = site.HeartbeatDailyLimit,
             CommentsRequireMail = site.CommentsRequireMail,
             AllowGuestComments = site.AllowGuestComments,
+            MembersOnly = site.MembersOnly,
             RewardVisit = site.RewardVisit,
             RewardHeartbeat = site.RewardHeartbeat,
             RewardMoment = site.RewardMoment,
@@ -165,6 +166,9 @@ public class SettingsModel(
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .ToList();
         site.LoveLetters = letters.Count > 0 ? letters : SiteSettings.DefaultLoveLetters;
+
+        // 放在全部校验之后：别的内容填错了、这一下没存成的时候，这个开关不能「看着已经生效」
+        site.MembersOnly = Input.MembersOnly;
 
         await settings.SaveAsync(site, cancellationToken);
 
@@ -477,6 +481,11 @@ public class SettingsModel(
         /// 获取或设置是否允许游客发表评论
         /// </summary>
         public bool AllowGuestComments { get; set; } = true;
+
+        /// <summary>
+        /// 获取或设置整站是否仅情侣可见
+        /// </summary>
+        public bool MembersOnly { get; set; }
 
         #region boy 特有
 

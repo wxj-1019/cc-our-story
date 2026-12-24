@@ -2,9 +2,18 @@
 // Licensed under the MIT License.
 // See LICENSE file in the project root for full license information.
 
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using OurStory.Core;
+using OurStory.Core.Configuration;
 using OurStory.Core.Models;
 using OurStory.Services.Settings;
+using OurStory.Web.Areas.Admin.Pages;
+using System.Security.Claims;
 using Xunit;
 
 namespace OurStory.Tests;
@@ -32,14 +41,12 @@ public class SitePrivacySettingsTests {
         using var cache = new MemoryCache(new MemoryCacheOptions());
         var service = new SettingsService(db, cache);
 
-        // 先读一次，让默认值进缓存
         Assert.False((await service.GetAsync()).MembersOnly);
 
         var site = await service.GetAsync();
         site.MembersOnly = true;
         await service.SaveAsync(site);
 
-        // 保存会清掉缓存：读到的是库里那份新值，不是刚才被改过的那个对象
         var reloaded = await new SettingsService(db, cache).GetAsync();
         Assert.NotSame(site, reloaded);
         Assert.True(reloaded.MembersOnly);
@@ -63,5 +70,122 @@ public class SitePrivacySettingsTests {
 
         Assert.False((await new SettingsService(db, cache).GetAsync()).MembersOnly);
         Assert.Equal("0", await service.GetRawAsync(SettingKeys.MembersOnly));
+    }
+
+    /// <summary>后台页面把当前的开关状态回显出来。</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task 后台页面回显开关状态(bool membersOnly) {
+        await using var db = TestDoubles.Database(nameof(后台页面回显开关状态));
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var settings = new SettingsService(db, cache);
+        var site = await settings.GetAsync();
+        site.MembersOnly = membersOnly;
+        await settings.SaveAsync(site);
+        var page = Page(settings, Member());
+
+        await page.OnGetAsync(default);
+
+        Assert.Equal(membersOnly, page.Input.MembersOnly);
+    }
+
+    /// <summary>后台勾上再保存，设置里就是打开的。</summary>
+    [Fact]
+    public async Task 后台勾选之后保存进了设置() {
+        await using var db = TestDoubles.Database(nameof(后台勾选之后保存进了设置));
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var settings = new SettingsService(db, cache);
+        var root = TempRoot();
+        try {
+            var page = Page(settings, Member(), root);
+            page.Input = new SettingsModel.InputModel {
+                SiteTitle = "我们的小宇宙",
+                BoyName = "他",
+                GirlName = "她",
+                MembersOnly = true
+            };
+
+            var result = await page.OnPostAsync(default);
+
+            Assert.IsType<RedirectToPageResult>(result);
+            Assert.True((await settings.GetAsync()).MembersOnly);
+        } finally {
+            if (Directory.Exists(root)) {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    /// <summary>别的内容填错了、这一下没存成的时候，开关不能「看着已经生效」。</summary>
+    [Fact]
+    public async Task 没存成功时开关不会生效() {
+        await using var db = TestDoubles.Database(nameof(没存成功时开关不会生效));
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var settings = new SettingsService(db, cache);
+        var root = TempRoot();
+        try {
+            var page = Page(settings, Member(), root);
+            page.Input = new SettingsModel.InputModel {
+                SiteTitle = "我们的小宇宙",
+                BoyName = "他",
+                GirlName = "她",
+                MembersOnly = true,
+                ShopPriceMax = 0
+            };
+
+            var result = await page.OnPostAsync(default);
+
+            Assert.IsType<PageResult>(result);
+            Assert.Equal("心愿的价格要在 1 到 99999 之间。", page.Error);
+            Assert.False((await settings.GetAsync()).MembersOnly);
+        } finally {
+            if (Directory.Exists(root)) {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    /// <summary>每次测试单独用的临时目录，站点配置文件写在这里</summary>
+    private static string TempRoot() {
+        var root = Path.Combine(Path.GetTempPath(), "ourstory-privacy-" + Guid.NewGuid().ToString("n"));
+        _ = Directory.CreateDirectory(root);
+        return root;
+    }
+
+    /// <summary>
+    /// 站点设置页的页面模型，带上登录身份和临时数据；root 传了就把配置文件写到那个目录里
+    /// </summary>
+    private static SettingsModel Page(ISettingsService settings, ClaimsPrincipal user, string? root = null) {
+        var configuration = root is null
+            ? TestDoubles.Configuration()
+            : new ActiveConfiguration(new ConfigurationStore(root), new OurStoryConfiguration());
+
+        var httpContext = new DefaultHttpContext {
+            RequestServices = new ServiceCollection()
+                .AddSingleton<ITempDataProvider, MemoryTempDataProvider>()
+                .AddSingleton<ITempDataDictionaryFactory, TempDataDictionaryFactory>()
+                .BuildServiceProvider(),
+            User = user
+        };
+        return new SettingsModel(settings, configuration) {
+            PageContext = new PageContext { HttpContext = httpContext }
+        };
+    }
+
+    /// <summary>已登录的男主：心意规则只有男主能改，保存流程要走完整</summary>
+    private static ClaimsPrincipal Member() =>
+        new(new ClaimsIdentity(
+            [
+                new Claim(ClaimTypes.NameIdentifier, "1"),
+                new Claim(ClaimTypes.Role, UserRole.Boy.ToString())
+            ],
+            "test"));
+
+    /// <summary>临时数据只放在内存里，写法照 MomentEditPageTests</summary>
+    private sealed class MemoryTempDataProvider : ITempDataProvider {
+        public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
+
+        public void SaveTempData(HttpContext context, IDictionary<string, object> values) { }
     }
 }

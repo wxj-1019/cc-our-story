@@ -70,6 +70,21 @@
     </div>
 
     <div class="admin-panel">
+        <div class="panel-head">
+            <h2>@Icon("lock")整站私密</h2>
+            <label class="panel-switch">
+                <input asp-for="Input.MembersOnly" type="checkbox">
+                <span>整站仅情侣可见</span>
+            </label>
+        </div>
+        <p class="admin-panel-hint" style="margin-bottom:0">
+            打开后，没登录的人连首页都打不开，会被送去登录页；照片地址（/uploads、/media）同样要登录才能看。
+            仍然对外开放的只有登录页、退出登录、健康检查 /healthz、错误页和站点自己的样式脚本。
+            两位成员登录后一切照旧，保存后立即生效。
+        </p>
+    </div>
+
+    <div class="admin-panel">
         <h2>@Icon("heart")两个人</h2>
         <div class="field-grid">
             <label class="field">
