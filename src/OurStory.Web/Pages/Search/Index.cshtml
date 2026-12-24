@@ -1,0 +1,52 @@
+@page "/search"
+@model OurStory.Web.Pages.Search.IndexModel
+@{
+    // 结果卡片沿用点点滴滴的卡片结构和样式，所以直接用它的样式和脚本包；
+    // 搜索页自己的样式在 search.css 里，布局里每一页都会引入
+    ViewData["Bundle"] = "moments";
+    ViewData["Title"] = Model.HasQuery ? $"搜索：{Model.Query}" : "搜索";
+}
+
+<main class="content-page search-page" id="main">
+    <header class="page-heading search-heading">
+        <p>SEARCH</p>
+        <h1>搜索</h1>
+        <span>在点点滴滴和纪念日里找一找。</span>
+        <form class="search-form" action="/search" method="get" role="search">
+            <input class="search-input" type="search" name="q" value="@Model.Query"
+                   placeholder="输入关键词，多个关键词用空格隔开" maxlength="100"
+                   aria-label="关键词" autocomplete="off">
+            <button class="search-submit" type="submit">@Icon("search")搜索</button>
+        </form>
+    </header>
+
+    @if (!Model.HasQuery)
+    {
+        <section class="moment-empty search-empty">
+            @Icon("search")
+            <h2>想找点什么？</h2>
+            <p>输入关键词后再搜索。多个关键词用空格隔开，会找出同时包含它们的记录。</p>
+        </section>
+    }
+    else if (Model.Items.TotalCount == 0)
+    {
+        <section class="moment-empty search-empty">
+            @Icon("search")
+            <h2>没有找到「@Model.Query」</h2>
+            <p>换个说法，或者少用几个关键词再试试。</p>
+        </section>
+    }
+    else
+    {
+        <p class="search-count">找到 @Model.Items.TotalCount 条和「@Model.Query」有关的记录</p>
+
+        <div class="search-results">
+            @foreach (var hit in Model.Items.Items)
+            {
+                <partial name="_SearchHit" model="hit" />
+            }
+        </div>
+
+        <partial name="_Pagination" model="Model.Pager" />
+    }
+</main>

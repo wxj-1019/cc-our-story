@@ -1,0 +1,51 @@
+@model OurStory.Services.Search.SearchHit
+@inject MediaUrls Media
+@* 搜索结果的一张卡片：沿用点点滴滴列表页的卡片结构和样式 *@
+<article class="search-entry">
+    <a class="moment-card@(Model.CoverUrl.Length > 0 ? " has-cover" : "")@(Model.IsLocked ? " is-locked" : "")" href="@Model.Url">
+        @if (Model.CoverUrl.Length > 0)
+        {
+            <span class="moment-cover" data-cover><img src="@Media.Cover(Model.CoverUrl)" alt="@Model.Title" loading="lazy" decoding="async"></span>
+        }
+        <div class="moment-content">
+            <span class="moment-meta">
+                <i>@Icon(Model.SourceIcon)@Model.SourceName</i>
+                @if (Model.Mood.Length > 0)
+                {
+                    <em>@Icon("heart")@Model.Mood</em>
+                }
+                @if (Model.Location.Length > 0)
+                {
+                    <em>@Icon("map-pin")@Model.Location</em>
+                }
+                @if (Model.LoveDay > 0)
+                {
+                    <em class="love-day">@Icon("clock")第 @Model.LoveDay 天</em>
+                }
+                @if (Model.Kind.HasValue)
+                {
+                    <em>@Icon(AnniversaryKinds.Icon(Model.Kind.Value))@AnniversaryKinds.Name(Model.Kind.Value)</em>
+                }
+                <em>@Icon("calendar-days")@Model.Date.ToString("yyyy.MM.dd")</em>
+                @if (Model.IsProtected)
+                {
+                    <em class="locked-tag@(Model.IsLocked ? null : " is-unlocked")">@Icon("lock")已上锁</em>
+                }
+                @if (Model.IsPrivate)
+                {
+                    <em class="locked-tag">@Icon("lock")私密</em>
+                }
+            </span>
+            <h2>@Model.Title</h2>
+            @if (Model.Snippet.Match.Length > 0)
+            {
+                <span class="moment-excerpt search-snippet">@(Model.Snippet.Before)<mark>@(Model.Snippet.Match)</mark>@(Model.Snippet.After)</span>
+            }
+            else if (Model.Excerpt.Length > 0)
+            {
+                <span class="moment-excerpt">@Model.Excerpt</span>
+            }
+            <span class="moment-footer"><span>@Icon("user-round")由 @Model.AuthorName 记录</span><b>@Model.ActionHint@Icon("arrow-right")</b></span>
+        </div>
+    </a>
+</article>

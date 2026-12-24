@@ -1,0 +1,93 @@
+/* 搜索：搜索页自己的样式；顶部导航里的搜索框样式也在这个文件里，因为导航栏每一页都有 */
+
+/* 搜索页 ------------------------------------------------------------------ */
+/* 标题上面那行小字，和点点滴滴、心意商城的页头保持一致 */
+.search-heading { margin-bottom: 38px }
+
+.search-heading > p {
+    margin: 0 0 8px;
+    color: var(--pink-dark);
+    font: 700 10px Arial, sans-serif;
+    letter-spacing: .2em;
+}
+
+.search-form {
+    display: flex;
+    gap: 8px;
+    width: min(560px, 100%);
+    margin: 22px auto 0;
+}
+
+.search-input {
+    flex: 1;
+    min-width: 0;
+    height: 46px;
+    padding: 0 18px;
+    border: 1px solid var(--line-strong);
+    border-radius: 99px;
+    outline: none;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.search-input:focus { border-color: var(--pink); box-shadow: 0 0 0 3px var(--pink-soft) }
+
+.search-submit {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 20px;
+    border-radius: 99px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .2s;
+}
+
+.search-submit:hover { background: var(--pink-dark); color: #fff }
+
+.search-count {
+    max-width: 920px;
+    margin: 0 auto 22px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.search-results {
+    display: grid;
+    gap: 22px;
+    max-width: 920px;
+    margin: auto;
+}
+
+.search-empty { max-width: 920px; margin: auto }
+
+/* 列表页的卡片是固定高度的，搜索结果多一行命中片段，高度交给内容 */
+.search-page .moment-card { height: auto; min-height: 250px }
+
+/* 命中片段最多三行，关键词高亮 */
+.moment-excerpt.search-snippet { -webkit-line-clamp: 3; line-clamp: 3 }
+
+.search-snippet mark {
+    padding: 0 2px;
+    border-radius: 4px;
+    background: var(--pink-soft);
+    color: var(--pink-dark);
+}
+
+@media (max-width: 700px) {
+    .content-page.search-page { padding-top: 120px }
+}
+
+@media (max-width: 520px) {
+    .search-form { flex-direction: column }
+    .search-submit { justify-content: center; height: 46px }
+}
