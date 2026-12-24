@@ -2298,6 +2298,19 @@ dotnet dotnet-ef migrations has-pending-model-changes --project src/OurStory.Dat
 
 ---
 
+## 实际执行与验收补充（2026-12-24）
+
+- 全部 36 个新增用例已通过：年份与计数 8 个、年度统计服务 19 个、详情页浏览计数 2 个、年度页面 7 个。全量测试为 **588 个，失败 0 个**。
+- 真实页面验收使用两条公开记录和一条上锁记录：访客显示 2 条记录、3 张图；登录成员显示 3 条记录、4 张图。上锁记录及其心情只进入成员统计。
+- 公开详情页打开两次后，年度页「最常被翻开的一条」正确显示该记录和「被看了 2 次」。
+- `/review/2000` 返回全 0 卡片和空状态提示；`/review/999` 重定向到 `/review`。
+- 桌面截图确认六张数字卡、12 个月柱状图、心情和浏览数排版正常；1000px 宽度下导航只留图标、不换行，页面无横向溢出。
+- 验收创建的三条记录均已删除，年度页回到空状态。
+- `dotnet dotnet-ef migrations has-pending-model-changes` 输出 `No changes have been made to the model since the last migration.`，本功能不需要迁移。
+- Release 构建仍被 ImageSharp 的 `No Six Labors license found` 挡住，与总方案 P0-3 相同；Debug 构建和全量测试通过。
+
+---
+
 ## 功能要求对照
 
 | 要求 | 在哪里 |
