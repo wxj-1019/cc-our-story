@@ -11,6 +11,7 @@ using OurStory.Core.Models;
 using OurStory.Services.Settings;
 using OurStory.Web.Infrastructure;
 using System.Security.Claims;
+using System.Text.Json;
 using Xunit;
 
 namespace OurStory.Tests;
@@ -74,6 +75,42 @@ public class SitePrivacyMiddlewareTests {
 
         Assert.False(reached());
         Assert.Equal("/login?ReturnUrl=%2Fmedia%2Fcover%2Fourstory%2Fpublic%2F2026%2F08%2Fphoto.png", context.Response.Headers.Location.ToString());
+    }
+
+    /// <summary>站点的接口都在 /api 下面，收不到页面跳转，脚本拿到的是一段读得懂的回执。</summary>
+    [Fact]
+    public async Task 开关打开时接口请求回401() {
+        var (pipeline, reached, services) = Build(Locked(), null);
+        var context = Request(services, "/api/heartbeat");
+        context.Request.Method = HttpMethods.Post;
+
+        await pipeline(context);
+
+        Assert.False(reached());
+        Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
+        Assert.StartsWith("application/json", context.Response.ContentType, StringComparison.OrdinalIgnoreCase);
+        using var json = JsonDocument.Parse(await Body(context));
+        Assert.False(json.RootElement.GetProperty("ok").GetBoolean());
+        Assert.Equal("站点只对两个人开放，登录后才能访问。", json.RootElement.GetProperty("message").GetString());
+    }
+
+    /// <summary>
+    /// 页面里的 JSON handler 没有统一前缀，认的是前端脚本取 JSON 时自己带的请求头
+    /// （anniversaries.js 带 Accept，cycles.js 带 X-Requested-With）
+    /// </summary>
+    [Theory]
+    [InlineData("Accept", "application/json", "/anniversaries", "?handler=Calendar&year=2026&month=8")]
+    [InlineData("X-Requested-With", "XMLHttpRequest", "/cycles", "?handler=Calendar&year=2026&month=8")]
+    public async Task 开关打开时脚本的JSON请求也回401(string header, string value, string path, string query) {
+        var (pipeline, reached, services) = Build(Locked(), null);
+        var context = Request(services, path, query);
+        context.Request.Headers[header] = value;
+
+        await pipeline(context);
+
+        Assert.False(reached());
+        Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
+        Assert.False(context.Response.Headers.ContainsKey("Location"));
     }
 
     /// <summary>两位成员登录后一切照旧：页面、原图、派生图都拿得到。</summary>
@@ -174,6 +211,13 @@ public class SitePrivacyMiddlewareTests {
         context.Request.QueryString = new QueryString(query);
         context.Response.Body = new MemoryStream();
         return context;
+    }
+
+    /// <summary>把管道写进响应体的内容读出来</summary>
+    private static async Task<string> Body(DefaultHttpContext context) {
+        context.Response.Body.Seek(0, SeekOrigin.Begin);
+        using var reader = new StreamReader(context.Response.Body, leaveOpen: true);
+        return await reader.ReadToEndAsync();
     }
 
     /// <summary>已登录的男主，票据的写法和 DailyVisitRewardTests 里一样</summary>

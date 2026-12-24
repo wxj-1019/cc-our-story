@@ -783,7 +783,7 @@ public class SitePrivacyMiddlewareTests {
 
     /// <summary>站点的接口都在 /api 下面，收不到页面跳转，脚本拿到的是一段读得懂的回执。</summary>
     [Fact]
-    public async Task 开关打开时接口请求回 401() {
+    public async Task 开关打开时接口请求回401() {
         var (pipeline, reached, services) = Build(Locked(), null);
         var context = Request(services, "/api/heartbeat");
         context.Request.Method = HttpMethods.Post;
@@ -805,7 +805,7 @@ public class SitePrivacyMiddlewareTests {
     [Theory]
     [InlineData("Accept", "application/json", "/anniversaries", "?handler=Calendar&year=2026&month=8")]
     [InlineData("X-Requested-With", "XMLHttpRequest", "/cycles", "?handler=Calendar&year=2026&month=8")]
-    public async Task 开关打开时脚本的 JSON 请求也回 401(string header, string value, string path, string query) {
+    public async Task 开关打开时脚本的JSON请求也回401(string header, string value, string path, string query) {
         var (pipeline, reached, services) = Build(Locked(), null);
         var context = Request(services, path, query);
         context.Request.Headers[header] = value;
