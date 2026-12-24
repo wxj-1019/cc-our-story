@@ -12,6 +12,7 @@
 		<PackageReference Include="Microsoft.Extensions.Http" Version="$(MicrosoftExtensionsVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Options" Version="$(MicrosoftExtensionsVersion)" />
 		<PackageReference Include="SixLabors.ImageSharp" Version="$(ImageSharpVersion)" />
+		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="$(PkcsVersion)" />
 	</ItemGroup>
 
 	<ItemGroup>

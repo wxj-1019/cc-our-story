@@ -31,8 +31,11 @@
 		<MailKitVersion>4.18.1</MailKitVersion>
 		<XunitVersion>2.9.3</XunitVersion>
 
-		<!-- 固定 3.1.x：4.x 起直接引用 ImageSharp 需要在构建时提供 Six Labors License Key。 -->
-		<ImageSharpVersion>3.1.12</ImageSharpVersion>
+		<!-- 固定 3.x：4.x 起直接引用 ImageSharp 需要在构建时提供 Six Labors License Key。 -->
+		<ImageSharpVersion>3.2.1</ImageSharpVersion>
+
+		<!-- MailKit 会间接引入 System.Security.Cryptography.Pkcs 10.0.0，这里显式钉到已修复漏洞的版本。 -->
+		<PkcsVersion>10.0.16</PkcsVersion>
 	</PropertyGroup>
 
 </Project>

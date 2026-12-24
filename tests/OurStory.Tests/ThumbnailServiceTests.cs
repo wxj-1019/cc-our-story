@@ -251,8 +251,10 @@ public sealed class ThumbnailServiceTests : IDisposable {
             }
         });
 
-        image.Metadata.ExifProfile = new ExifProfile();
-        image.Metadata.ExifProfile.SetValue(ExifTag.Orientation, (ushort)ExifOrientationMode.RightTop);
+        // ImageSharp 3.2 起不再接受空的 EXIF 对象，先写好方向再挂到图片上。
+        var exif = new ExifProfile();
+        exif.SetValue(ExifTag.Orientation, (ushort)ExifOrientationMode.RightTop);
+        image.Metadata.ExifProfile = exif;
 
         image.Save(path);
     }
