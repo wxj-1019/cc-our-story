@@ -15,9 +15,15 @@ describe("cardAction", () => {
   });
 
   it("可使用：自己是买家就去使用，发布者只能等", () => {
-    const buyer = cardAction(card({ status: "redeemed", buyerRole: "girl", id: 7 }), "girl");
+    const buyer = cardAction(
+      card({ status: "redeemed", buyerRole: "girl", id: 7 }),
+      "girl",
+    );
     expect(buyer.url).toBe("/shop/warehouse?focus=7");
-    const seller = cardAction(card({ status: "redeemed", buyerRole: "girl" }), "boy");
+    const seller = cardAction(
+      card({ status: "redeemed", buyerRole: "girl" }),
+      "boy",
+    );
     expect(seller.hint).toBe("等待使用");
   });
 
@@ -30,7 +36,9 @@ describe("cardAction", () => {
 
   it("已使用和已过期：都是终态，不给链接", () => {
     expect(cardAction(card({ status: "used" }), "girl").done).toBe(true);
-    expect(cardAction(card({ status: "listingExpired" }), "boy").done).toBe(true);
+    expect(cardAction(card({ status: "listingExpired" }), "boy").done).toBe(
+      true,
+    );
     expect(cardAction(card({ status: "expired" }), "boy").done).toBe(true);
   });
 });

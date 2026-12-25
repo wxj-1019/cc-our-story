@@ -68,7 +68,6 @@ export function PresetForm() {
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             maxLength={60}
-            required
             className={fieldClass}
           />
         </label>

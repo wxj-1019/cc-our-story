@@ -11,14 +11,24 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const refresh = vi.fn();
 
-function stubBackend(reply: { status: number; body: unknown } = { status: 200, body: { success: true, message: "已放入心愿仓库" } }) {
+function stubBackend(
+  reply: { status: number; body: unknown } = {
+    status: 200,
+    body: { success: true, message: "已放入心愿仓库" },
+  },
+) {
   const seen: { path: string; body: unknown }[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (path: string, init: RequestInit = {}) => {
-      seen.push({ path, body: init.body ? JSON.parse(String(init.body)) : null });
+      seen.push({
+        path,
+        body: init.body ? JSON.parse(String(init.body)) : null,
+      });
       const answer =
-        path === "/api/v1/me" ? { status: 200, body: { ok: true, csrfToken: "token-1" } } : reply;
+        path === "/api/v1/me"
+          ? { status: 200, body: { ok: true, csrfToken: "token-1" } }
+          : reply;
       return new Response(JSON.stringify(answer.body), {
         status: answer.status,
         headers: { "content-type": "application/json" },
@@ -48,7 +58,13 @@ describe("BuyButton", () => {
   });
 
   it("不在货架上：直接写状态", () => {
-    render(<BuyButton item={card({ status: "used", statusName: "已使用", isOnSale: false })} myRole="girl" balance={100} />);
+    render(
+      <BuyButton
+        item={card({ status: "used", statusName: "已使用", isOnSale: false })}
+        myRole="girl"
+        balance={100}
+      />,
+    );
     expect(screen.getByText("已使用")).toBeInTheDocument();
   });
 
@@ -64,12 +80,17 @@ describe("BuyButton", () => {
     await userEvent.click(screen.getByRole("button", { name: "立即兑换" }));
 
     expect(refresh).toHaveBeenCalled();
-    expect(seen.some((call) => call.path === "/api/v1/shop/7/purchase")).toBe(true);
+    expect(seen.some((call) => call.path === "/api/v1/shop/7/purchase")).toBe(
+      true,
+    );
     expect(toast.success).toHaveBeenCalledWith("已放入心愿仓库");
   });
 
   it("兑换失败：把后端的话说出来", async () => {
-    stubBackend({ status: 400, body: { ok: false, message: "这件心愿已经不在货架上了" } });
+    stubBackend({
+      status: 400,
+      body: { ok: false, message: "这件心愿已经不在货架上了" },
+    });
     render(<BuyButton item={card({ id: 7 })} myRole="girl" balance={50} />);
 
     await userEvent.click(screen.getByRole("button", { name: "立即兑换" }));

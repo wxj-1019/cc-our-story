@@ -350,6 +350,34 @@ test.describe("禁用 JavaScript", () => {
     expect(sizes.scroll).toBeLessThanOrEqual(sizes.inner);
   });
 
+  test("心意商城：公开的心愿和筛选链接都能用，兑换按钮收起来", async ({
+    page,
+  }) => {
+    const response = await page.goto("/shop");
+    expect(response?.status()).toBe(200);
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: "心意商城" }),
+    ).toBeVisible();
+    await expect(page.getByText("一起看一次日出")).toBeVisible();
+    // 私密的心愿不给访客看；登录后才能兑换这句提示也在
+    await expect(page.getByText("做一顿不放辣椒的晚饭")).toHaveCount(0);
+    await expect(page.getByText("登录后才能兑换").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "立即兑换" })).toHaveCount(0);
+
+    // 按发布者筛选是普通的链接
+    await page.getByRole("link", { name: "她发布的" }).click();
+    await expect(page).toHaveURL(/\/shop\?seller=girl/);
+    await expect(page.getByText("牵手逛一圈旧书市集")).toBeVisible();
+    await expect(page.getByText("一起看一次日出")).toHaveCount(0);
+
+    const sizes = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      inner: window.innerWidth,
+    }));
+    expect(sizes.scroll).toBeLessThanOrEqual(sizes.inner);
+  });
+
   test("搜索、照片墙、年度回顾、纪念日在手机宽度下都没有横向溢出", async ({
     page,
   }) => {
