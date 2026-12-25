@@ -145,6 +145,10 @@ public sealed record CycleDayPayload(
 /// <param name="Summary">这次周期的小结</param>
 /// <param name="FromModel">小结是否由模型生成</param>
 /// <param name="Tags">页面标签</param>
+/// <param name="LogCount">这次经期内追加的补充记录条数</param>
+/// <param name="PeakFlowName">这次经期内记录到的最大经量</param>
+/// <param name="SymptomNames">这次经期内记录过的全部不适</param>
+/// <param name="CreatedByName">这条记录是谁写的</param>
 public sealed record CycleRecordPayload(
     int Id,
     string Start,
@@ -156,7 +160,11 @@ public sealed record CycleRecordPayload(
     string Note,
     string Summary,
     bool FromModel,
-    IReadOnlyList<CycleTagPayload> Tags) {
+    IReadOnlyList<CycleTagPayload> Tags,
+    int LogCount,
+    string PeakFlowName,
+    IReadOnlyList<string> SymptomNames,
+    string CreatedByName) {
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("zh-CN");
 
     /// <summary>
@@ -178,7 +186,11 @@ public sealed record CycleRecordPayload(
             record.Note,
             record.Summary.Text,
             record.Summary.FromModel,
-            [.. record.Tags.Select(CycleTagPayload.From)]);
+            [.. record.Tags.Select(CycleTagPayload.From)],
+            record.LogCount,
+            record.PeakFlow.Name(),
+            [.. record.Symptoms.Split().Select(CycleLabels.Name)],
+            record.CreatedByName);
     }
 
     private static string Short(DateOnly date) => date.ToString("M 月 d 日", Culture);

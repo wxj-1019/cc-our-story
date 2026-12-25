@@ -45,14 +45,24 @@ public static class DailyVisitReward {
         ArgumentNullException.ThrowIfNull(app);
 
         return app.Use(async (context, next) => {
-            await AwardAsync(context);
+            // 只有页面请求才自动签到。新前端渲染时会调 /api/v1 取数，链接预取也会打接口，
+            // 这些不算「来过」；新前端的签到由 POST /api/v1/visit 在正文显示之后显式完成。
+            if (HttpMethods.IsGet(context.Request.Method) && !context.Request.Path.StartsWithSegments("/api/v1")) {
+                await AwardAsync(context);
+            }
             await next(context);
         });
     }
 
-    private static async Task AwardAsync(HttpContext context) {
-        if (!HttpMethods.IsGet(context.Request.Method)
-            || context.User.Role() is not (UserRole.Boy or UserRole.Girl)
+    /// <summary>
+    /// 给当前登录成员记一笔当日首次来访心意；当天已经记过就什么都不做。
+    /// </summary>
+    /// <remarks>
+    /// 不限定请求方法和路径：页面请求的判断在 <see cref="UseDailyVisitReward"/> 里，
+    /// 这里也可以被接口直接调用。
+    /// </remarks>
+    public static async Task AwardAsync(HttpContext context) {
+        if (context.User.Role() is not (UserRole.Boy or UserRole.Girl)
             || context.User.UserId() is not { } userId) {
             return;
         }

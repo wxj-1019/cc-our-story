@@ -15,3 +15,14 @@ dist/
 ourstory.json
 README.md
 screenshot.png
+
+# Next 前端（frontend/）：依赖、构建产物和端到端测试的沙箱。
+# .e2e/ 里有测试用的数据库、附件和密钥，以及独立的编译产物，绝不能进镜像。
+**/node_modules/
+frontend/.next/
+frontend/.e2e/
+frontend/test-results/
+frontend/playwright-report/
+frontend/coverage/
+**/*.tsbuildinfo
+*.log

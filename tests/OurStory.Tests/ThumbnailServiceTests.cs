@@ -141,6 +141,44 @@ public sealed class ThumbnailServiceTests : IDisposable {
     public async Task 原图不存在时返回空() =>
         Assert.Null(await _service.EnsureAsync("ourstory/public/2026/08/missing.png"));
 
+    /// <summary>照片墙那一档只限宽不裁：墙上的照片要按各自原本的长相排，长条截图也不会被压成方块。</summary>
+    [Fact]
+    public async Task 照片墙缩略图限宽不裁切() {
+        Write(Key, 1200, 4000);
+
+        var thumb = await _service.EnsureAsync(Key, ImageVariant.Thumb);
+
+        var info = await Image.IdentifyAsync(thumb!);
+        Assert.Equal(ImageVariant.Thumb.Width, info.Width);
+        Assert.Equal(ImageVariant.Thumb.Width * 4000 / 1200, info.Height);
+    }
+
+    /// <summary>照片墙那一档和封面、正文各存各的，也一起清理。</summary>
+    [Fact]
+    public async Task 照片墙缩略图和另外两档各存一份() {
+        Write(Key, 2000, 1500);
+
+        var cover = await _service.EnsureAsync(Key, ImageVariant.Cover);
+        var preview = await _service.EnsureAsync(Key, ImageVariant.Preview);
+        var thumb = await _service.EnsureAsync(Key, ImageVariant.Thumb);
+        await _service.ClearAsync(Key);
+
+        Assert.NotEqual(cover, preview);
+        Assert.NotEqual(preview, thumb);
+        Assert.False(File.Exists(cover));
+        Assert.False(File.Exists(preview));
+        Assert.False(File.Exists(thumb));
+    }
+
+    /// <summary>地址里的规格名不分大小写；没有的一档不认。</summary>
+    [Fact]
+    public void 按规格名认得出照片墙那一档() {
+        Assert.Same(ImageVariant.Thumb, ImageVariant.Parse("thumb"));
+        Assert.Same(ImageVariant.Thumb, ImageVariant.Parse("THUMB"));
+        Assert.Null(ImageVariant.Parse("wall"));
+        Assert.Null(ImageVariant.Parse(null));
+    }
+
     /// <summary>正文那一档不裁，只把过宽的压到限制以内，比例得原样留着。</summary>
     [Fact]
     public async Task 正文配图只限宽不裁切() {
@@ -191,6 +229,41 @@ public sealed class ThumbnailServiceTests : IDisposable {
         Assert.False(File.Exists(preview));
     }
 
+    /// <summary>
+    /// 派生图正在生成时到达的请求（好几个访客一起打开新上传的照片就是这样）：
+    /// 不能把「写到一半的文件」当成现成的发出去。
+    /// </summary>
+    [Fact]
+    public async Task 派生图写到一半时到达的请求不会拿到半个文件() {
+        // 噪点图压得慢，「正在写」的那段时间足够长。
+        WriteNoise(Key, 2400, 1800);
+        var cached = Path.Combine(
+            _paths.ThumbnailsRoot, ImageVariant.Preview.Name,
+            Key.Replace('/', Path.DirectorySeparatorChar) + ".webp");
+
+        var first = Task.Run(() => _service.EnsureAsync(Key, ImageVariant.Preview));
+        // 正式位置上一有文件就发起第二个请求：如果写了一半的文件就已经摆在那里，这时到达的请求就会把它当成现成的。
+        while (!File.Exists(cached)) {
+            await Task.Delay(2);
+        }
+
+        var second = await _service.EnsureAsync(Key, ImageVariant.Preview);
+        Assert.NotNull(second);
+
+        // 发文件的中间件就是这样打开的，而且不等生成的那一位。文件还被别人占着写的时候，这一步在 Windows 上直接失败；
+        // 在不强制文件共享的系统（例如 Linux）上能打开，但读到的可能是半个文件。
+        await using (var stream = new FileStream(second!, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        using (var buffered = new BufferedStream(stream)) {
+            var info = await Image.IdentifyAsync(buffered);
+            Assert.Equal(ImageVariant.Preview.Width, info.Width);
+        }
+
+        Assert.NotNull(await first);
+        // 之后再来的人拿到的还是同一份完整的文件，临时文件不留痕迹。
+        Assert.Equal(second, await _service.EnsureAsync(Key, ImageVariant.Preview));
+        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(second!)!, "*.tmp"));
+    }
+
     /// <summary>正文里的图要先占好位置，所以得量得出原图尺寸。</summary>
     [Fact]
     public async Task 量得出原图尺寸() {
@@ -233,6 +306,24 @@ public sealed class ThumbnailServiceTests : IDisposable {
         _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
         using var image = new Image<Rgba32>(width, height);
+        image.Save(path);
+    }
+
+    // 满屏噪点：压起来慢，用来把「正在写文件」的那段时间拉长。
+    private void WriteNoise(string key, int width, int height) {
+        var path = Path.Combine(_paths.UploadsRoot, key.Replace('/', Path.DirectorySeparatorChar));
+        _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+
+        using var image = new Image<Rgba32>(width, height);
+        var random = new Random(20261225);
+        image.ProcessPixelRows(accessor => {
+            for (var y = 0; y < accessor.Height; y++) {
+                var row = accessor.GetRowSpan(y);
+                for (var x = 0; x < row.Length; x++) {
+                    row[x] = new Rgba32((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256));
+                }
+            }
+        });
         image.Save(path);
     }
 

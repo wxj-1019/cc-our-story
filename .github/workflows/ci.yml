@@ -49,7 +49,7 @@ jobs:
             --project src/OurStory.Data/OurStory.Data.csproj
 
   frontend:
-    name: 前端资源检查
+    name: 旧前台资源检查（Razor）
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -71,6 +71,72 @@ jobs:
           test -f screenshot.png
           file screenshot.png | grep -q 'PNG image data'
 
+  frontend-next:
+    name: Next 前端检查
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 代码风格
+        run: npm run format:check
+
+      - name: 静态检查
+        run: npm run lint
+
+      - name: 类型检查
+        run: npm run typecheck
+
+      - name: 单元测试
+        run: npm test
+
+      - name: 构建
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+
+      - name: 确认 standalone 产物齐全
+        run: |
+          set -euxo pipefail
+          test -f .next/standalone/server.js
+          test -f .next/standalone/.next/BUILD_ID
+          test -d .next/static
+          test -f .next/standalone/.next/required-server-files.json
+
+      - name: 接口类型和后端保持一致
+        working-directory: .
+        run: |
+          set -euo pipefail
+          # 用一份临时数据目录把后端跑在开发环境（只有开发环境才导出接口文档），再重新生成前端类型。
+          ASPNETCORE_ENVIRONMENT=Development OURSTORY_DATA_DIR="$RUNNER_TEMP/ourstory-openapi" \
+            dotnet run --project src/OurStory.Web --no-launch-profile -- --urls http://127.0.0.1:5180 \
+            > "$RUNNER_TEMP/openapi-web.log" 2>&1 &
+          for _ in $(seq 1 90); do
+            if curl -fsS -o /dev/null http://127.0.0.1:5180/healthz; then break; fi
+            sleep 2
+          done
+          curl -fsS -o /dev/null http://127.0.0.1:5180/openapi/v1.json
+
+          (cd frontend && npm run gen:api)
+
+          # 重新生成的结果必须和仓库里的一致：改了接口就要把生成的类型一起提交。
+          git diff --exit-code --stat -- frontend/openapi/v1.json frontend/src/lib/api-schema.d.ts
+
   docker:
     name: Docker 构建
     runs-on: ubuntu-latest
@@ -80,8 +146,30 @@ jobs:
       - name: 验证 Compose 配置
         run: docker compose config --quiet
 
-      - name: 构建镜像
+      - name: 构建后端镜像
         run: docker build -f docker/Dockerfile -t ourstory:ci .
+
+      - name: 构建前端镜像
+        run: docker build -f docker/frontend.Dockerfile -t ourstory-frontend:ci .
+
+      - name: 起一遍整套服务，确认网关、前端和后端接得上
+        run: |
+          set -euo pipefail
+          docker compose up -d --wait
+
+          # 对外入口是网关。不设 NEXT_ROUTES 时所有页面走旧版，由后端渲染；
+          # Next 的页面 HTML 里一定有 /_next/ 开头的资源，旧版没有，用这个区分是谁渲染的。
+          curl -fsS -o /dev/null http://127.0.0.1:8080/healthz
+          curl -fsS -o /dev/null http://127.0.0.1:8080/api/v1/me
+          curl -fsS http://127.0.0.1:8080/ | grep -v -q '/_next/'
+
+          # 让首页走新前台：网关会按新的 NEXT_ROUTES 重建，其余服务不动。
+          NEXT_ROUTES='/' docker compose up -d --wait gateway
+          curl -fsS http://127.0.0.1:8080/ | grep -q '/_next/'
+
+      - name: 出错时留下日志
+        if: failure()
+        run: docker compose logs --no-color --tail 80
 
       - name: 检查发布必需文件
         run: |

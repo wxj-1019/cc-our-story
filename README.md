@@ -125,7 +125,14 @@ docker compose exec web dotnet OurStory.Web.dll --backup /data/backups/ourstory-
 ```bash
 CC.OurStory/
 ├─ .github/workflows/          # CI 与打包发布
-├─ docker/Dockerfile           # 运行镜像
+├─ docker/
+│  ├─ Dockerfile               # 后端运行镜像
+│  ├─ frontend.Dockerfile      # Next 前端运行镜像
+│  └─ nginx/                   # 同源网关：按路径把请求分给前端或后端
+├─ frontend/                   # Next.js 前端（迁移中）
+│  ├─ src/app/                 # 页面
+│  ├─ src/components/          # 基础组件与布局
+│  └─ e2e/                     # Playwright 端到端测试及其隔离沙箱的启动脚本
 ├─ src/                        # 源代码
 │  ├─ OurStory.Core/           # 领域模型、设置契约、通用工具（不依赖任何框架）
 │  ├─ OurStory.Data/           # EF Core + SQLite：DbContext、映射、迁移
@@ -133,7 +140,7 @@ CC.OurStory/
 │  └─ OurStory.Web/            # ASP.NET Core 站点
 │     ├─ Pages/                # 前台页面
 │     ├─ Areas/Admin/Pages/    # 后台
-│     ├─ Api/                  # 心动与通知接口
+│     ├─ Api/V1/               # 供 Next 前端使用的 JSON 接口
 │     ├─ Infrastructure/       # 图标、令牌、访客指纹、通知投递等
 │     └─ wwwroot/              # 样式脚本、manifest 与 Service Worker
 ├─ tests/OurStory.Tests/       # 单元测试
@@ -143,7 +150,7 @@ CC.OurStory/
 └─ OurStory.sln
 ```
 
-分层是单向的：`Web → Services → Data → Core`
+分层是单向的：`Web → Services → Data → Core`。`frontend` 不直接连数据库，所有数据都通过 `Web` 的 `/api/v1` 接口取得。
 
 ## 🧪 本地部署
 
@@ -174,6 +181,20 @@ warn: OurStory.Web.Infrastructure[0]已创建 Boy 账号：登录名 boy，初�
 
 然后到 <http://localhost:5080/login> 登录，后台在 <http://localhost:5080/admin>
 
+### 演示数据（只在开发环境）
+
+空站点看起来什么都没有。想在本地先看到有内容的页面，可以在数据目录的 `ourstory.json` 里打开演示数据，然后以开发环境（`Development`）启动：
+
+```json
+{ "Site": { "DemoSeed": true } }
+```
+
+启动时会往**空库**里写一组内容：8 篇点点滴滴（封面和配图是程序现画的，其中一篇上了锁、一篇是草稿、两篇落在往年的今天）、3 个纪念日、3 件心愿，并把站点名换成「阿明和小予」。几点要知道：
+
+- 只在开发环境生效，生产环境配了也不写；
+- 库里只要已经有记录就什么都不做，站点名改过的话也不动站点设置；
+- 上了锁的那篇口令是 `demo-lock`，只适合在本地和测试里用。
+
 ### 方式二：Docker 一键起站
 
 ```powershell
@@ -186,6 +207,50 @@ docker compose up -d --build
 ```bash
 docker compose logs web
 ```
+
+### 迁移到 Next.js 的前端（进行中）
+
+前台正在逐步迁到 `frontend/` 下的 Next.js＋Tailwind，后端和数据库不动。迁移期间新旧两套前端并存，哪些地址走新前端由网关决定。
+
+本地开发要同时跑两个进程：后端照上面的方式启动（`http://localhost:5080`），前端另开一个终端：
+
+```powershell
+cd frontend
+npm install
+npm run dev     # http://localhost:3000，/api、/media、/uploads 会转发给 5080 的后端
+```
+
+检查与测试：
+
+```bash
+cd frontend
+npm run lint          # ESLint
+npm run typecheck     # tsc --noEmit
+npm test              # Vitest 单元测试
+npm run format        # Prettier
+npm run build         # 生产构建（standalone）
+npm run test:e2e      # Playwright 端到端测试
+```
+
+端到端测试**不需要先手动启动任何服务**，也不会碰本机站点和真实数据：它会在 `frontend/.e2e/` 下另建隔离环境（独立的数据库、附件、密钥和编译产物），自己把后端和前端拉起来，跑完再收掉。第一次运行要完整编译一遍后端，会慢一些。
+
+有两套环境，只差站点模式：双人模式用 5180 和 3100 端口，个人模式用 5181 和 3101。文件名以 `.personal.spec.ts` 结尾的测试只跑在个人模式那套里，其余测试跑在双人模式那套里。两套环境启动时都会写入上面那组演示内容。
+
+没装 Playwright 自带的 Chromium、又不想再下载一份时，可以让它复用系统里已装的浏览器：
+
+```bash
+PLAYWRIGHT_CHANNEL=msedge npm run test:e2e    # 或 chrome
+```
+
+容器部署时，在 `.env` 里设置 `NEXT_ROUTES`（一段正则）决定哪些地址走新前端，不设就是全部走旧版：
+
+```bash
+# 首页、点点滴滴及其详情、照片墙
+NEXT_ROUTES=/|/moments(/[^/]+)?|/album
+docker compose up -d gateway
+```
+
+新前端出了问题，把 `NEXT_ROUTES` 清掉再重启网关，即可整体切回旧版，数据库不需要动。
 
 ## 🚀 远端部署
 
@@ -214,6 +279,8 @@ dotnet publish src/OurStory.Web -c Release -r linux-x64 --self-contained true -o
 ```
 
 传上去之后 `chmod +x OurStory.Web && ./OurStory.Web` 即可。[Releases](../../releases) 里两种包都有现成的
+
+> 这种方式跑的是后端和旧版页面，**不包含 Next 前端**（它需要 Node.js 运行环境和单独的产物）。想用新前端，目前请走上面的 Docker 方式。
 
 站点默认监听 5000 端口，想换用 `ASPNETCORE_HTTP_PORTS=8080`。长期跑建议交给 systemd：
 

@@ -15,4 +15,9 @@
 		<ProjectReference Include="..\OurStory.Services\OurStory.Services.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<!-- 只在开发环境导出 /openapi/v1.json，用来生成前端类型；不改变接口行为。 -->
+		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="$(MicrosoftExtensionsVersion)" />
+	</ItemGroup>
+
 </Project>

@@ -5,8 +5,7 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
-    ports:
-      - "${HTTP_PORT:-8080}:8080"
+    # 对外入口在下面的 gateway，这里不再直接暴露端口。
     volumes:
       - ourstory_data:/data
     restart: unless-stopped
@@ -17,6 +16,47 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+
+  # Next 前端。只在服务端渲染页面，数据全部通过 web 取，自己不连数据库。
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      # 兜底转发（还没迁移的旧页面）的后端地址在构建时定死，所以要作为构建参数再给一次；
+      # 和下面运行时的 BACKEND_ORIGIN 保持一致。
+      args:
+        BACKEND_ORIGIN: http://web:8080
+    environment:
+      BACKEND_ORIGIN: http://web:8080
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      # 首页要经过后端才渲染得出来，返回 200 说明前后端之间是通的
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # 同源网关：浏览器唯一的入口，按路径把请求分给 frontend 或 web。配置见 docker/nginx/gateway.conf.template。
+  gateway:
+    image: nginx:1-alpine
+    volumes:
+      - ./docker/nginx/gateway.conf.template:/etc/nginx/templates/gateway.conf.template:ro
+    environment:
+      # 哪些地址走新前台（一段正则）。不设就是全部走旧版，随时可以整体切回。
+      # 写法见 gateway.conf.template 开头的说明。
+      NEXT_ROUTES: "${NEXT_ROUTES:-__nothing_migrated_yet__}"
+    ports:
+      - "${HTTP_PORT:-8080}:8080"
+    depends_on:
+      web:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   # 数据库、附件、密钥和站点配置都在这里。删掉它等于清空整个站点

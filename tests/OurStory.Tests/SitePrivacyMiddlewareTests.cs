@@ -138,6 +138,9 @@ public class SitePrivacyMiddlewareTests {
     [InlineData("/assets/admin.css")]
     [InlineData("/assets/icons/icon-192.png")]
     [InlineData("/error/500")]
+    [InlineData("/api/v1/me")]
+    [InlineData("/api/v1/auth/login")]
+    [InlineData("/api/v1/auth/logout")]
     public async Task 开关打开时这些地址仍然放行(string path) {
         var (pipeline, reached, services) = Build(Locked(), null);
 
@@ -156,6 +159,18 @@ public class SitePrivacyMiddlewareTests {
         await pipeline(context);
 
         Assert.True(reached());
+    }
+
+    /// <summary>只放行安全引导和登录入口，其它 v1 接口仍要登录。</summary>
+    [Fact]
+    public async Task 开关打开时其它v1接口仍回401() {
+        var (pipeline, reached, services) = Build(Locked(), null);
+        var context = Request(services, "/api/v1/moments");
+
+        await pipeline(context);
+
+        Assert.False(reached());
+        Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
     }
 
     /// <summary>站点设置读不出来时，放行名单照样放行，否则错误页和登录页都出不来。</summary>

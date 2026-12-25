@@ -321,6 +321,26 @@ public sealed class CycleServiceTests {
     }
 
     [Fact]
+    public async Task 同一天开始结束再来一次以后当前状态仍是进行中() {
+        await using var harness = SqliteHarness.Create();
+        var (boyId, _) = await harness.SeedCoupleAsync();
+        var service = Service(harness.Db);
+        var today = TestDoubles.Clock().Today;
+
+        // 先开始再结束，然后再开始一次（第二次和已有记录重叠，由人确认）：今天会同时被一条已结束和一条进行中的记录覆盖
+        _ = await service.CreateAsync(boyId, Submission(today, today));
+        var active = await service.StartAsync(boyId, Guid.NewGuid().ToString(), true);
+        Assert.Equal(CycleWriteStatus.Saved, active.Status);
+
+        var current = (await service.GetDashboardAsync(boyId, 1, 10, today.Year, today.Month)).Current;
+
+        // 当前状态得认那条还没结束的，而不是同一天先结束的那一条
+        Assert.True(current.IsActive);
+        Assert.Equal(active.RecordId, current.ActiveRecordId);
+        Assert.Equal(1, current.ActiveDay);
+    }
+
+    [Fact]
     public async Task 同一个请求键重复提交只会记下一条() {
         await using var harness = SqliteHarness.Create();
         var (boyId, girlId) = await harness.SeedCoupleAsync();

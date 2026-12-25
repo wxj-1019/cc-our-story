@@ -28,6 +28,16 @@ public class PersonalModeTests {
     [InlineData("/api/heartbeat")]
     [InlineData("/api/atmosphere/test")]
     [InlineData("/api/cycle-insight/test")]
+    [InlineData("/api/v1/heartbeat")]
+    [InlineData("/api/v1/affinity")]
+    [InlineData("/api/v1/cycles")]
+    [InlineData("/api/v1/shop")]
+    [InlineData("/api/v1/atmosphere")]
+    [InlineData("/api/v1/cycle-insight")]
+    [InlineData("/api/v1/admin/affinity")]
+    [InlineData("/api/v1/admin/cycles")]
+    [InlineData("/api/v1/admin/shop")]
+    [InlineData("/api/v1/admin/atmosphere")]
     public async Task 个人模式隐藏情侣页面和接口(string path) {
         var (pipeline, reached, services) = Build(Member());
         var context = Request(services, path);

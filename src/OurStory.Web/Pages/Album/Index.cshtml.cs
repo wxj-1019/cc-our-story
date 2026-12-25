@@ -25,6 +25,6 @@ public class IndexModel(IAlbumService albums, MomentUnlockStore unlockStore) : P
     public async Task OnGetAsync(CancellationToken cancellationToken) {
         PageNumber = Request.PageNumber();
         var viewer = new MomentViewer(User.IsOwner(), unlockStore.UnlockedIds());
-        Items = await albums.GetPageAsync(PageNumber, viewer, cancellationToken);
+        Items = (await albums.GetPageAsync(PageNumber, IAlbumService.PageSize, viewer, AlbumFilter.None, cancellationToken)).Items;
     }
 }

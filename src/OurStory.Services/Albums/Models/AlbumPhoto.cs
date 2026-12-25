@@ -23,11 +23,14 @@ public sealed record AlbumPhoto {
     /// <summary>原始图片地址</summary>
     public string ImageUrl { get; init; } = string.Empty;
 
-    /// <summary>拍摄或记录日期，点点滴滴已换成站点时区</summary>
+    /// <summary>这张照片所属的那一天：点点滴滴是记下的日子（站点时区），纪念日是那个日子本身</summary>
     public DateOnly Date { get; init; }
 
     /// <summary>地点，没有则为空</summary>
     public string Location { get; init; } = string.Empty;
+
+    /// <summary>所属记录的心情，没有则为空；纪念日没有这一项</summary>
+    public string Mood { get; init; } = string.Empty;
 
     /// <summary>页面上的来源文字</summary>
     public string SourceName => Source == SearchSource.Anniversary ? "纪念日" : "点点滴滴";

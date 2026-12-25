@@ -130,7 +130,10 @@ internal sealed class CycleProjection {
         var phase = _analysis.Describe(_today, _facts, Statistics, _today);
         var cycleLength = Statistics.AverageCycleDays ?? (_records.Length > 0 ? _options.DefaultCycleDays : null);
 
-        var covering = Array.Find(_records, item => _today >= item.StartDate && _today <= (item.EndDate ?? _today));
+        // 还没结束的那条优先：同一天开始—结束再来一次之后，今天会同时被好几条记录覆盖，
+        // 取第一条会把「进行中」错认成已经结束，页面上的按钮就和后端的把关对不上了。
+        var covering = Array.Find(_records, item => item.EndDate is null && _today >= item.StartDate)
+            ?? Array.Find(_records, item => _today >= item.StartDate && _today <= (item.EndDate ?? _today));
         if (covering is not null) {
             var day = Math.Max(1, _today.DayNumber - covering.StartDate.DayNumber + 1);
             var isActive = covering.EndDate is null;

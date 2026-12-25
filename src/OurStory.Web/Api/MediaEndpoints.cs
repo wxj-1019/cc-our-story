@@ -15,7 +15,7 @@ public static class MediaEndpoints {
     /// 列表封面和正文配图都从这里取图，地址与 <c>/uploads</c> 一一对应：
     /// <c>/uploads/ourstory/public/2026/08/x.png</c> 的封面是
     /// <c>/media/cover/ourstory/public/2026/08/x.png</c>，正文那一档换成
-    /// <c>/media/preview/…</c>。
+    /// <c>/media/preview/…</c>，照片墙的缩略图换成 <c>/media/thumb/…</c>。
     ///
     /// 第一次访问时现压一张缓存下来，之后直接发文件。原图本来就由静态文件中间件
     /// 公开挂在 /uploads 上，所以这里不额外要求登录。

@@ -36,4 +36,9 @@ public class SiteOptions {
     /// 获取或设置首次启动时自动创建的两个账号
     /// </summary>
     public SeedAccountOptions Seed { get; set; } = new();
+
+    /// <summary>
+    /// 获取或设置空库启动时是否写入一组演示内容。只在开发环境生效，库里有记录后不再触发
+    /// </summary>
+    public bool DemoSeed { get; set; }
 }

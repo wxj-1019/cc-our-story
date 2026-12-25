@@ -45,19 +45,19 @@ public class DetailModel(IAnniversaryService anniversaries, ArticleMedia article
     /// 读取公开内容，或向已登录的情侣双方开放私密内容
     /// </summary>
     public async Task<IActionResult> OnGetAsync(int id, CancellationToken cancellationToken) {
-        var sequence = (await anniversaries.GetForViewerAsync(User.IsOwner(), cancellationToken))
-            .OrderByDescending(item => item.OriginalDate)
-            .ThenByDescending(item => item.Id)
-            .ToArray();
-        var index = Array.FindIndex(sequence, item => item.Id == id);
-        if (index < 0) {
+        // 排法和列表页、/api/v1/anniversaries 共用同一份（AnniversaryLists）
+        var sequence = OurStory.Services.Anniversaries.AnniversaryLists.Timeline(
+            await anniversaries.GetForViewerAsync(User.IsOwner(), cancellationToken));
+        var index = 0;
+        while (index < sequence.Count && sequence[index].Id != id) index++;
+        if (index >= sequence.Count) {
             return NotFound();
         }
 
         Item = sequence[index];
         Story = await articleMedia.RenderAsync(Item.NoteHtml, $"anniversary-{Item.Id}", cancellationToken);
         Previous = index > 0 ? sequence[index - 1] : null;
-        Next = index + 1 < sequence.Length ? sequence[index + 1] : null;
+        Next = index + 1 < sequence.Count ? sequence[index + 1] : null;
         return Page();
     }
 }

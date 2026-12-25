@@ -1,0 +1,6763 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "OurStory.Web | v1",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/api/v1/admin/affinity": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "answeredPage",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AffinityAdminPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/affinity/questions": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AffinityQuestionSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/cycles": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleSettingsData"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CycleSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/cycles/probe": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleProbeData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/markdown/preview": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkdownPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkdownPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/media": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaUploaded"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/moments": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMomentsPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MomentSaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMomentSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/moments/{id}": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMomentEdit"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MomentSaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMomentSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/moments/{id}/delete": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/shop": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "seller",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminShopPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopActionData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/shop/presets": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresetSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/shop/presets/{id}/delete": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/shop/presets/{id}/toggle": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TogglePresetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/affinity": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AffinityPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/affinity/answers": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/album": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mood",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "location",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlbumPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/anniversaries": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "calendar",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "leap",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Anniversaries"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/anniversaries/{id}": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnniversaryDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cycles": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CyclePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cycles/calendar": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleCalendarPayload"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cycles/days": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DayRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleWriteData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cycles/end": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleWriteData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cycles/records": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleWriteData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cycles/start": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleWriteData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/home": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Home"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bootstrap"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/moments": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MomentsPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/moments/{slug}": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MomentDetailResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/moments/{slug}/comments": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentsTree"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/moments/{slug}/unlock": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/moments/{slug}/view": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/review": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Review"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shop": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "seller",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "focus",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shop/{id}/cancel": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopActionData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shop/{id}/confirm": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopActionData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shop/{id}/purchase": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopActionData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shop/{id}/use": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopActionData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shop/warehouse": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehousePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/visit": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Ack": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
+      "AdminMomentCard": {
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "url",
+          "status",
+          "momentDate",
+          "coverUrl",
+          "cover",
+          "authorName",
+          "isProtected",
+          "allowComment"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "momentDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "coverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cover": {
+            "type": "string"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "isProtected": {
+            "type": "boolean"
+          },
+          "allowComment": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminMomentEdit": {
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "content",
+          "summary",
+          "coverUrl",
+          "mood",
+          "location",
+          "momentDate",
+          "hasPassword",
+          "status",
+          "allowComment",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "summary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mood": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "location": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "momentDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "allowComment": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "AdminMomentSaved": {
+        "required": [
+          "id",
+          "ok",
+          "slug",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminMomentsPage": {
+        "required": [
+          "hasNext",
+          "hasPrevious",
+          "items",
+          "ok",
+          "page",
+          "pageSize",
+          "totalCount",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminMomentCard"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasPrevious": {
+            "type": "boolean"
+          },
+          "hasNext": {
+            "type": "boolean"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminShopPage": {
+        "required": [
+          "balances",
+          "hasNext",
+          "hasPrevious",
+          "items",
+          "ok",
+          "page",
+          "pageSize",
+          "presets",
+          "totalCount",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopCardData"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasPrevious": {
+            "type": "boolean"
+          },
+          "hasNext": {
+            "type": "boolean"
+          },
+          "balances": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeartBalanceData"
+            }
+          },
+          "presets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopPresetData"
+            }
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AffinityAdminPage": {
+        "required": [
+          "answered",
+          "categories",
+          "ok",
+          "questions"
+        ],
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "questions": {
+            "$ref": "#/components/schemas/AffinityQuestionList"
+          },
+          "answered": {
+            "$ref": "#/components/schemas/AffinityAnsweredList"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AffinityAnswerData": {
+        "required": [
+          "selectedOptionIndexes",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "selectedOptionIndexes": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AffinityAnsweredList": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount",
+          "totalPages",
+          "hasPrevious",
+          "hasNext"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AffinityAnsweredQuestionData"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasPrevious": {
+            "type": "boolean"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AffinityAnsweredQuestionData": {
+        "required": [
+          "dailyQuestionId",
+          "day",
+          "loveDay",
+          "question",
+          "category",
+          "type",
+          "rewardPoints",
+          "creatorName",
+          "revealedAt",
+          "historyUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "dailyQuestionId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "day": {
+            "type": "string"
+          },
+          "loveDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "question": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "rewardPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "creatorName": {
+            "type": "string"
+          },
+          "revealedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "historyUrl": {
+            "type": "string"
+          }
+        }
+      },
+      "AffinityHistoryItemData": {
+        "required": [
+          "dailyQuestionId",
+          "day",
+          "loveDay",
+          "creatorName",
+          "question",
+          "category",
+          "type",
+          "myAnswer",
+          "myAnsweredAt",
+          "partnerAnswer",
+          "partnerAnsweredAt",
+          "rewardPoints",
+          "hasSameAnswer"
+        ],
+        "type": "object",
+        "properties": {
+          "dailyQuestionId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "day": {
+            "type": "string"
+          },
+          "loveDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "creatorName": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "myAnswer": {
+            "type": "string"
+          },
+          "myAnsweredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "partnerAnswer": {
+            "type": "string"
+          },
+          "partnerAnsweredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rewardPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasSameAnswer": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AffinityPage": {
+        "required": [
+          "hasNext",
+          "hasPrevious",
+          "history",
+          "myName",
+          "ok",
+          "page",
+          "pageSize",
+          "partnerName",
+          "stats",
+          "today",
+          "totalCount",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "myName": {
+            "type": "string"
+          },
+          "partnerName": {
+            "type": "string"
+          },
+          "today": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AffinityTodayData"
+              }
+            ]
+          },
+          "stats": {
+            "$ref": "#/components/schemas/AffinityStatsData"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AffinityHistoryItemData"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasPrevious": {
+            "type": "boolean"
+          },
+          "hasNext": {
+            "type": "boolean"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AffinityQuestionData": {
+        "required": [
+          "id",
+          "category",
+          "type",
+          "optionCount",
+          "rewardPoints",
+          "creatorName",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "category": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "optionCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rewardPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "creatorName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AffinityQuestionList": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount",
+          "totalPages",
+          "hasPrevious",
+          "hasNext"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AffinityQuestionData"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasPrevious": {
+            "type": "boolean"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AffinityQuestionSaved": {
+        "required": [
+          "id",
+          "ok"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AffinityStatsData": {
+        "required": [
+          "totalAnswers",
+          "currentStreak",
+          "sameChoiceAnswerDays",
+          "createdQuestions"
+        ],
+        "type": "object",
+        "properties": {
+          "totalAnswers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "currentStreak": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sameChoiceAnswerDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdQuestions": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AffinityTodayData": {
+        "required": [
+          "dailyQuestionId",
+          "day",
+          "loveDay",
+          "creatorName",
+          "question",
+          "category",
+          "type",
+          "options",
+          "rewardPoints",
+          "myAnswer",
+          "myAnsweredAt",
+          "partnerAnswer",
+          "partnerAnsweredAt",
+          "hasSameAnswer"
+        ],
+        "type": "object",
+        "properties": {
+          "dailyQuestionId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "day": {
+            "type": "string"
+          },
+          "loveDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "creatorName": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rewardPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "myAnswer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AffinityAnswerData"
+              }
+            ]
+          },
+          "myAnsweredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "partnerAnswer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AffinityAnswerData"
+              }
+            ]
+          },
+          "partnerAnsweredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "hasSameAnswer": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AlbumCountData": {
+        "required": [
+          "value",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AlbumFilters": {
+        "required": [
+          "year",
+          "mood",
+          "location"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "mood": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "location": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AlbumOptionsData": {
+        "required": [
+          "years",
+          "moods",
+          "locations"
+        ],
+        "type": "object",
+        "properties": {
+          "years": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlbumCountData"
+            }
+          },
+          "moods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlbumCountData"
+            }
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlbumCountData"
+            }
+          }
+        }
+      },
+      "AlbumPage": {
+        "required": [
+          "filters",
+          "hasNext",
+          "hasPrevious",
+          "items",
+          "ok",
+          "options",
+          "page",
+          "pageSize",
+          "totalCount",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlbumPhotoData"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasPrevious": {
+            "type": "boolean"
+          },
+          "hasNext": {
+            "type": "boolean"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/AlbumFilters"
+          },
+          "options": {
+            "$ref": "#/components/schemas/AlbumOptionsData"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AlbumPhotoData": {
+        "required": [
+          "source",
+          "sourceName",
+          "sourceId",
+          "title",
+          "url",
+          "imageUrl",
+          "thumb",
+          "preview",
+          "width",
+          "height",
+          "date",
+          "mood",
+          "location"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "sourceName": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "thumb": {
+            "type": "string"
+          },
+          "preview": {
+            "type": "string"
+          },
+          "width": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "height": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "date": {
+            "type": "string"
+          },
+          "mood": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          }
+        }
+      },
+      "Anniversaries": {
+        "required": [
+          "calendar",
+          "ok",
+          "privateCount",
+          "timeline",
+          "today",
+          "totalCount",
+          "upcoming"
+        ],
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "privateCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnniversaryData"
+            }
+          },
+          "upcoming": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnniversaryData"
+            }
+          },
+          "calendar": {
+            "$ref": "#/components/schemas/CalendarMonthData"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AnniversaryData": {
+        "required": [
+          "id",
+          "title",
+          "url",
+          "summary",
+          "coverUrl",
+          "cover",
+          "kind",
+          "kindName",
+          "calendarType",
+          "calendarName",
+          "lunarDate",
+          "originalDate",
+          "nextDate",
+          "daysUntil",
+          "dayNumber",
+          "years",
+          "repeatYearly",
+          "isPrivate",
+          "isArchived",
+          "isToday",
+          "authorName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": "string"
+          },
+          "cover": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "kindName": {
+            "type": "string"
+          },
+          "calendarType": {
+            "type": "string"
+          },
+          "calendarName": {
+            "type": "string"
+          },
+          "lunarDate": {
+            "type": "string"
+          },
+          "originalDate": {
+            "type": "string"
+          },
+          "nextDate": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "daysUntil": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "dayNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "years": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "repeatYearly": {
+            "type": "boolean"
+          },
+          "isPrivate": {
+            "type": "boolean"
+          },
+          "isArchived": {
+            "type": "boolean"
+          },
+          "isToday": {
+            "type": "boolean"
+          },
+          "authorName": {
+            "type": "string"
+          }
+        }
+      },
+      "AnniversaryDetail": {
+        "required": [
+          "item",
+          "next",
+          "ok",
+          "previous",
+          "storyHtml"
+        ],
+        "type": "object",
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/AnniversaryData"
+          },
+          "storyHtml": {
+            "type": "string"
+          },
+          "previous": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AnniversaryLinkData"
+              }
+            ]
+          },
+          "next": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AnniversaryLinkData"
+              }
+            ]
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AnniversaryLinkData": {
+        "required": [
+          "id",
+          "title",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "AnswerRequest": {
+        "required": [
+          "dailyQuestionId",
+          "selectedOptionIndexes",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "dailyQuestionId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "selectedOptionIndexes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ApiFailure": {
+        "required": [
+          "message",
+          "ok"
+        ],
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "errors": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Bootstrap": {
+        "required": [
+          "authenticated",
+          "csrfToken",
+          "ok",
+          "site",
+          "today",
+          "user"
+        ],
+        "type": "object",
+        "properties": {
+          "authenticated": {
+            "type": "boolean"
+          },
+          "user": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BootstrapUser"
+              }
+            ]
+          },
+          "site": {
+            "$ref": "#/components/schemas/SitePublic"
+          },
+          "today": {
+            "type": "string"
+          },
+          "csrfToken": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BootstrapUser": {
+        "required": [
+          "id",
+          "userName",
+          "role",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        }
+      },
+      "CalendarCellData": {
+        "required": [
+          "solarDate",
+          "solarYear",
+          "solarMonth",
+          "lunarYear",
+          "lunarMonth",
+          "lunarDay",
+          "lunarLeap",
+          "primary",
+          "secondary",
+          "solarLabel",
+          "lunarLabel",
+          "weekday",
+          "weekend",
+          "outside",
+          "isToday",
+          "records"
+        ],
+        "type": "object",
+        "properties": {
+          "solarDate": {
+            "type": "string"
+          },
+          "solarYear": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "solarMonth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lunarYear": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lunarMonth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lunarDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lunarLeap": {
+            "type": "boolean"
+          },
+          "primary": {
+            "type": "string"
+          },
+          "secondary": {
+            "type": "string"
+          },
+          "solarLabel": {
+            "type": "string"
+          },
+          "lunarLabel": {
+            "type": "string"
+          },
+          "weekday": {
+            "type": "string"
+          },
+          "weekend": {
+            "type": "boolean"
+          },
+          "outside": {
+            "type": "boolean"
+          },
+          "isToday": {
+            "type": "boolean"
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarRecordData"
+            }
+          }
+        }
+      },
+      "CalendarMonthData": {
+        "required": [
+          "lunar",
+          "year",
+          "month",
+          "leap",
+          "monthKey",
+          "minimumYear",
+          "maximumYear",
+          "rows",
+          "months",
+          "previous",
+          "next",
+          "cells"
+        ],
+        "type": "object",
+        "properties": {
+          "lunar": {
+            "type": "boolean"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "month": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "leap": {
+            "type": "boolean"
+          },
+          "monthKey": {
+            "type": "string"
+          },
+          "minimumYear": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maximumYear": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarMonthOptionData"
+            }
+          },
+          "previous": {
+            "$ref": "#/components/schemas/CalendarTargetData"
+          },
+          "next": {
+            "$ref": "#/components/schemas/CalendarTargetData"
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarCellData"
+            }
+          }
+        }
+      },
+      "CalendarMonthOptionData": {
+        "required": [
+          "value",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "CalendarRecordData": {
+        "required": [
+          "id",
+          "title",
+          "url",
+          "kind",
+          "kindName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "kindName": {
+            "type": "string"
+          }
+        }
+      },
+      "CalendarTargetData": {
+        "required": [
+          "year",
+          "month",
+          "leap"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "month": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "leap": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CommentCreated": {
+        "required": [
+          "id",
+          "ok",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "url": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CommentNode": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "authorUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contentHtml": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isOwner": {
+            "type": "boolean"
+          },
+          "isAuthor": {
+            "type": "boolean"
+          },
+          "source": {
+            "$ref": "#/components/schemas/CommentSource"
+          },
+          "isAtmosphere": {
+            "type": "boolean"
+          },
+          "avatarUrl": {
+            "type": "string"
+          },
+          "avatarTone": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "replyToId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "replyToName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "initial": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "replies": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CommentNode"
+            }
+          }
+        }
+      },
+      "CommentRequest": {
+        "required": [
+          "replyTo",
+          "author",
+          "mail",
+          "url",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "replyTo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "author": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CommentsConfig": {
+        "required": [
+          "allowComment",
+          "requireMail",
+          "allowGuestComments",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "allowComment": {
+            "type": "boolean"
+          },
+          "requireMail": {
+            "type": "boolean"
+          },
+          "allowGuestComments": {
+            "type": "boolean"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CommentSource": {
+        "type": "integer"
+      },
+      "CommentsTree": {
+        "required": [
+          "items",
+          "ok",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommentNode"
+            }
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CycleCalendarPayload": {
+        "required": [
+          "year",
+          "month",
+          "rows",
+          "minimumYear",
+          "maximumYear",
+          "previousMonth",
+          "nextMonth",
+          "today",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "month": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minimumYear": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maximumYear": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "previousMonth": {
+            "type": "string"
+          },
+          "nextMonth": {
+            "type": "string"
+          },
+          "today": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CycleDayPayload"
+            }
+          }
+        }
+      },
+      "CycleCurrentData": {
+        "required": [
+          "isActive",
+          "activeRecordId",
+          "startedOn",
+          "activeDay",
+          "expectedEnd",
+          "daysUntilExpectedStart",
+          "isLate",
+          "phaseName",
+          "dayOfCycle",
+          "cycleLength",
+          "headline",
+          "detail",
+          "progress",
+          "summary",
+          "summaryFromModel"
+        ],
+        "type": "object",
+        "properties": {
+          "isActive": {
+            "type": "boolean"
+          },
+          "activeRecordId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "startedOn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "activeDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "expectedEnd": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "daysUntilExpectedStart": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "isLate": {
+            "type": "boolean"
+          },
+          "phaseName": {
+            "type": "string"
+          },
+          "dayOfCycle": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "cycleLength": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "headline": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "progress": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "summary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "summaryFromModel": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CycleDayPayload": {
+        "required": [
+          "date",
+          "day",
+          "inMonth",
+          "isToday",
+          "isFuture",
+          "phase",
+          "phaseName",
+          "phaseHint",
+          "dayOfCycle",
+          "periodDay",
+          "periodStart",
+          "periodEnd",
+          "expectedStart",
+          "jointRecord",
+          "record",
+          "logs"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "day": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "inMonth": {
+            "type": "boolean"
+          },
+          "isToday": {
+            "type": "boolean"
+          },
+          "isFuture": {
+            "type": "boolean"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "phaseName": {
+            "type": "string"
+          },
+          "phaseHint": {
+            "type": "string"
+          },
+          "dayOfCycle": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "periodDay": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "periodStart": {
+            "type": "boolean"
+          },
+          "periodEnd": {
+            "type": "boolean"
+          },
+          "expectedStart": {
+            "type": "boolean"
+          },
+          "jointRecord": {
+            "type": "boolean"
+          },
+          "record": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CycleRecordPayload"
+              }
+            ]
+          },
+          "logs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CycleLogPayload"
+            }
+          }
+        }
+      },
+      "CycleFormOptionsData": {
+        "required": [
+          "flows",
+          "moods",
+          "symptoms",
+          "protections",
+          "outcomes",
+          "painLevels",
+          "phases"
+        ],
+        "type": "object",
+        "properties": {
+          "flows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CycleOptionData"
+            }
+          },
+          "moods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CycleOptionData"
+            }
+          },
+          "symptoms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CycleOptionData"
+            }
+          },
+          "protections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CycleOptionData"
+            }
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CycleOptionData"
+            }
+          },
+          "painLevels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CycleOptionData"
+            }
+          },
+          "phases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CyclePhaseGuideData"
+            }
+          }
+        }
+      },
+      "CycleLogPayload": {
+        "required": [
+          "flow",
+          "flowName",
+          "mood",
+          "moodName",
+          "pain",
+          "painName",
+          "symptoms",
+          "symptomNames",
+          "note",
+          "isIntimate",
+          "intimacyCount",
+          "protectionName",
+          "outcomeName",
+          "recordedBy",
+          "recordedAt",
+          "recordedAtText"
+        ],
+        "type": "object",
+        "properties": {
+          "flow": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "flowName": {
+            "type": "string"
+          },
+          "mood": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "moodName": {
+            "type": "string"
+          },
+          "pain": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "painName": {
+            "type": "string"
+          },
+          "symptoms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "symptomNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string"
+          },
+          "isIntimate": {
+            "type": "boolean"
+          },
+          "intimacyCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "protectionName": {
+            "type": "string"
+          },
+          "outcomeName": {
+            "type": "string"
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string"
+          },
+          "recordedAtText": {
+            "type": "string"
+          }
+        }
+      },
+      "CycleOptionData": {
+        "required": [
+          "value",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "CyclePage": {
+        "required": [
+          "calendar",
+          "current",
+          "hasNext",
+          "hasPrevious",
+          "history",
+          "ok",
+          "options",
+          "page",
+          "pageSize",
+          "statistics",
+          "totalCount",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/CycleCurrentData"
+          },
+          "statistics": {
+            "$ref": "#/components/schemas/CycleStatisticsData"
+          },
+          "calendar": {
+            "$ref": "#/components/schemas/CycleCalendarPayload"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CycleRecordPayload"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasPrevious": {
+            "type": "boolean"
+          },
+          "hasNext": {
+            "type": "boolean"
+          },
+          "options": {
+            "$ref": "#/components/schemas/CycleFormOptionsData"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CyclePhaseGuideData": {
+        "required": [
+          "slug",
+          "name",
+          "hint"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          }
+        }
+      },
+      "CyclePredictionData": {
+        "required": [
+          "expectedStart",
+          "windowStart",
+          "windowEnd",
+          "windowDays",
+          "ovulation",
+          "fertileStart",
+          "fertileEnd",
+          "sampleCount",
+          "confidence"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedStart": {
+            "type": "string"
+          },
+          "windowStart": {
+            "type": "string"
+          },
+          "windowEnd": {
+            "type": "string"
+          },
+          "windowDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ovulation": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fertileStart": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fertileEnd": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sampleCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "confidence": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CycleProbeData": {
+        "required": [
+          "message",
+          "ok",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "CycleRecordPayload": {
+        "required": [
+          "id",
+          "start",
+          "end",
+          "range",
+          "duration",
+          "cycleDays",
+          "isActive",
+          "note",
+          "summary",
+          "fromModel",
+          "tags",
+          "logCount",
+          "peakFlowName",
+          "symptomNames",
+          "createdByName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          },
+          "range": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cycleDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "fromModel": {
+            "type": "boolean"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CycleTagPayload"
+            }
+          },
+          "logCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "peakFlowName": {
+            "type": "string"
+          },
+          "symptomNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdByName": {
+            "type": "string"
+          }
+        }
+      },
+      "CycleSettingsData": {
+        "required": [
+          "enabled",
+          "baseUrl",
+          "model",
+          "hasApiKey",
+          "tone",
+          "timeoutSeconds",
+          "maxOutputTokens",
+          "refreshHours",
+          "isUsable",
+          "usesModel"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "baseUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasApiKey": {
+            "type": "boolean"
+          },
+          "tone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeoutSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxOutputTokens": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "refreshHours": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isUsable": {
+            "type": "boolean"
+          },
+          "usesModel": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CycleSettingsRequest": {
+        "required": [
+          "enabled",
+          "baseUrl",
+          "model",
+          "apiKey",
+          "tone",
+          "timeoutSeconds",
+          "maxOutputTokens",
+          "refreshHours"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "baseUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "apiKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeoutSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxOutputTokens": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "refreshHours": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CycleStatisticsData": {
+        "required": [
+          "totalRecords",
+          "completedRecords",
+          "averageCycleDays",
+          "averagePeriodDays",
+          "shortestCycleDays",
+          "longestCycleDays",
+          "cycleSwingDays",
+          "analyzer",
+          "nextPrediction"
+        ],
+        "type": "object",
+        "properties": {
+          "totalRecords": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completedRecords": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "averageCycleDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "averagePeriodDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "shortestCycleDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "longestCycleDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "cycleSwingDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "analyzer": {
+            "type": "string"
+          },
+          "nextPrediction": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CyclePredictionData"
+              }
+            ]
+          }
+        }
+      },
+      "CycleTagPayload": {
+        "required": [
+          "text",
+          "tone"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "tone": {
+            "type": "string"
+          }
+        }
+      },
+      "CycleWriteData": {
+        "required": [
+          "status",
+          "message",
+          "recordId"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "recordId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "DayRequest": {
+        "required": [
+          "date",
+          "flow",
+          "mood",
+          "pain",
+          "symptoms",
+          "note",
+          "isIntimate",
+          "intimacyCount",
+          "intimacyProtection",
+          "intimacyOutcome"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "flow": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mood": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pain": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "symptoms": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isIntimate": {
+            "type": "boolean"
+          },
+          "intimacyCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "intimacyProtection": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "intimacyOutcome": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "HeartBalanceData": {
+        "required": [
+          "role",
+          "name",
+          "balance",
+          "earned",
+          "spent"
+        ],
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "balance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "earned": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "spent": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "HeartbeatData": {
+        "required": [
+          "dailyLimit",
+          "display",
+          "ok",
+          "role",
+          "self",
+          "totals"
+        ],
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string"
+          },
+          "dailyLimit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totals": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "self": {
+            "$ref": "#/components/schemas/HeartbeatStatsData"
+          },
+          "display": {
+            "$ref": "#/components/schemas/HeartbeatStatsData"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HeartbeatStatsData": {
+        "required": [
+          "total",
+          "today",
+          "streak",
+          "best"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "today": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "streak": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "best": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "HeartRecordData": {
+        "required": [
+          "id",
+          "changeAmount",
+          "reason",
+          "reasonName",
+          "note",
+          "isBackfill",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "changeAmount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "reasonName": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "isBackfill": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Home": {
+        "required": [
+          "affinityStatus",
+          "anniversariesCount",
+          "cycleStatus",
+          "heartbeat",
+          "heartbeatToken",
+          "isGuest",
+          "latestMoments",
+          "latestShopItems",
+          "loveDays",
+          "loveLetter",
+          "loveStartedAt",
+          "loveStartedAtUnixMs",
+          "momentsCount",
+          "nowUnixMs",
+          "ok",
+          "onThisDay",
+          "roleName",
+          "shopCount",
+          "site"
+        ],
+        "type": "object",
+        "properties": {
+          "site": {
+            "$ref": "#/components/schemas/HomeSite"
+          },
+          "latestMoments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MomentCardData"
+            }
+          },
+          "onThisDay": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OnThisDayData"
+            }
+          },
+          "momentsCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "anniversariesCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shopCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "latestShopItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopItemData"
+            }
+          },
+          "heartbeat": {
+            "$ref": "#/components/schemas/HeartbeatData"
+          },
+          "heartbeatToken": {
+            "type": "string"
+          },
+          "loveLetter": {
+            "type": "string"
+          },
+          "affinityStatus": {
+            "type": "string"
+          },
+          "cycleStatus": {
+            "type": "string"
+          },
+          "isGuest": {
+            "type": "boolean"
+          },
+          "roleName": {
+            "type": "string"
+          },
+          "loveDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nowUnixMs": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "loveStartedAtUnixMs": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "loveStartedAt": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HomeSite": {
+        "required": [
+          "title",
+          "description",
+          "personalMode",
+          "homeSentence",
+          "dailyNote",
+          "boyName",
+          "girlName",
+          "boyAvatar",
+          "girlAvatar",
+          "boySentence",
+          "girlSentence",
+          "loveLetters"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "personalMode": {
+            "type": "boolean"
+          },
+          "homeSentence": {
+            "type": "string"
+          },
+          "dailyNote": {
+            "type": "string"
+          },
+          "boyName": {
+            "type": "string"
+          },
+          "girlName": {
+            "type": "string"
+          },
+          "boyAvatar": {
+            "type": "string"
+          },
+          "girlAvatar": {
+            "type": "string"
+          },
+          "boySentence": {
+            "type": "string"
+          },
+          "girlSentence": {
+            "type": "string"
+          },
+          "loveLetters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
+      },
+      "LedgerPage": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount",
+          "totalPages",
+          "hasPrevious",
+          "hasNext"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeartRecordData"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasPrevious": {
+            "type": "boolean"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LoginRequest": {
+        "required": [
+          "userName",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "userName": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "rememberMe": {
+            "type": "boolean",
+            "default": true
+          },
+          "returnUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LoginResult": {
+        "required": [
+          "ok",
+          "returnUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "returnUrl": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MarkdownPreview": {
+        "required": [
+          "html",
+          "ok"
+        ],
+        "type": "object",
+        "properties": {
+          "html": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MarkdownPreviewRequest": {
+        "required": [
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "MediaUploaded": {
+        "required": [
+          "ok",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MomentCardData": {
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "excerpt",
+          "coverUrl",
+          "cover",
+          "mood",
+          "location",
+          "momentDate",
+          "isLocked",
+          "isProtected",
+          "authorName",
+          "commentCount",
+          "loveDay",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": "string"
+          },
+          "cover": {
+            "type": "string"
+          },
+          "mood": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "momentDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isLocked": {
+            "type": "boolean"
+          },
+          "isProtected": {
+            "type": "boolean"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "commentCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "loveDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "MomentDetailData": {
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "mood",
+          "location",
+          "momentDate",
+          "isLocked",
+          "isProtected",
+          "allowComment",
+          "authorName",
+          "loveDay",
+          "commentCount",
+          "previous",
+          "next"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "mood": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "momentDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isLocked": {
+            "type": "boolean"
+          },
+          "isProtected": {
+            "type": "boolean"
+          },
+          "allowComment": {
+            "type": "boolean"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "loveDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "commentCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "previous": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MomentLinkData"
+              }
+            ]
+          },
+          "next": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MomentLinkData"
+              }
+            ]
+          }
+        }
+      },
+      "MomentDetailResponse": {
+        "required": [
+          "comments",
+          "contentHtml",
+          "detail",
+          "ok"
+        ],
+        "type": "object",
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/MomentDetailData"
+          },
+          "contentHtml": {
+            "type": "string"
+          },
+          "comments": {
+            "$ref": "#/components/schemas/CommentsConfig"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MomentLinkData": {
+        "required": [
+          "title",
+          "slug",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "MomentSaveRequest": {
+        "required": [
+          "title",
+          "slug",
+          "content",
+          "summary",
+          "coverUrl",
+          "mood",
+          "location",
+          "momentDate",
+          "password",
+          "clearPassword",
+          "status",
+          "allowComment"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "slug": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "content": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "summary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mood": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "location": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "momentDate": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clearPassword": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "allowComment": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "MomentsPage": {
+        "required": [
+          "hasNext",
+          "hasPrevious",
+          "items",
+          "loveDays",
+          "ok",
+          "page",
+          "pageSize",
+          "totalCount",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MomentCardData"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasPrevious": {
+            "type": "boolean"
+          },
+          "hasNext": {
+            "type": "boolean"
+          },
+          "loveDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MonthData": {
+        "required": [
+          "month",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "MoodData": {
+        "required": [
+          "mood",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "mood": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "OnThisDayData": {
+        "required": [
+          "title",
+          "slug",
+          "coverUrl",
+          "cover",
+          "momentDate",
+          "yearsAgo",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": "string"
+          },
+          "cover": {
+            "type": "string"
+          },
+          "momentDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "yearsAgo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "PresetRequest": {
+        "required": [
+          "title",
+          "description",
+          "coverUrl",
+          "redeemMode",
+          "sortOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "redeemMode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PresetSaved": {
+        "required": [
+          "id",
+          "ok"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PublishRequest": {
+        "required": [
+          "title",
+          "description",
+          "coverUrl",
+          "price",
+          "isPrivate",
+          "redeemMode",
+          "listingDays",
+          "validDays",
+          "presetId"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "price": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isPrivate": {
+            "type": "boolean"
+          },
+          "redeemMode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "listingDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "validDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "presetId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "QuestionRequest": {
+        "required": [
+          "text",
+          "category",
+          "type",
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "category": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "options": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RecordRequest": {
+        "required": [
+          "startDate",
+          "endDate",
+          "note",
+          "requestKey",
+          "confirmSuspicious"
+        ],
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "endDate": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "requestKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "confirmSuspicious": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Review": {
+        "required": [
+          "commentCount",
+          "heartbeatCount",
+          "imageCount",
+          "loveDays",
+          "momentCount",
+          "months",
+          "mostViewed",
+          "ok",
+          "personalMode",
+          "topMoods",
+          "wordCount",
+          "year",
+          "years"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "personalMode": {
+            "type": "boolean"
+          },
+          "momentCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "imageCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "wordCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "commentCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "heartbeatCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "loveDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthData"
+            }
+          },
+          "topMoods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoodData"
+            }
+          },
+          "mostViewed": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReviewMomentData"
+              }
+            ]
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReviewMomentData": {
+        "required": [
+          "title",
+          "url",
+          "momentDate",
+          "viewCount"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "momentDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "viewCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SearchHitData": {
+        "required": [
+          "id",
+          "source",
+          "sourceName",
+          "title",
+          "url",
+          "snippet",
+          "excerpt",
+          "coverUrl",
+          "cover",
+          "mood",
+          "location",
+          "kind",
+          "kindName",
+          "date",
+          "loveDay",
+          "isProtected",
+          "isLocked",
+          "isPrivate",
+          "authorName",
+          "actionHint"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceName": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "snippet": {
+            "$ref": "#/components/schemas/SearchSnippetData"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": "string"
+          },
+          "cover": {
+            "type": "string"
+          },
+          "mood": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kindName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "date": {
+            "type": "string"
+          },
+          "loveDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isProtected": {
+            "type": "boolean"
+          },
+          "isLocked": {
+            "type": "boolean"
+          },
+          "isPrivate": {
+            "type": "boolean"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "actionHint": {
+            "type": "string"
+          }
+        }
+      },
+      "SearchPage": {
+        "required": [
+          "hasNext",
+          "hasPrevious",
+          "items",
+          "ok",
+          "page",
+          "pageSize",
+          "query",
+          "totalCount",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchHitData"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasPrevious": {
+            "type": "boolean"
+          },
+          "hasNext": {
+            "type": "boolean"
+          },
+          "query": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SearchSnippetData": {
+        "required": [
+          "before",
+          "match",
+          "after"
+        ],
+        "type": "object",
+        "properties": {
+          "before": {
+            "type": "string"
+          },
+          "match": {
+            "type": "string"
+          },
+          "after": {
+            "type": "string"
+          }
+        }
+      },
+      "ShopActionData": {
+        "required": [
+          "message",
+          "ok",
+          "success"
+        ],
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ShopCardData": {
+        "required": [
+          "id",
+          "title",
+          "description",
+          "coverUrl",
+          "cover",
+          "price",
+          "isPrivate",
+          "status",
+          "statusName",
+          "statusTone",
+          "sellerRole",
+          "sellerName",
+          "buyerRole",
+          "buyerName",
+          "redeemMode",
+          "redeemName",
+          "listedAt",
+          "deadline",
+          "daysLeft",
+          "usedAt",
+          "isOnSale",
+          "isFinal",
+          "isExpiringSoon"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": "string"
+          },
+          "cover": {
+            "type": "string"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isPrivate": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "statusName": {
+            "type": "string"
+          },
+          "statusTone": {
+            "type": "string"
+          },
+          "sellerRole": {
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "buyerRole": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "buyerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "redeemMode": {
+            "type": "string"
+          },
+          "redeemName": {
+            "type": "string"
+          },
+          "listedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deadline": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "daysLeft": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "usedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "isOnSale": {
+            "type": "boolean"
+          },
+          "isFinal": {
+            "type": "boolean"
+          },
+          "isExpiringSoon": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ShopItemData": {
+        "required": [
+          "id",
+          "title",
+          "description",
+          "coverUrl",
+          "cover",
+          "price",
+          "isPrivate",
+          "status",
+          "sellerName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": "string"
+          },
+          "cover": {
+            "type": "string"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isPrivate": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          }
+        }
+      },
+      "ShopPage": {
+        "required": [
+          "balance",
+          "focus",
+          "hasNext",
+          "hasPrevious",
+          "items",
+          "myRole",
+          "ok",
+          "onSaleCount",
+          "page",
+          "pageSize",
+          "totalCount",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopCardData"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasPrevious": {
+            "type": "boolean"
+          },
+          "hasNext": {
+            "type": "boolean"
+          },
+          "balance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "onSaleCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "myRole": {
+            "type": "string"
+          },
+          "focus": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ShopPresetData": {
+        "required": [
+          "id",
+          "title",
+          "description",
+          "coverUrl",
+          "redeemMode",
+          "isActive",
+          "sortOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "redeemMode": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SitePublic": {
+        "required": [
+          "title",
+          "description",
+          "colorMode",
+          "membersOnly",
+          "personalMode"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "colorMode": {
+            "type": "string"
+          },
+          "membersOnly": {
+            "type": "boolean"
+          },
+          "personalMode": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StartRequest": {
+        "required": [
+          "requestKey",
+          "confirmSuspicious"
+        ],
+        "type": "object",
+        "properties": {
+          "requestKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "confirmSuspicious": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TogglePresetRequest": {
+        "required": [
+          "active"
+        ],
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UnlockRequest": {
+        "required": [
+          "protectPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "protectPassword": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "WarehousePage": {
+        "required": [
+          "balance",
+          "holdings",
+          "ledger",
+          "ok",
+          "promises"
+        ],
+        "type": "object",
+        "properties": {
+          "holdings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopCardData"
+            }
+          },
+          "promises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopCardData"
+            }
+          },
+          "balance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ledger": {
+            "$ref": "#/components/schemas/LedgerPage"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

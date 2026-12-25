@@ -34,6 +34,9 @@ public class AlbumPageTests {
         Assert.Equal(25, page.Items.TotalCount);
         Assert.Equal("/album", page.Pager.UrlFor(1));
         Assert.Equal("/album?page=2", page.Pager.UrlFor(2));
+        // 旧页面不筛选，每页还是 12 张
+        Assert.Equal(12, spy.PageSize);
+        Assert.Equal(AlbumFilter.None, spy.Filter);
     }
 
     private sealed class AlbumSpy : IAlbumService {
@@ -41,10 +44,21 @@ public class AlbumPageTests {
 
         public MomentViewer Viewer { get; private set; }
 
-        public Task<PagedList<AlbumPhoto>> GetPageAsync(int page, MomentViewer viewer, CancellationToken cancellationToken = default) {
+        public int PageSize { get; private set; }
+
+        public AlbumFilter Filter { get; private set; } = AlbumFilter.None;
+
+        public Task<AlbumResult> GetPageAsync(
+            int page,
+            int pageSize,
+            MomentViewer viewer,
+            AlbumFilter filter,
+            CancellationToken cancellationToken = default) {
             Page = page;
+            PageSize = pageSize;
             Viewer = viewer;
-            return Task.FromResult(new PagedList<AlbumPhoto>([], page, IAlbumService.PageSize, 25));
+            Filter = filter;
+            return Task.FromResult(new AlbumResult(new PagedList<AlbumPhoto>([], page, pageSize, 25), new AlbumOptions([], [], [])));
         }
     }
 }

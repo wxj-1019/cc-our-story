@@ -115,6 +115,7 @@ public static class ServiceCollectionExtensions {
         _ = services.AddScoped<INotificationService, NotificationService>();
 
         _ = services.AddScoped<IDatabaseInitializer, DatabaseInitializer>();
+        _ = services.AddScoped<DemoSeeder>();
         _ = services.AddSingleton<IMarkdownRenderer, MarkdownRenderer>();
         _ = services.AddScoped<IAttachmentService, AttachmentService>();
         _ = services.AddScoped<IMediaLibraryService, MediaLibraryService>();

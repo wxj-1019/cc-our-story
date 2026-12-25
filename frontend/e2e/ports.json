@@ -1,0 +1,8 @@
+{
+  "backendPort": 5180,
+  "frontendPort": 3100,
+  "personalBackendPort": 5181,
+  "personalFrontendPort": 3101,
+  "writerBackendPort": 5182,
+  "writerFrontendPort": 3102
+}

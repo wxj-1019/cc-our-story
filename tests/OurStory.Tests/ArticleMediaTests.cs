@@ -142,6 +142,17 @@ public sealed class ArticleMediaTests : IDisposable {
     public async Task 空正文返回空内容(string? html) =>
         Assert.Equal(string.Empty, await RenderAsync(html));
 
+    /// <summary>JSON API 直接取字符串，结果必须与 Razor 使用的 HTML 完全一致。</summary>
+    [Fact]
+    public async Task 字符串渲染与Razor渲染一致() {
+        var html = $"""<p><img src="{Url}" alt="海边" /></p>""";
+
+        var direct = await _article.RenderHtmlAsync(html, "moment-x");
+
+        Assert.Contains("data-lightbox=\"moment-x\"", direct, StringComparison.Ordinal);
+        Assert.Equal(await RenderAsync(html), direct);
+    }
+
     /// <summary>后台预览也吃压过的那一份，并且提前占好位置。</summary>
     [Fact]
     public async Task 后台预览换成压缩图() {

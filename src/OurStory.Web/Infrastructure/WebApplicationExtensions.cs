@@ -61,8 +61,20 @@ public static class WebApplicationExtensions {
             app.Logger.LogWarning(
                 "已创建 {Role} 账号：登录名 {UserName}，初始口令 {Password} —— 这串口令只在这里出现一次，登录后请到后台改掉。",
                 account.Role,
-                account.UserName,
-                account.Password);
+            account.UserName,
+            account.Password);
+        }
+
+        // 演示内容只在开发环境、并且显式打开 Site:DemoSeed 时写入；库里有记录后这个开关不再起作用。
+        // 站点配置读的是数据目录里的 ourstory.json，不是应用的默认配置源。
+        var demoSeed = app.Services.GetRequiredService<ActiveConfiguration>().Site.DemoSeed;
+        if (DemoSeeder.ShouldRun(app.Environment.IsDevelopment(), demoSeed)) {
+            using var demoScope = app.Services.CreateScope();
+            if (await demoScope.ServiceProvider.GetRequiredService<DemoSeeder>().SeedAsync()) {
+                app.Logger.LogWarning(
+                    "已按 Site:DemoSeed 写入一组演示内容。其中上了锁的那篇口令是 {Password}，只适合在本地和测试里用。",
+                    DemoSeeder.LockedPassword);
+            }
         }
     }
 }

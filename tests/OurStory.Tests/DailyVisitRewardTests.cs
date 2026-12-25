@@ -77,16 +77,67 @@ public class DailyVisitRewardTests {
         var (boyId, _) = await harness.SeedCoupleAsync();
 
         var (before, beforeServices) = Build(harness);
-        await before(Request(beforeServices, Owner(boyId)));
+        await before(Request(beforeServices, Owner(boyId), path: "/"));
 
         // 模拟站点重启后内存状态被清空，并在同一天再次处理首次访问。
         var (after, afterServices) = Build(harness);
-        await after(Request(afterServices, Owner(boyId)));
+        await after(Request(afterServices, Owner(boyId), path: "/"));
 
         Assert.Equal(1, await harness.Db.HeartPointEntries.CountAsync());
 
         // 当日奖励已领取属于预期分支，不应通过唯一索引冲突进行判断。
         Assert.Empty(errors);
+    }
+
+    [Fact]
+    public async Task Next前端取数用的接口请求不签到() {
+        await using var harness = SqliteHarness.Create();
+        var (boyId, _) = await harness.SeedCoupleAsync();
+        var (pipeline, services) = Build(harness);
+
+        // 新前端的每次渲染都会先调 /api/v1/me，链接预取也会打接口；这些不算「来过」。
+        await pipeline(Request(services, Owner(boyId), path: "/api/v1/me"));
+        await pipeline(Request(services, Owner(boyId), path: "/api/v1/home"));
+
+        Assert.Equal(0, await harness.Db.HeartPointEntries.CountAsync());
+    }
+
+    [Fact]
+    public async Task 显式签到不挑请求方法() {
+        await using var harness = SqliteHarness.Create();
+        var (boyId, _) = await harness.SeedCoupleAsync();
+        var (_, services) = Build(harness);
+
+        // /api/v1/visit 是 POST：正文显示出来以后前端才调用，用来代替页面请求时的自动签到。
+        var context = Request(services, Owner(boyId), path: "/api/v1/visit");
+        context.Request.Method = HttpMethods.Post;
+        await DailyVisitReward.AwardAsync(context);
+
+        var entry = await harness.Db.HeartPointEntries.AsNoTracking().SingleAsync();
+        Assert.Equal(HeartPointReason.DailyVisit, entry.Reason);
+    }
+
+    [Fact]
+    public async Task 旧版页面签到之后新前端再显式签到不会重复记账() {
+        await using var harness = SqliteHarness.Create(errors: []);
+        var (boyId, _) = await harness.SeedCoupleAsync();
+        var (pipeline, services) = Build(harness);
+
+        await pipeline(Request(services, Owner(boyId), path: "/moments"));
+        await DailyVisitReward.AwardAsync(Request(services, Owner(boyId), path: "/api/v1/visit"));
+
+        Assert.Equal(1, await harness.Db.HeartPointEntries.CountAsync());
+    }
+
+    [Fact]
+    public async Task 页面请求照旧自动签到() {
+        await using var harness = SqliteHarness.Create();
+        var (boyId, _) = await harness.SeedCoupleAsync();
+        var (pipeline, services) = Build(harness);
+
+        await pipeline(Request(services, Owner(boyId), path: "/moments/sea"));
+
+        Assert.Equal(1, await harness.Db.HeartPointEntries.CountAsync());
     }
 
     private static (RequestDelegate Pipeline, IServiceProvider Services) Build(SqliteHarness harness) {
@@ -103,9 +154,10 @@ public class DailyVisitRewardTests {
         return (new ApplicationBuilder(provider).UseDailyVisitReward().Build(), provider);
     }
 
-    private static DefaultHttpContext Request(IServiceProvider services, ClaimsPrincipal user) {
+    private static DefaultHttpContext Request(IServiceProvider services, ClaimsPrincipal user, string path = "/") {
         var context = new DefaultHttpContext { RequestServices = services, User = user };
         context.Request.Method = HttpMethods.Get;
+        context.Request.Path = path;
         return context;
     }
 

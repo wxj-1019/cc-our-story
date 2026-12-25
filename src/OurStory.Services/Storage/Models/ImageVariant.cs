@@ -32,7 +32,13 @@ public sealed record ImageVariant(string Name, int Width, int Height, bool Crop)
     /// </remarks>
     public static readonly ImageVariant Preview = new("preview", 1440, 0, false);
 
-    private static readonly ImageVariant[] All = [Cover, Preview];
+    /// <summary>
+    /// 照片墙缩略图规格。
+    /// 保持原始比例，只限制最大宽度，不裁剪：墙上的照片要按各自的长相排。
+    /// </summary>
+    public static readonly ImageVariant Thumb = new("thumb", 720, 0, false);
+
+    private static readonly ImageVariant[] All = [Cover, Preview, Thumb];
 
     /// <summary>
     /// 根据规格名称获取图片规格定义。

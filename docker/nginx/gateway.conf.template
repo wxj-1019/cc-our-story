@@ -1,0 +1,80 @@
+# 同源网关。浏览器只访问这一个入口，由它按路径把请求分给 Next 前端（frontend）或 .NET（web）。
+# 必须同源：登录态和解锁状态是 SameSite=Lax 的 Cookie，跨了站点就带不过来。
+#
+# 哪些地址走新前台，由环境变量 NEXT_ROUTES 决定（见 compose.yaml 和 .env.example）。
+# 它是一段正则，每条路径都以斜杠开头，用竖线隔开，例如：
+#     NEXT_ROUTES=/|/moments(/[^/]+)?|/album|/search
+# 不设时所有页面都走旧 Razor。新前台出了问题，把它清掉再执行
+#     docker compose up -d gateway
+# 就整体切回旧版，数据库不用动。
+#
+# 注意：这个文件是模板。容器启动时，写成「美元符号加花括号」的环境变量写法会被替换成环境变量的值，
+# 所以 nginx 自己的变量一律写成 $uri 这种不带花括号的形式。
+
+upstream ourstory_web {
+    server web:8080;
+    keepalive 32;
+}
+
+upstream ourstory_frontend {
+    server frontend:3000;
+    keepalive 32;
+}
+
+# 外面如果还有一层负责 HTTPS 的代理，把它传来的协议原样往下交，否则 .NET 会把请求当成 http。
+map $http_x_forwarded_proto $ourstory_scheme {
+    default $scheme;
+    ~.      $http_x_forwarded_proto;
+}
+
+map $http_x_forwarded_host $ourstory_host {
+    default $host;
+    ~.      $http_x_forwarded_host;
+}
+
+map $uri $ourstory_upstream {
+    default ourstory_web;
+
+    # 接口、图片、上传目录、健康检查：始终是 .NET
+    ~^/api/                   ourstory_web;
+    ~^/media/                 ourstory_web;
+    ~^/uploads/               ourstory_web;
+    ~^/healthz$               ourstory_web;
+
+    # 旧前台自己的静态资源：还没迁移的后台等页面仍在用
+    ~^/assets/                ourstory_web;
+    ~^/sw\.js$                ourstory_web;
+    ~^/manifest\.webmanifest$ ourstory_web;
+    ~^/favicon\.ico$          ourstory_web;
+
+    # Next 的脚本和样式
+    ~^/_next/                 ourstory_frontend;
+
+    # 已迁移到新前台的页面。NEXT_ROUTES 没设时这一行永远匹配不上。
+    ~^(${NEXT_ROUTES})(/|$)   ourstory_frontend;
+}
+
+server {
+    listen 8080;
+    server_name _;
+
+    # 附件上传的上限。后端默认单个文件 20MB（数据目录里 ourstory.json 的 Storage.MaxFileSize），
+    # 这里给多张图一起传留了余量；后端调大时这里也要跟着调。
+    client_max_body_size 64m;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host              $ourstory_host;
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header X-Forwarded-Host   $ourstory_host;
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $ourstory_scheme;
+    proxy_set_header Connection        "";
+
+    # 上传直接流给后端，不在网关落盘；读超时放宽，AI 生成氛围文案这类慢请求不至于在网关被掐断。
+    proxy_request_buffering off;
+    proxy_read_timeout 180s;
+
+    location / {
+        proxy_pass http://$ourstory_upstream;
+    }
+}

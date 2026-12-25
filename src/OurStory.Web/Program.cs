@@ -14,6 +14,7 @@ using OurStory.Data;
 using OurStory.Services;
 using OurStory.Services.Storage;
 using OurStory.Web.Api;
+using OurStory.Web.Api.V1;
 using OurStory.Web.Infrastructure;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
@@ -63,6 +64,10 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-Token");
+
+// 接口文档：只在开发环境导出 /openapi/v1.json，供生成前端类型用。
+builder.Services.AddOpenApi();
 
 builder.Services.AddRazorPages(options => {
     // 后台区域统一要求登录；登录页位于前台区域，不受该规则影响。
@@ -77,6 +82,7 @@ builder.Services.Configure<WebEncoderOptions>(options =>
 
 builder.Services.AddSingleton<AssetVersionProvider>();
 builder.Services.AddSingleton<DailyVisitLedger>();
+builder.Services.AddSingleton<UnlockAttemptLimiter>();
 builder.Services.AddSingleton<MediaUrls>();
 builder.Services.AddSingleton<ArticleMedia>();
 builder.Services.AddScoped<HeartbeatTokenService>();
@@ -137,6 +143,10 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseDailyVisitReward();
 app.MapRazorPages();
+app.MapApiV1();
+if (app.Environment.IsDevelopment()) {
+    _ = app.MapOpenApi();
+}
 app.MapHeartbeatEndpoints();
 app.MapMediaEndpoints();
 app.MapPushEndpoints();

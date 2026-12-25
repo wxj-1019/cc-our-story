@@ -24,7 +24,10 @@ public static class SitePrivacy {
     /// <summary>
     /// 不管开关开没开都放行的地址
     /// </summary>
-    private static readonly string[] OpenPaths = ["/login", "/logout", "/healthz", "/favicon.ico", "/manifest.webmanifest", "/sw.js"];
+    private static readonly string[] OpenPaths = [
+        "/login", "/logout", "/healthz", "/favicon.ico", "/manifest.webmanifest", "/sw.js",
+        "/api/v1/me", "/api/v1/auth/login", "/api/v1/auth/logout"
+    ];
 
     /// <summary>
     /// 不管开关开没开都放行的目录
@@ -39,7 +42,11 @@ public static class SitePrivacy {
     private static readonly PathString[] PersonalHiddenPaths = [
         "/affinity", "/cycles", "/shop",
         "/admin/affinity", "/admin/cycles", "/admin/shop", "/admin/atmosphere",
-        "/api/heartbeat", "/api/atmosphere", "/api/cycle-insight"
+        "/api/heartbeat", "/api/atmosphere", "/api/cycle-insight",
+        "/api/v1/heartbeat", "/api/v1/affinity", "/api/v1/cycles", "/api/v1/shop",
+        "/api/v1/atmosphere", "/api/v1/cycle-insight",
+        "/api/v1/admin/affinity", "/api/v1/admin/cycles", "/api/v1/admin/shop",
+        "/api/v1/admin/atmosphere"
     ];
 
     /// <summary>

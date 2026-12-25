@@ -38,6 +38,12 @@ internal sealed class ThumbnailService(
 
         await Gate.WaitAsync(cancellationToken);
 
+        // 先写到旁边的临时文件，写完再换到正式位置，所以正式位置上的文件要么还没有、要么是完整的。
+        // 直接往正式位置写的话，写到一半它就已经「存在且比原图新」，这期间到达的请求不走上面那把锁，
+        // 会把它当成现成的派生图发出去：Windows 上文件还被占着，直接 500；
+        // 别的系统上发出去的可能是半个文件，还会被浏览器按不可变缓存记住。
+        var temporary = $"{cached}.{Guid.NewGuid():N}.tmp";
+
         try {
             if (IsFresh(cached, source)) {
                 return cached;
@@ -64,7 +70,8 @@ internal sealed class ThumbnailService(
                 }
             });
 
-            await image.SaveAsWebpAsync(cached, cancellationToken);
+            await image.SaveAsWebpAsync(temporary, cancellationToken);
+            File.Move(temporary, cached, overwrite: true);
             return cached;
         } catch (Exception exception) when (
             exception is ImageFormatException
@@ -75,6 +82,8 @@ internal sealed class ThumbnailService(
             logger.LogWarning(exception, "生成派生图失败：{ObjectKey}", objectKey);
             return null;
         } finally {
+            // 没能换到正式位置的临时文件（生成失败，或者请求中途被取消）不留着占地方。
+            TryDelete(temporary);
             _ = Gate.Release();
         }
     }
@@ -154,6 +163,16 @@ internal sealed class ThumbnailService(
 
     private static bool IsFresh(string cached, string source) =>
         File.Exists(cached) && File.GetLastWriteTimeUtc(cached) >= File.GetLastWriteTimeUtc(source);
+
+    private static void TryDelete(string path) {
+        try {
+            if (File.Exists(path)) {
+                File.Delete(path);
+            }
+        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+            // 删不掉就留着，不值得让这次请求跟着失败
+        }
+    }
 
     private static string SizeCacheKey(string objectKey) => $"image-size:{objectKey.Replace('\\', '/').Trim('/')}";
 

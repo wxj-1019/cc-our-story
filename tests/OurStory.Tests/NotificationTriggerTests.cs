@@ -78,11 +78,14 @@ public class NotificationTriggerTests {
     public async Task 记下纪念日会通知对方并说还有几天() {
         using var db = TestDoubles.Database(nameof(记下纪念日会通知对方并说还有几天));
         var queue = TestDoubles.Notifications();
+        // 「今天」按站点时区算。直接取 UTC 的话，凌晨那几个小时里两个日期差一天，测试会看时辰时灵时不灵。
+        var today = TestDoubles.Clock().Today;
+        var service = Anniversaries(db, queue);
 
-        _ = await Anniversaries(db, queue).CreateAsync(
+        _ = await service.CreateAsync(
             new AnniversaryEditModel {
                 Title = "我们的第一次旅行",
-                AnniversaryDate = DateOnly.FromDateTime(DateTime.UtcNow),
+                AnniversaryDate = today,
                 RepeatYearly = true
             },
             authorId: 2);
@@ -91,6 +94,12 @@ public class NotificationTriggerTests {
         Assert.Equal(NotificationTopic.Anniversary, request.Topic);
         Assert.Equal(2, request.ExceptUserId);
         Assert.Contains("就是今天", request.Message.Body, StringComparison.Ordinal);
+
+        _ = await service.CreateAsync(
+            new AnniversaryEditModel { Title = "认识一百天", AnniversaryDate = today.AddDays(3) },
+            authorId: 2);
+
+        Assert.Contains("还有 3 天", queue.Sent[^1].Message.Body, StringComparison.Ordinal);
     }
 
     [Fact]

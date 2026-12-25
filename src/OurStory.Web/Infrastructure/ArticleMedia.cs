@@ -33,14 +33,20 @@ public sealed partial class ArticleMedia(MediaUrls media, IThumbnailService thum
     /// 改写后的 HTML 内容；
     /// 当正文为空时返回空内容。
     /// </returns>
-    public async Task<IHtmlContent> RenderAsync(string? html, string group, CancellationToken cancellationToken = default) {
+    public async Task<IHtmlContent> RenderAsync(string? html, string group, CancellationToken cancellationToken = default) =>
+        new HtmlString(await RenderHtmlAsync(html, group, cancellationToken));
+
+    /// <summary>
+    /// 异步改写正文 HTML，并返回可供 JSON API 使用的字符串。
+    /// </summary>
+    public async Task<string> RenderHtmlAsync(string? html, string group, CancellationToken cancellationToken = default) {
         if (string.IsNullOrWhiteSpace(html)) {
-            return HtmlString.Empty;
+            return string.Empty;
         }
 
         var matches = Images().Matches(html);
         if (matches.Count == 0) {
-            return new HtmlString(html);
+            return html;
         }
 
         var builder = new StringBuilder(html.Length + (matches.Count * 320));
@@ -71,7 +77,7 @@ public sealed partial class ArticleMedia(MediaUrls media, IThumbnailService thum
         }
 
         _ = builder.Append(html, cursor, html.Length - cursor);
-        return new HtmlString(builder.ToString());
+        return builder.ToString();
     }
 
     /// <summary>

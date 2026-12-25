@@ -1,0 +1,11 @@
+.next
+node_modules
+coverage
+.e2e
+playwright-report
+test-results
+package-lock.json
+next-env.d.ts
+# 由 npm run gen:api 生成
+src/lib/api-schema.d.ts
+openapi/v1.json
