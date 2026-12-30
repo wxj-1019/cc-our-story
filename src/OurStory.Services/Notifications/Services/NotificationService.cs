@@ -91,11 +91,22 @@ internal sealed class NotificationService(
         var device = key.Length > 0
             ? await db.PushDevices.FirstOrDefaultAsync(item => item.DeviceKey == key, cancellationToken)
             : null;
+        if (device is not null && device.UserId != userId && !registration.AllowTransfer) {
+            // 自动恢复只能认回自己的设备；遇到别人的记录就停下，由用户明确决定是否接管。
+            throw new ArgumentException("这份推送订阅登记在另一个账号名下。", nameof(registration));
+        }
 
         device ??= await db.PushDevices.FirstOrDefaultAsync(item => item.Endpoint == endpoint, cancellationToken);
+        if (device is not null && device.UserId != userId && !registration.AllowTransfer) {
+            throw new ArgumentException("这份推送订阅登记在另一个账号名下。", nameof(registration));
+        }
 
         if (device is null && (registration.PreviousEndpoint ?? string.Empty).Trim() is { Length: > 0 } previous) {
             device = await db.PushDevices.FirstOrDefaultAsync(item => item.Endpoint == previous, cancellationToken);
+            if (device is not null && device.UserId != userId && !registration.AllowTransfer) {
+                // 不另建重复记录，否则浏览器仍保存旧编号，下一次切换会留下两台。
+                throw new ArgumentException("这份推送订阅登记在另一个账号名下。", nameof(registration));
+            }
         }
 
         if (device is null) {

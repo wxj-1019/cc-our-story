@@ -9,7 +9,7 @@ import { apiSend } from "@/lib/client-api";
 import type { PresetSaved } from "@/lib/api-types";
 
 const fieldClass =
-  "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-pink focus-visible:ring-2 focus-visible:ring-pink/30";
+  "w-full rounded-xl border border-border bg-background px-3 py-2 text-base outline-none focus-visible:border-pink focus-visible:ring-2 focus-visible:ring-pink md:text-sm";
 
 /** 新建一个心愿预设：只影响之后的发布表单，不动已经发出去的心愿。 */
 export function PresetForm() {

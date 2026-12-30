@@ -41,10 +41,19 @@ async function answerToday(page: Page) {
       await options.nth(1).check();
     }
   }
+  const submitted = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname === "/api/v1/affinity/answers",
+  );
   await page.getByRole("button", { name: "提交我的答案" }).click();
+  expect((await submitted).status()).toBe(200);
 }
 
 test.describe("心有灵犀", () => {
+  // 答题和出题不能并行：新题会改变 Daily Question，导致两个人答的不是同一道。
+  test.describe.configure({ mode: "serial" });
+
   test("今天这道题：先答的人等对方，两个人都答完一起揭晓，足迹里留下这一条", async ({
     page,
     browser,
@@ -94,13 +103,17 @@ test.describe("心有灵犀", () => {
       const partner = await other.newPage();
       await signIn(partner, "girl");
       const hers = await affinityApi(partner.request);
+      expect(hers.today, `对方每日题：${JSON.stringify(hers)}`).not.toBeNull();
+      // 已经答过时不需要再提交，但仍然要先进入页面，不能在空白页上等揭晓。
+      await partner.goto("/affinity");
       if (hers.today?.myAnswer === null) {
         // 还没答的人那里看不到任何一方的答案
         expect(hers.today?.partnerAnswer).toBeNull();
-        await partner.goto("/affinity");
         await answerToday(partner);
       }
-      await expect(partner.getByText("答案已揭晓")).toBeVisible();
+      await expect(partner.getByText("答案已揭晓")).toBeVisible({
+        timeout: 30_000,
+      });
 
       // 先答的那个人刷新一下，也看到两个人的答案
       await page.goto("/affinity");
@@ -142,7 +155,9 @@ test.describe("心有灵犀", () => {
     }
 
     await page.getByRole("link", { name: "创建题目" }).click();
-    await page.getByLabel("题目").fill("周末的早上，你更想怎么过？");
+    await page
+      .getByRole("textbox", { name: "题目", exact: true })
+      .fill("周末的早上，你更想怎么过？");
     await page.getByLabel("分类").selectOption("回忆");
     // 只写一个选项：本地就拦下，不会发出创建请求
     await page.getByLabel("选项（每行一个）").fill("只有一项");
@@ -188,7 +203,9 @@ test.describe("心有灵犀", () => {
     await page.getByRole("radio", { name: /开放题/ }).check();
     await expect(page.getByLabel("选项（每行一个）")).toBeDisabled();
 
-    await page.getByLabel("题目").fill("最近最想对我说的一句话是什么？");
+    await page
+      .getByRole("textbox", { name: "题目", exact: true })
+      .fill("最近最想对我说的一句话是什么？");
     await page.getByRole("button", { name: "创建并封存" }).click();
     await page.waitForURL(/\/admin\/affinity$/);
     await expect(page.getByText("无需选项").first()).toBeVisible();

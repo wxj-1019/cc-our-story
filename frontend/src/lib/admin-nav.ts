@@ -32,7 +32,12 @@ export type AdminSection = {
 export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { href: "/admin", label: "总览", icon: LayoutDashboard, ready: true },
   { href: "/admin/moments", label: "点点滴滴", icon: Camera, ready: true },
-  { href: "/admin/anniversaries", label: "纪念日", icon: CalendarHeart },
+  {
+    href: "/admin/anniversaries",
+    label: "纪念日",
+    icon: CalendarHeart,
+    ready: true,
+  },
   {
     href: "/admin/affinity",
     label: "心有灵犀",
@@ -47,12 +52,18 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     coupleOnly: true,
     ready: true,
   },
-  { href: "/admin/comments", label: "留言", icon: MessageCircleHeart },
+  {
+    href: "/admin/comments",
+    label: "留言",
+    icon: MessageCircleHeart,
+    ready: true,
+  },
   {
     href: "/admin/atmosphere",
     label: "氛围组",
     icon: UsersRound,
     coupleOnly: true,
+    ready: true,
   },
   {
     href: "/admin/cycles",
@@ -61,11 +72,16 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     coupleOnly: true,
     ready: true,
   },
-  { href: "/admin/media", label: "图片", icon: ImageIcon },
-  { href: "/admin/notifications", label: "通知", icon: Bell },
-  { href: "/admin/backup", label: "导出备份", icon: Archive },
-  { href: "/admin/settings", label: "站点设置", icon: Settings },
-  { href: "/admin/account", label: "账号", icon: KeyRound },
+  { href: "/admin/media", label: "图片", icon: ImageIcon, ready: true },
+  {
+    href: "/admin/notifications",
+    label: "通知",
+    icon: Bell,
+    ready: true,
+  },
+  { href: "/admin/backup", label: "导出备份", icon: Archive, ready: true },
+  { href: "/admin/settings", label: "站点设置", icon: Settings, ready: true },
+  { href: "/admin/account", label: "账号", icon: KeyRound, ready: true },
 ];
 
 /** 个人模式的站点只留下和「一个人」有关的栏目。 */

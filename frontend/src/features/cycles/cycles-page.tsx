@@ -6,7 +6,7 @@ import {
   History,
   Sparkles,
 } from "lucide-react";
-import { Kicker } from "@/components/ui/kicker";
+import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { SectionHeading } from "@/components/ui/section-heading";
 import type {
@@ -23,15 +23,13 @@ export function CyclesPageView({ data }: { data: CyclePage }) {
   const { current, statistics, calendar } = data;
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-      <header className="text-center">
-        <Kicker>FLOWER LETTER</Kicker>
-        <h1 className="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">
-          花信如期
-        </h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          花信有时，关心有迹，记录每一次如期而至。
-        </p>
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
+      <PageHeader
+        kicker="FLOWER LETTER"
+        title="花信如期"
+        description="花信有时，关心有迹，记录每一次如期而至。"
+        actions={<CycleRecordActions current={current} />}
+      >
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
           <span
             className={`cycle-tag ${current.phaseName && "phase-current"} rounded-full bg-pink-softer px-3 py-1 font-medium text-accent-foreground`}
           >
@@ -66,8 +64,7 @@ export function CyclesPageView({ data }: { data: CyclePage }) {
               </span>
             )}
         </div>
-        <CycleRecordActions current={current} />
-      </header>
+      </PageHeader>
 
       <CurrentCard current={current} />
 

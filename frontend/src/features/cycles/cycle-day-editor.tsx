@@ -1,7 +1,7 @@
 "use client";
 
 import { ListChecks } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type RefObject } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ApiError, GENERIC_ERROR_MESSAGE } from "@/lib/api-error";
@@ -12,7 +12,7 @@ import { shortDay } from "./cycle-text";
 type Module = "period" | "daily" | "intimacy";
 
 const fieldClass =
-  "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-pink focus-visible:ring-2 focus-visible:ring-pink/30 disabled:opacity-50";
+  "min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-base outline-none focus-visible:border-pink focus-visible:ring-2 focus-visible:ring-pink disabled:opacity-50 md:text-sm";
 
 /**
  * 补充某一天：经期状况、当天的心情和亲密记录，三块各填各的，可以只填一块。
@@ -21,11 +21,13 @@ const fieldClass =
 export function CycleDayEditor({
   date,
   options,
+  titleRef,
   onSaved,
   onCancel,
 }: {
   date: string;
   options: CycleFormOptionsData;
+  titleRef?: RefObject<HTMLHeadingElement | null>;
   onSaved: () => void;
   onCancel: () => void;
 }) {
@@ -97,7 +99,12 @@ export function CycleDayEditor({
       <header className="flex items-center gap-2">
         <ListChecks className="size-5 text-pink" aria-hidden="true" />
         <div>
-          <h3 id="cycle-day-editor-title" className="font-serif text-xl">
+          <h3
+            ref={titleRef}
+            tabIndex={-1}
+            id="cycle-day-editor-title"
+            className="font-serif text-xl"
+          >
             补充这一天（{shortDay(date)}）
           </h3>
           <p className="text-xs text-muted-foreground">
@@ -174,7 +181,7 @@ export function CycleDayEditor({
               {options.symptoms.map((item) => (
                 <label
                   key={item.value}
-                  className="inline-flex items-center gap-1"
+                  className="inline-flex min-h-11 items-center gap-1"
                 >
                   <input
                     type="checkbox"
@@ -334,7 +341,7 @@ function ModuleToggle({
           <h4 className="text-sm font-medium">{title}</h4>
           <p className="text-xs text-muted-foreground">{note}</p>
         </div>
-        <label className="inline-flex cursor-pointer items-center gap-2 text-sm">
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm">
           <input
             type="checkbox"
             checked={checked}

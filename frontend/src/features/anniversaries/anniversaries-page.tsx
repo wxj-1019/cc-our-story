@@ -12,8 +12,8 @@ import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Cover } from "@/components/ui/cover";
-import { Kicker } from "@/components/ui/kicker";
 import { MetaTag } from "@/components/ui/meta-tag";
+import { PageHeader } from "@/components/ui/page-header";
 import { QueryForm } from "@/components/ui/query-form";
 import {
   calendarPath,
@@ -45,7 +45,7 @@ const WEEKDAYS = [
 ] as const;
 
 const selectClass =
-  "h-11 rounded-xl border border-input bg-card px-3 text-sm text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
+  "h-11 rounded-xl border border-input bg-card px-3 text-sm text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring dark:bg-input/30";
 
 /**
  * 纪念日：总览、今天的日子、时间轴、每年提醒和一张公历/农历月历。
@@ -62,21 +62,17 @@ export function AnniversariesPageView({
   authenticated: boolean;
 }) {
   const today = data.timeline.filter((item) => item.isToday);
-  // 「下一次日子」在所有还会来的日子里挑最近的（每年提醒只列每年重复的）
+  // 「下一个日子」在所有还会来的日子里挑最近的（每年提醒只列每年重复的）
   const next = nextOccurrence(data.timeline);
   const empty = data.timeline.length === 0;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-      <header className="text-center">
-        <Kicker>ANNIVERSARIES</Kicker>
-        <h1 className="mt-4 font-serif text-4xl leading-tight tracking-tight sm:text-5xl">
-          纪念日
-        </h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-          一些日子经过以后，仍然值得被重新看见。
-        </p>
-      </header>
+      <PageHeader
+        kicker="ANNIVERSARIES"
+        title="纪念日"
+        description="一些日子经过以后，仍然值得被重新看见。"
+      />
 
       {today.length > 0 && <TodayBanner items={today} />}
 
@@ -126,7 +122,10 @@ export function AnniversariesPageView({
           )}
         </section>
 
-        <section aria-labelledby="anniversaries-upcoming">
+        <section
+          aria-labelledby="anniversaries-upcoming"
+          className="flex flex-col"
+        >
           <h2
             id="anniversaries-upcoming"
             className="font-serif text-2xl leading-tight sm:text-3xl"
@@ -134,7 +133,8 @@ export function AnniversariesPageView({
             每年提醒
           </h2>
           {data.upcoming.length === 0 ? (
-            <div className="mt-5 rounded-3xl border border-border bg-card px-6 py-12 text-center shadow-card-sm">
+            // 这张卡没有按钮，天然比左边「时间轴」的空状态矮；撑满列高再把内容居中，两列底边就对齐了。
+            <div className="mt-5 flex flex-1 flex-col justify-center rounded-3xl border border-border bg-card px-6 py-12 text-center shadow-card-sm">
               <span className="mx-auto grid size-14 place-items-center rounded-full bg-pink-softer text-pink-dark">
                 <Sparkles className="size-7" aria-hidden="true" />
               </span>
@@ -223,7 +223,7 @@ function Overview({
         />
       )}
       <OverviewCard
-        label="下一次日子"
+        label="下一个日子"
         value={next?.title ?? "暂时没有"}
         note={next ? daysUntilText(next.daysUntil) : "即将到来的日期"}
         wide
@@ -251,7 +251,7 @@ function OverviewCard({
   return (
     <div className="rounded-2xl border border-border bg-card px-4 py-5 text-center shadow-card-sm">
       <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
-      {/* 下一次日子的标题可能很长：手机上字号小一点，最多两行，再长就截断。 */}
+      {/* 下一个日子的标题可能很长：手机上字号小一点，最多两行，再长就截断。 */}
       <dd
         className={cn(
           "mt-2 font-serif leading-snug text-foreground",
@@ -292,7 +292,7 @@ function Reveal<T>({
       <ol className="space-y-3">{first.map((item) => render(item))}</ol>
       {rest.length > 0 && (
         <details className="group mt-3 rounded-2xl border border-border bg-card shadow-card-sm">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-center gap-1.5 px-5 py-3 text-center text-sm font-medium text-pink-dark transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-center gap-1.5 px-5 py-3 text-center text-sm font-medium text-pink-dark transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
             {`再看 ${rest.length} 个${noun}`}
             <ChevronDown
               className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none"
@@ -430,6 +430,7 @@ function AnniversaryCalendarView({ calendar }: { calendar: CalendarMonth }) {
     ? `${calendar.year} 年 ${monthLabel ?? `${calendar.month} 月`}`
     : `${calendar.year} 年 ${calendar.month} 月`;
   const rows = chunked(calendar.cells, 7);
+  const agendaDays = calendar.cells.filter((cell) => cell.records.length > 0);
   // 年份从最早的纪念日到十年后（接口已经把正在看的年份夹在这个范围里），从新到旧
   const years = Array.from(
     { length: calendar.maximumYear - calendar.minimumYear + 1 },
@@ -563,7 +564,7 @@ function AnniversaryCalendarView({ calendar }: { calendar: CalendarMonth }) {
           </p>
         </div>
 
-        <table className="mt-4 w-full table-fixed border-separate border-spacing-1 text-left">
+        <table className="anniversary-calendar-desktop mt-4 w-full table-fixed border-separate border-spacing-1 text-left">
           <caption className="sr-only">
             {monthTitle}
             {lunar ? "，农历" : "，公历"}
@@ -593,6 +594,45 @@ function AnniversaryCalendarView({ calendar }: { calendar: CalendarMonth }) {
             ))}
           </tbody>
         </table>
+
+        <div
+          className="anniversary-agenda mt-5"
+          role="region"
+          aria-label={`${monthTitle}，${lunar ? "农历" : "公历"}`}
+        >
+          <h3 className="font-serif text-lg">当月记录</h3>
+          {agendaDays.length === 0 ? (
+            <p className="mt-3 text-sm text-muted-foreground">
+              这个月没有纪念日。
+            </p>
+          ) : (
+            <ol className="mt-3 grid gap-3">
+              {agendaDays.map((cell) => (
+                <li
+                  key={cell.solarDate}
+                  className="rounded-2xl bg-surface-soft p-3"
+                >
+                  <p className="text-xs text-muted-foreground">
+                    {cell.solarLabel} · {cell.lunarLabel}
+                  </p>
+                  <ul className="mt-2 grid gap-1.5">
+                    {cell.records.map((record) => (
+                      <li key={record.id}>
+                        <Link
+                          href={record.url}
+                          prefetch={false}
+                          className="flex min-h-11 items-center rounded-xl bg-card px-3 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-pink-softer"
+                        >
+                          {record.title}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -614,7 +654,7 @@ function CalendarMode({
       scroll={false}
       aria-current={current ? "true" : undefined}
       className={cn(
-        "inline-flex min-h-10 items-center justify-center rounded-full px-4 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+        "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
         current
           ? "bg-accent text-accent-foreground"
           : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
@@ -664,7 +704,7 @@ function CalendarDay({ cell }: { cell: CalendarCell }) {
                 <Link
                   href={record.url}
                   prefetch={false}
-                  className="block truncate rounded-md bg-pink-soft px-1 text-[0.6875rem] leading-5 font-medium text-accent-foreground transition-colors hover:bg-pink-dark hover:text-primary-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className="block truncate rounded-md bg-pink-soft px-1 text-[0.6875rem] leading-5 font-medium text-accent-foreground transition-colors hover:bg-pink-dark hover:text-primary-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   {record.title}
                 </Link>

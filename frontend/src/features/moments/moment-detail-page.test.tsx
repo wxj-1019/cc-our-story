@@ -43,12 +43,13 @@ function stubBackend() {
 function renderDetail(
   overrides: Parameters<typeof momentDetail>[0] = {},
   contentHtml = "<p>风很大。</p>",
+  returnTo?: string,
 ) {
   vi.mocked(useRouter).mockReturnValue({ refresh: vi.fn() } as never);
   const data = momentDetail(overrides, contentHtml);
   render(
     <Providers bootstrap={bootstrap}>
-      <MomentDetailPageView data={data} />
+      <MomentDetailPageView data={data} returnTo={returnTo} />
     </Providers>,
   );
   return data;
@@ -92,6 +93,17 @@ describe("MomentDetailPageView", () => {
     );
   });
 
+  it("从照片墙进来时返回链接保留筛选、页码和照片定位点", () => {
+    const returnTo = "/album?year=2026&page=2#album-photo-moment-1-0";
+    renderDetail({}, "<p>风很大。</p>", returnTo);
+
+    expect(screen.getByRole("link", { name: "返回照片墙" })).toHaveAttribute(
+      "href",
+      returnTo,
+    );
+    expect(screen.queryByRole("link", { name: "返回点点滴滴" })).toBeNull();
+  });
+
   it("上一篇、下一篇：更早的在后端给的 previous，更新的在 next", () => {
     renderDetail({
       previous: {
@@ -113,13 +125,28 @@ describe("MomentDetailPageView", () => {
     expect(next).toHaveTextContent("雪夜散步");
   });
 
-  it("到头了：那一侧不是链接，说明已经是最早或最新", () => {
+  it("全站只有这一篇：两头都没有可去的，整块导航不渲染", () => {
     renderDetail();
+
+    expect(
+      screen.queryByRole("navigation", { name: "更早和更新的记录" }),
+    ).toBeNull();
+    expect(screen.queryByText("已经是最早的记录了")).toBeNull();
+    expect(screen.queryByText("已经是最新的记录了")).toBeNull();
+  });
+
+  it("到头了：那一侧不是链接，说明已经是最早或最新；另一侧照常是链接", () => {
+    renderDetail({
+      next: { title: "雪夜散步", slug: "snow", url: "/moments/snow" },
+    });
 
     const nav = screen.getByRole("navigation", { name: "更早和更新的记录" });
     expect(within(nav).getByText("已经是最早的记录了").closest("a")).toBeNull();
-    expect(within(nav).getByText("已经是最新的记录了").closest("a")).toBeNull();
-    expect(within(nav).queryAllByRole("link")).toHaveLength(0);
+    expect(within(nav).queryByText("已经是最新的记录了")).toBeNull();
+    expect(within(nav).getAllByRole("link")).toHaveLength(1);
+    expect(
+      within(nav).getByRole("link", { name: /更新的一篇/ }),
+    ).toHaveAttribute("href", "/moments/snow");
   });
 
   it("没有留言时写「暂无留言」", () => {

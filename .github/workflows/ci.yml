@@ -110,6 +110,12 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: '1'
 
+      - name: 安装端到端浏览器
+        run: npx playwright install --with-deps chromium
+
+      - name: 浏览器端到端回归
+        run: npm run test:e2e
+
       - name: 确认 standalone 产物齐全
         run: |
           set -euxo pipefail
@@ -163,8 +169,14 @@ jobs:
           curl -fsS -o /dev/null http://127.0.0.1:8080/api/v1/me
           curl -fsS http://127.0.0.1:8080/ | grep -v -q '/_next/'
 
+          # SEO 路由由 Next 提供；公开源由 Compose 注入，不能还是 localhost:3000。
+          curl -fsS http://127.0.0.1:8080/robots.txt | grep -q 'Sitemap: http://localhost:8080/sitemap.xml'
+          curl -fsS http://127.0.0.1:8080/sitemap.xml | grep -q 'http://localhost:8080/moments'
+          # 不管页面谁接管，Service Worker 都必须是当前同一份。
+          curl -fsS http://127.0.0.1:8080/sw.js | cmp - frontend/public/sw.js
+
           # 让首页走新前台：网关会按新的 NEXT_ROUTES 重建，其余服务不动。
-          NEXT_ROUTES='/' docker compose up -d --wait gateway
+          NEXT_ROUTES='/' docker compose up -d --force-recreate --wait gateway
           curl -fsS http://127.0.0.1:8080/ | grep -q '/_next/'
 
       - name: 出错时留下日志

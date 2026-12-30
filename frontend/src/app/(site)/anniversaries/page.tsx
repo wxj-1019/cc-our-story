@@ -3,10 +3,12 @@ import { AnniversariesPageView } from "@/features/anniversaries/anniversaries-pa
 import { anniversaryApiQuery } from "@/features/anniversaries/anniversary-query";
 import { getAnniversaries, getBootstrap } from "@/lib/api";
 import type { RawParams } from "@/lib/route-params";
+import { canonical } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "纪念日",
   description: "一些日子经过以后，仍然值得被重新看见。",
+  ...canonical("/anniversaries"),
 };
 
 type AnniversariesRouteProps = {

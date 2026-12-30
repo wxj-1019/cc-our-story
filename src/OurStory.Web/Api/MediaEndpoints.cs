@@ -36,12 +36,13 @@ public static class MediaEndpoints {
                     return Results.NotFound();
                 }
 
+                // 不再按对象键猜哪些图片公开：私密原图、派生图和重定向都不进入共享缓存。
+                context.Response.Headers.CacheControl = "private, no-cache, no-store, max-age=0, must-revalidate";
                 var path = await thumbnails.EnsureAsync(objectKey, wanted, cancellationToken);
                 if (path is null) {
                     return Results.Redirect(storage.PublicUrl(objectKey));
                 }
 
-                context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
                 return Results.File(path, "image/webp");
             });
     }

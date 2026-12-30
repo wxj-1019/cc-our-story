@@ -7,10 +7,15 @@ import {
 import { MomentDetailPageView } from "@/features/moments/moment-detail-page";
 import type { MomentDetailResponse } from "@/lib/api-types";
 import { ApiError, getBootstrap, getComments, getMoment } from "@/lib/api";
+import { canonical } from "@/lib/seo";
+import { albumReturnUrl } from "@/lib/return-url";
 
 type MomentRouteProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ replyTo?: string | string[] }>;
+  searchParams: Promise<{
+    replyTo?: string | string[];
+    from?: string | string[];
+  }>;
 };
 
 export async function generateMetadata({
@@ -19,7 +24,13 @@ export async function generateMetadata({
   const { slug } = await params;
   // 不存在的记录（含草稿）留给页面去返回 404；标题这里取不到就先放一句占位，别让整页变成 500。
   const data = await getMoment(slug).catch(() => null);
-  return { title: data?.detail.title ?? "记录不存在" };
+  return {
+    title: data?.detail.title ?? "记录不存在",
+    ...canonical(`/moments/${encodeURIComponent(slug)}`),
+    ...(data?.detail.isLocked
+      ? { robots: { index: false, follow: true } }
+      : {}),
+  };
 }
 
 export default async function MomentRoute({
@@ -42,10 +53,12 @@ export default async function MomentRoute({
     getBootstrap(),
   ]);
   const wanted = replyIdOf(query);
+  const returnTo = albumReturnUrl(query.from);
 
   return (
     <MomentDetailPageView
       data={data}
+      returnTo={returnTo}
       // 上锁又没解开时后端不给留言，页面上那一块整段不画。
       comments={data.detail.isLocked ? undefined : comments}
       member={

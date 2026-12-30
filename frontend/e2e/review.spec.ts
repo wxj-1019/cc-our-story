@@ -23,6 +23,7 @@ type ReviewApi = {
   loveDays: number;
   months: { month: number; count: number }[];
   topMoods: { mood: string; count: number }[];
+  mostViewed: { title: string; url: string } | null;
 };
 
 async function review(
@@ -111,6 +112,15 @@ test.describe("年度回顾", () => {
     page,
     consoleErrors,
   }) => {
+    // 先走一次真实详情页，确保精选记录存在；不能因新沙箱浏览量为 0 而跳过布局断言。
+    const viewDone = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        /\/api\/v1\/moments\/[^/]+\/view$/.test(response.url()),
+    );
+    await page.goto("/moments/seaside-afternoon");
+    expect((await viewDone).ok()).toBe(true);
+
     const api = await review(page.request);
     expect(api.momentCount).toBeGreaterThan(0);
 
@@ -119,6 +129,25 @@ test.describe("年度回顾", () => {
       page.getByRole("heading", { level: 1, name: `${api.year} 年度回顾` }),
     ).toBeVisible();
     await expect(page.getByText("这一年一起走过的日子")).toBeVisible();
+
+    if (!api.mostViewed) {
+      throw new Error("前置浏览未生成精选记录，不能跳过布局断言");
+    }
+    const story = page.getByRole("region", {
+      name: "这一年最常被翻开的一条",
+    });
+    await expect(
+      story.getByRole("link", { name: api.mostViewed.title }),
+    ).toHaveAttribute("href", api.mostViewed.url);
+    const storyBox = await story.boundingBox();
+    const statsBox = await page.locator("main dl").boundingBox();
+    const chartBox = await page
+      .getByRole("region", { name: "哪个月写得最勤" })
+      .boundingBox();
+    expect(storyBox && statsBox && chartBox).not.toBeNull();
+    // 数字总览在前；精选记录与图表位于其下方，宽屏时同处两列网格。
+    expect(statsBox?.y ?? 0).toBeLessThan(storyBox?.y ?? 0);
+    expect(statsBox?.y ?? 0).toBeLessThan(chartBox?.y ?? 0);
 
     // 每张数字卡：标签、单位、读屏听到的最终值；看得见的那一份数完也停在同一个数
     const stats = expectedStats(api);
@@ -363,14 +392,9 @@ test.describe("年度回顾", () => {
       expect(bar.adjust).toBe("exact");
     }
 
-    // 没有哪一块跨在两页的分界线上
-    const cut = await page.evaluate(() => {
-      const PAGE_HEIGHT = 1123;
-      return [
-        ...document.querySelectorAll<HTMLElement>(
-          "main dl > div, main section",
-        ),
-      ]
+    // emulateMedia(print) 的屏幕坐标不等于真实分页结果；分页由 break-inside 控制，下面的 page.pdf 再验证实际输出。
+    const blocks = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("main dl > div, main section")]
         .filter((element) => {
           const style = getComputedStyle(element);
           const rect = element.getBoundingClientRect();
@@ -381,21 +405,15 @@ test.describe("年度回顾", () => {
             rect.height > 0
           );
         })
-        .map((element) => {
-          const rect = element.getBoundingClientRect();
-          const top = rect.top + window.scrollY;
-          const bottom = rect.bottom + window.scrollY;
-          return {
-            what: (element.querySelector("h2, dt")?.textContent ?? "")
-              .trim()
-              .slice(0, 20),
-            crosses:
-              Math.floor(top / PAGE_HEIGHT) !==
-              Math.floor((bottom - 1) / PAGE_HEIGHT),
-          };
-        });
-    });
-    expect(cut.filter((block) => block.crosses)).toEqual([]);
+        .map((element) => ({
+          what: (element.querySelector("h2, dt")?.textContent ?? "")
+            .trim()
+            .slice(0, 20),
+          breakInside: getComputedStyle(element).breakInside,
+        })),
+    );
+    expect(blocks.length).toBeGreaterThan(0);
+    expect(blocks.filter((block) => block.breakInside !== "avoid")).toEqual([]);
 
     // 真的能出一份 PDF：不勾「背景图形」（浏览器默认），演示内容不超过两页
     const pdf = await page.pdf({ format: "A4", printBackground: false });

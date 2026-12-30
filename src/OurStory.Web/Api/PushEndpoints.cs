@@ -3,7 +3,9 @@
 // See LICENSE file in the project root for full license information.
 
 using OurStory.Core;
+using Microsoft.AspNetCore.Antiforgery;
 using OurStory.Core.Models;
+using OurStory.Web.Api.V1;
 using OurStory.Services.Notifications;
 using OurStory.Services.Settings;
 using OurStory.Web.Infrastructure;
@@ -29,10 +31,13 @@ public static class PushEndpoints {
             HttpContext context,
             PushDeviceRegistration registration,
             INotificationService notifications,
+            IAntiforgery antiforgery,
             CancellationToken cancellationToken) => {
                 if (context.User.UserId() is not { } userId) {
                     return Results.Unauthorized();
                 }
+
+                if (await ApiV1Protection.ValidateAsync(context, antiforgery) is { } rejected) return rejected;
 
                 try {
                     var device = await notifications.RegisterDeviceAsync(
@@ -53,10 +58,13 @@ public static class PushEndpoints {
             HttpContext context,
             EndpointInput input,
             INotificationService notifications,
+            IAntiforgery antiforgery,
             CancellationToken cancellationToken) => {
                 if (context.User.UserId() is not { } userId) {
                     return Results.Unauthorized();
                 }
+
+                if (await ApiV1Protection.ValidateAsync(context, antiforgery) is { } rejected) return rejected;
 
                 var ownership = await notifications.GetOwnershipAsync(userId, input.Endpoint ?? string.Empty, cancellationToken);
 
@@ -70,10 +78,13 @@ public static class PushEndpoints {
             HttpContext context,
             EndpointInput input,
             INotificationService notifications,
+            IAntiforgery antiforgery,
             CancellationToken cancellationToken) => {
                 if (context.User.UserId() is not { } userId) {
                     return Results.Unauthorized();
                 }
+
+                if (await ApiV1Protection.ValidateAsync(context, antiforgery) is { } rejected) return rejected;
 
                 var removed = await notifications.RemoveDeviceAsync(userId, input.Endpoint ?? string.Empty, cancellationToken);
                 return Results.Json(new { ok = removed });
@@ -84,10 +95,13 @@ public static class PushEndpoints {
             TestInput input,
             INotificationService notifications,
             ISettingsService settings,
+            IAntiforgery antiforgery,
             CancellationToken cancellationToken) => {
                 if (context.User.UserId() is not { } userId) {
                     return Results.Unauthorized();
                 }
+
+                if (await ApiV1Protection.ValidateAsync(context, antiforgery) is { } rejected) return rejected;
 
                 var site = await settings.GetAsync(cancellationToken);
                 var result = await notifications.SendAsync(
@@ -117,10 +131,13 @@ public static class PushEndpoints {
             MessageInput input,
             INotificationService notifications,
             ISettingsService settings,
+            IAntiforgery antiforgery,
             CancellationToken cancellationToken) => {
                 if (context.User.UserId() is not { } userId) {
                     return Results.Unauthorized();
                 }
+
+                if (await ApiV1Protection.ValidateAsync(context, antiforgery) is { } rejected) return rejected;
 
                 var body = (input.Body ?? string.Empty).Trim();
                 if (body.Length == 0) {

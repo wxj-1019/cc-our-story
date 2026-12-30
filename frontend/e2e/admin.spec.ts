@@ -4,6 +4,7 @@ import { expect, test } from "./fixtures";
 import {
   accounts,
   createMoment,
+  dismissToasts,
   expectEveryImageLoads,
   expectNoAxeViolations,
   expectNoHorizontalOverflow,
@@ -50,6 +51,16 @@ async function openEditor(page: Page, id: number) {
   await expect(
     page.getByRole("button", { name: "保存", exact: true }),
   ).toBeEnabled();
+}
+
+/** 高并发时 controlled textarea 的单次 fill 可能和旧状态交错；按真实逐字输入验证替换结果。 */
+async function replaceBody(page: Page, value: string) {
+  const body = page.getByLabel("正文", { exact: true });
+  await body.fill("");
+  // 受控编辑器的 React 提交可能晚于 DOM fill；等旧正文真正清空再输入，避免新内容接到旧文后面。
+  await expect(body).toHaveValue("");
+  await body.pressSequentially(value);
+  await expect(body).toHaveValue(value);
 }
 
 test.describe("后台记录", () => {
@@ -177,15 +188,33 @@ test.describe("后台记录", () => {
     const imageUrl = written.slice(prefix.length, -1);
     expect(imageUrl).toMatch(/^\/uploads\/\S+$/);
 
-    // 预览：由服务端渲染，图片已经换成带尺寸的版本。
+    // 预览第一次失败时原地重试；成功后由服务端渲染，图片换成带尺寸的版本。
+    let rejectPreview = true;
+    await page.route("**/api/v1/admin/markdown/preview", async (route) => {
+      if (!rejectPreview) {
+        await route.fallback();
+        return;
+      }
+      rejectPreview = false;
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: false, message: "暂时无法预览。" }),
+      });
+    });
     await page.getByRole("tab", { name: "预览" }).click();
     const panel = page.getByRole("tabpanel", { name: "预览" });
+    await expect(panel.getByRole("alert")).toContainText(
+      "预览暂时生成不了，请稍后重试。",
+    );
+    await panel.getByRole("button", { name: "重试" }).click();
     await expect(panel.locator("p").first()).toHaveText(body);
     await expect(panel.locator("img")).toHaveCount(1);
     await expect(panel.locator("img")).not.toHaveAttribute(
       "src",
       imageUrl as string,
     );
+    await page.unroute("**/api/v1/admin/markdown/preview");
     await page.getByRole("tab", { name: "编辑" }).click();
 
     await page.getByLabel(/^心情/).fill("安静");
@@ -245,7 +274,12 @@ test.describe("后台记录", () => {
     expect(
       await page.evaluate(() => localStorage.getItem("cc-moment-draft:new")),
     ).toBeNull();
-    expect(consoleErrors).toEqual([]);
+    expect(
+      consoleErrors.filter((error) => error.includes("status of 503")),
+    ).toHaveLength(1);
+    expect(
+      consoleErrors.filter((error) => !error.includes("status of 503")),
+    ).toEqual([]);
   });
 
   test("编辑：改标题、去掉密码、存成草稿前台看不到，再发布又能看到", async ({
@@ -401,7 +435,7 @@ test.describe("后台记录", () => {
     await openEditor(page, created.id);
 
     const body = "写到一半有事走开了，回来还想接着写。";
-    await page.getByLabel("正文", { exact: true }).fill(body);
+    await replaceBody(page, body);
     await page
       .getByLabel("访问密码", { exact: true })
       .fill("不该被存下来的密码-31");
@@ -447,7 +481,7 @@ test.describe("后台记录", () => {
     await expect(page.getByLabel("访问密码", { exact: true })).toHaveValue("");
 
     // 「不要了」之后不再提示。
-    await page.getByLabel("正文", { exact: true }).fill("又改了一点");
+    await replaceBody(page, "又改了一点");
     await page.getByRole("button", { name: "保存并发布" }).click();
     await page.waitForURL(listPath);
     expect(
@@ -514,9 +548,7 @@ test.describe("后台记录", () => {
     const created = await createMoment(page, { title });
     await openEditor(page, created.id);
 
-    await page
-      .getByLabel("正文", { exact: true })
-      .fill("登录过期前写下的内容。");
+    await replaceBody(page, "登录过期前写下的内容。");
     await page.context().clearCookies();
     await page.getByRole("button", { name: "保存并发布" }).click();
 
@@ -897,9 +929,29 @@ test.describe("照片墙上的新照片", () => {
     expectWallKeepsRatios(second);
 
     // 两页合起来正好是这一篇记录的 26 张照片
-    expect([...first, ...second].map((tile) => tile.href)).toEqual(
-      Array.from({ length: 26 }, () => created.url),
+    expect(
+      [...first, ...second].map(
+        (tile) => new URL(tile.href ?? "", "https://story.test").pathname,
+      ),
+    ).toEqual(Array.from({ length: 26 }, () => created.url));
+
+    // 第二页的照片进入故事再回来，筛选、页码和具体照片焦点都不能丢。
+    const photo = page.locator(".album-grid > li > a").first();
+    const photoId = await photo.getAttribute("id");
+    await photo.click();
+    const viewer = page.getByRole("dialog", { name: "查看图片" });
+    await expect(viewer).toBeVisible();
+    await viewer.locator(`a.album-story-link[href*="${photoId}"]`).click();
+    await page.waitForURL(/\/moments\//);
+    const backToWall = page.getByRole("link", { name: "返回照片墙" });
+    await expect(backToWall).toHaveAttribute(
+      "href",
+      `/album?${new URLSearchParams({ mood, page: "2" })}#${photoId}`,
     );
+    await backToWall.click();
+    await page.waitForURL(/\/album\?.*page=2#album-photo-/);
+    await expect(page.getByLabel("心情", { exact: true })).toHaveValue(mood);
+    await expect(photo).toBeFocused();
 
     await pagination.getByRole("link", { name: "上一页" }).click();
     // 回到第 1 页：地址里就不用带页码了，筛选条件还在
@@ -1009,5 +1061,345 @@ test.describe("那年今日", () => {
     } finally {
       await visitor.close();
     }
+  });
+});
+
+test.describe("阶段 6.4 纪念日后台", () => {
+  test("公历纪念日从添加、编辑、访客查看到确认删除", async ({
+    page,
+    browser,
+    consoleErrors,
+  }) => {
+    test.setTimeout(180_000);
+    const baseURL = test.info().project.use.baseURL as string;
+    const title = unique("6.4 公历纪念日");
+    const renamed = `${title}（已编辑）`;
+    const note = "这是阶段 6.4 新建纪念日的故事。";
+    const editedNote = "这是阶段 6.4 编辑后、应该公开可见的新故事。";
+
+    await signIn(page);
+    const me = (await (await page.request.get("/api/v1/me")).json()) as {
+      today: string;
+    };
+    await page.goto("/admin/anniversaries");
+    await page.getByRole("link", { name: "写一个日子" }).click();
+    await expect(page).toHaveURL("/admin/anniversaries/edit");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "写一个日子" }),
+    ).toBeVisible();
+
+    await page.getByLabel("名称", { exact: true }).fill(title);
+    await page
+      .getByRole("textbox", { name: "这一天的故事", exact: true })
+      .fill(note);
+    await page.getByRole("radio", { name: "公历", exact: true }).check();
+    await page.getByLabel("日期", { exact: true }).fill(me.today);
+    await page.getByLabel("私密（只给两个人看）", { exact: true }).uncheck();
+    await page.getByRole("button", { name: "创建这个日子" }).click();
+
+    await page.waitForURL("/admin/anniversaries");
+    await expect(page.getByText("纪念日已创建。")).toBeVisible();
+    const row = page.getByRole("listitem").filter({
+      has: page.getByRole("link", { name: title, exact: true }),
+    });
+    await expect(row).toBeVisible();
+    await expect(row.locator("time")).toHaveAttribute("datetime", me.today);
+    await expect(row).toContainText("公历");
+    await expect(row.getByText("私密", { exact: true })).toHaveCount(0);
+    const detailPath =
+      (await row
+        .getByRole("link", { name: "查看", exact: true })
+        .getAttribute("href")) ?? "";
+    expect(detailPath).toMatch(/^\/anniversaries\/\d+$/);
+    await expectNoHorizontalOverflow(page, "阶段 6.4 纪念日列表");
+    await expect(page).toHaveTitle(/纪念日管理/);
+    await expectNoAxeViolations(page);
+
+    const visitor = await browser.newContext({ baseURL });
+    try {
+      const guest = await visitor.newPage();
+      await guest.goto("/anniversaries");
+      await expect(
+        guest.getByRole("link", { name: title, exact: true }).first(),
+      ).toBeVisible();
+      await guest.goto(detailPath);
+      await expect(
+        guest.getByRole("heading", { level: 1, name: title }),
+      ).toBeVisible();
+      await expect(guest.locator(".article-body")).toContainText(note);
+      await expect(
+        guest.locator("article header").getByText("私密", { exact: true }),
+      ).toHaveCount(0);
+      await expectNoHorizontalOverflow(guest, "阶段 6.4 纪念日访客详情");
+
+      await row.getByRole("link", { name: "编辑", exact: true }).click();
+      await expect(
+        page.getByRole("heading", {
+          level: 1,
+          name: `编辑「${title}」`,
+        }),
+      ).toBeVisible();
+      await expect(page.getByLabel("名称", { exact: true })).toHaveValue(title);
+      await expect(
+        page.getByRole("radio", { name: "公历", exact: true }),
+      ).toBeChecked();
+      await expect(page.getByLabel("日期", { exact: true })).toHaveValue(
+        me.today,
+      );
+      await expect(
+        page.getByLabel("私密（只给两个人看）", { exact: true }),
+      ).not.toBeChecked();
+      await page.getByLabel("名称", { exact: true }).fill(renamed);
+      await page
+        .getByRole("textbox", { name: "这一天的故事", exact: true })
+        .fill(editedNote);
+      await page.getByRole("button", { name: "保存这个日子" }).click();
+
+      await page.waitForURL("/admin/anniversaries");
+      await expect(page.getByText("纪念日已更新。")).toBeVisible();
+      const editedRow = page.getByRole("listitem").filter({
+        has: page.getByRole("link", { name: renamed, exact: true }),
+      });
+      await expect(editedRow).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: title, exact: true }),
+      ).toHaveCount(0);
+
+      await guest.goto(detailPath);
+      await expect(
+        guest.getByRole("heading", { level: 1, name: renamed }),
+      ).toBeVisible();
+      await expect(guest.locator(".article-body")).toContainText(editedNote);
+      await expect(
+        guest.getByRole("heading", { name: title, exact: true }),
+      ).toHaveCount(0);
+
+      await editedRow
+        .getByRole("button", { name: "删除", exact: true })
+        .click();
+      const dialog = page.getByRole("dialog", { name: "删除纪念日" });
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toContainText("删除后无法恢复");
+      await expect(dialog).toContainText(renamed);
+      await expectNoHorizontalOverflow(page, "阶段 6.4 删除纪念日确认框");
+      await dialog.getByRole("button", { name: "删除", exact: true }).click();
+
+      await expect(page.getByText("这个纪念日已经删掉了。")).toBeVisible();
+      await expect(editedRow).toHaveCount(0);
+      expect((await guest.request.get(detailPath)).status()).toBe(404);
+      await guest.goto("/anniversaries");
+      await expect(
+        guest.getByRole("link", { name: renamed, exact: true }),
+      ).toHaveCount(0);
+      expect(consoleErrors).toEqual([]);
+    } finally {
+      await visitor.close();
+    }
+  });
+});
+
+test.describe("阶段 6.4 氛围组后台", () => {
+  test("测试角色保留不回显的 Key，编辑非密字段后确认删除", async ({
+    page,
+    consoleErrors,
+  }) => {
+    test.setTimeout(90_000);
+    const name = unique("6.4 测试朋友");
+    const apiKey = `sk-stage-6-4-test-only-${Date.now().toString(36)}`;
+    const prompt = "只用于阶段 6.4 的测试人设，不会参与留言。";
+    const model = "stage-6-4-test-model";
+    const editedModel = "stage-6-4-edited-model";
+    const savedLabel = "API Key（已存一份，留空表示不变）";
+
+    await signIn(page);
+    await page.goto("/admin/atmosphere");
+    await page.getByRole("link", { name: "添加角色" }).click();
+    await expect(page).toHaveURL("/admin/atmosphere/edit");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "添加角色" }),
+    ).toBeVisible();
+
+    await page.getByLabel("名字", { exact: true }).fill(name);
+    await page
+      .getByLabel("人设（写给模型看的角色说明）", { exact: true })
+      .fill(prompt);
+    // 保持角色停用，也不点「试写一次」，整个流程不会发起模型调用。
+    await page.getByLabel("启用这个角色", { exact: true }).uncheck();
+    await page
+      .getByLabel("服务地址", { exact: true })
+      .fill("https://example.invalid");
+    await page.getByLabel("模型名称", { exact: true }).fill(model);
+    await page.getByLabel("API Key", { exact: true }).fill(apiKey);
+    const createdResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        new URL(response.url()).pathname === "/api/v1/admin/atmosphere/members",
+    );
+    await page.getByRole("button", { name: "添加角色", exact: true }).click();
+    const created = await createdResponse;
+    expect(created.ok()).toBe(true);
+    const saved = (await created.json()) as { id: string };
+    await page.waitForURL(
+      `/admin/atmosphere/edit?id=${encodeURIComponent(saved.id)}`,
+    );
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: `编辑「${name}」` }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("textbox", {
+        name: "人设（写给模型看的角色说明）",
+        exact: true,
+      }),
+    ).toHaveValue(prompt);
+    await expect(page.getByText("角色已经添加。")).toBeVisible();
+
+    // 回到清单再从清单进入编辑页，检查已有角色的 Key 不会被服务端回显。
+    await page.goto("/admin/atmosphere");
+    const card = page.getByRole("listitem").filter({
+      has: page.getByRole("heading", { level: 3, name, exact: true }),
+    });
+    await expect(card).toBeVisible();
+    await expect(card).toContainText(model);
+    await expect(card).toContainText("已停用");
+    await expect(card).toContainText("已存 API Key");
+    expect(await page.content()).not.toContain(apiKey);
+    await expectNoHorizontalOverflow(page, "阶段 6.4 氛围组列表");
+    await expectNoAxeViolations(page);
+
+    await card.getByRole("link", { name: "编辑", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: `编辑「${name}」` }),
+    ).toBeVisible();
+    const keyInput = page.getByLabel(savedLabel, { exact: true });
+    await expect(keyInput).toHaveValue("");
+    expect(await page.content()).not.toContain(apiKey);
+    await page.getByLabel("模型名称", { exact: true }).fill(editedModel);
+    await expect(keyInput).toHaveValue("");
+    const updatedResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        new URL(response.url()).pathname === "/api/v1/admin/atmosphere/members",
+    );
+    await page.getByRole("button", { name: "保存角色", exact: true }).click();
+    expect((await updatedResponse).ok()).toBe(true);
+    await expect(
+      page.getByRole("button", { name: "保存角色", exact: true }),
+    ).toBeEnabled();
+    await expect(page.getByText("角色已经保存。")).toBeVisible();
+
+    await page.goto("/admin/atmosphere");
+    await expect(card).toContainText(editedModel);
+    await expect(card).not.toContainText(model);
+    await expect(card).toContainText("已存 API Key");
+    expect(await page.content()).not.toContain(apiKey);
+
+    // 再进编辑页：Key 仍是只写不读，空白保存后也没有把旧 Key 清掉。
+    await card.getByRole("link", { name: "编辑", exact: true }).click();
+    await expect(page.getByLabel(savedLabel, { exact: true })).toHaveValue("");
+    expect(await page.content()).not.toContain(apiKey);
+    await page.goto("/admin/atmosphere");
+
+    await card.getByRole("button", { name: "删除", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "删除角色" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText(`确定删除「${name}」`);
+    await dialog.getByRole("button", { name: "删除", exact: true }).click();
+    await expect(card).toHaveCount(0);
+    expect(await page.content()).not.toContain(apiKey);
+    expect(consoleErrors).toEqual([]);
+  });
+});
+
+test.describe("阶段 6.4 图片后台", () => {
+  test("上传现有 PNG、窄屏检查后确认删除且原地址失效", async ({
+    page,
+    consoleErrors,
+  }) => {
+    test.setTimeout(90_000);
+    await signIn(page);
+    await page.goto("/admin/media");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "图片库" }),
+    ).toBeVisible();
+
+    const { readFile } = await import("node:fs/promises");
+    const uploadName = `stage-6-4-${Date.now().toString(36)}.png`;
+    const uploadedResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        new URL(response.url()).pathname === "/api/v1/admin/media",
+    );
+    // 新前台的图片库选完文件就逐张上传，不需要再点一个提交按钮。
+    await page.getByLabel("选几张图传上去", { exact: true }).setInputFiles({
+      name: uploadName,
+      mimeType: "image/png",
+      buffer: await readFile(icon),
+    });
+    const response = await uploadedResponse;
+    expect(response.ok()).toBe(true);
+    const uploaded = (await response.json()) as {
+      ok: boolean;
+      url?: string;
+    };
+    expect(uploaded.ok).toBe(true);
+    const uploadedUrl = uploaded.url ?? "";
+    expect(uploadedUrl).toMatch(/^\/uploads\/.+\.png$/);
+    const storedName = uploadedUrl.split("/").pop() ?? "";
+
+    const card = page.getByRole("listitem").filter({
+      has: page.getByRole("img", { name: storedName, exact: true }),
+    });
+    await expect(card).toBeVisible();
+    await expect(card.getByRole("link", { name: "原图" })).toHaveAttribute(
+      "href",
+      uploadedUrl,
+    );
+    await card.scrollIntoViewIfNeeded();
+    await expect
+      .poll(
+        () =>
+          card
+            .locator("img")
+            .evaluate((image) => (image as HTMLImageElement).naturalWidth),
+        // 整页几十张图同时生成派生图时，5 秒的默认等待会把正常请求掐掉。
+        { timeout: 30_000 },
+      )
+      .toBeGreaterThan(0);
+
+    await page
+      .context()
+      .grantPermissions(["clipboard-read", "clipboard-write"]);
+    const copy = card.getByRole("button", { name: "复制地址" });
+    await copy.click();
+    await expect(card.getByText("地址已复制。")).toBeVisible();
+    await expect(copy).toBeFocused();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      uploadedUrl,
+    );
+
+    // 桌面项目里也检查一次窄屏布局；定位不依赖侧栏是否展开。
+    await page.setViewportSize({ width: 390, height: 844 });
+    // 上传提示可能已经自动消失；有就关掉，再检查稳定的图片库本身。
+    await dismissToasts(page);
+    await expectNoHorizontalOverflow(page, "阶段 6.4 窄屏图片库");
+    await expectNoAxeViolations(page);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expectNoHorizontalOverflow(page, "阶段 6.4 超窄屏图片库");
+    await expect(card.getByRole("button", { name: "复制地址" })).toBeVisible();
+
+    await card.getByRole("button", { name: "删除", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "删除图片" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("删除后无法恢复");
+    await expectNoHorizontalOverflow(page, "阶段 6.4 删除图片确认框");
+    await dialog.getByRole("button", { name: "删除", exact: true }).click();
+
+    await expect(
+      page.getByText("图片已删除，相关缓存也已清理。"),
+    ).toBeVisible();
+    await expect(card).toHaveCount(0);
+    expect((await page.request.get(uploadedUrl)).status()).toBe(404);
+    expect(consoleErrors).toEqual([]);
   });
 });

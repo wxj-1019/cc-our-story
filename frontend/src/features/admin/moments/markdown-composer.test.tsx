@@ -170,6 +170,24 @@ describe("MarkdownComposer 页签", () => {
     expect(textarea()).toHaveValue("风很大");
   });
 
+  it("生成不了可以原地重试，成功后换上新的预览", async () => {
+    const previewRequest = vi.fn(async () => "<p>恢复了</p>");
+    previewRequest.mockRejectedValueOnce(new Error("boom"));
+    render(<Harness initial="风很大" previewRequest={previewRequest} />);
+
+    await userEvent.click(screen.getByRole("tab", { name: "预览" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "预览暂时生成不了，请稍后重试。",
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "重试" }));
+
+    expect(await screen.findByText("恢复了")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(previewRequest).toHaveBeenCalledTimes(2);
+    expect(previewRequest).toHaveBeenNthCalledWith(2, "风很大");
+  });
+
   it("正文是空的：提示先写点东西", async () => {
     render(<Harness previewRequest={async () => ""} />);
 

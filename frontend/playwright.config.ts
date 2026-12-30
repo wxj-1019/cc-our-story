@@ -24,7 +24,8 @@ const ci = !!process.env.CI;
 
 // 会往沙箱里写东西的测试：新建、修改、删除记录，留言，心动，答题和出题。
 // 新增这类测试时放进这几个文件，或者把文件名加进来；写只读用例时不要往沙箱里写。
-const writing = /(admin|comments|heartbeat|affinity|cycles|shop)\.spec\.ts$/;
+const writing =
+  /(admin(?:-[a-z]+)?|comments|heartbeat|affinity|cycles|shop)\.spec\.ts$/;
 const personal = /personal\.spec\.ts$/;
 
 // 用 --project 只选了其中一套环境的项目时，不必把另外两套也拉起来。
@@ -96,6 +97,12 @@ export default defineConfig({
     },
   ],
   webServer: [
+    {
+      command: "node e2e/fake-weather.mjs",
+      url: `http://127.0.0.1:${ports.weatherProviderPort}/healthz`,
+      reuseExistingServer: !ci,
+      timeout: 30_000,
+    },
     {
       command: "node e2e/start-backend.mjs couple",
       url: `${backendOrigin}/healthz`,

@@ -2,88 +2,80 @@
 // Licensed under the MIT License.
 // See LICENSE file in the project root for full license information.
 
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 using OurStory.Core.Entities;
 using OurStory.Data;
-using OurStory.Services.Comments;
 using OurStory.Services.Moments;
 using OurStory.Services.Reviews;
-using OurStory.Services.Storage;
+using OurStory.Services.Settings;
+using OurStory.Web.Api.V1;
 using OurStory.Web.Infrastructure;
-using System.Text.Encodings.Web;
 using Xunit;
-using DetailPage = OurStory.Web.Pages.Moments.DetailModel;
+using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 namespace OurStory.Tests;
 
-/// <summary>
-/// 点点滴滴详情页什么时候算「被看过一次」
-/// </summary>
+/// <summary>记录浏览接口的计数、可见性和防伪约束；不依赖 Razor PageModel。</summary>
 public class MomentDetailPageTests {
-    /// <summary>每打开一次详情页，这条记录的浏览次数加一。</summary>
     [Fact]
-    public async Task 打开一次详情页浏览次数就加一() {
+    public async Task 显式浏览两次就计两次() {
         await using var harness = SqliteHarness.Create();
         var moment = await SeedAsync(harness);
-        var page = Page(harness.Db);
+        var fixture = CreateFixture(harness);
 
-        _ = await page.OnGetAsync(moment.Slug, 0, default);
-        _ = await page.OnGetAsync(moment.Slug, 0, default);
-
+        Assert.Equal(200, await SendAsync(await fixture.Write(moment.Slug)));
+        Assert.Equal(200, await SendAsync(await fixture.Write(moment.Slug)));
         Assert.Equal(2, await ViewsAsync(harness.Db, moment.Id));
     }
 
-    /// <summary>上锁又没解开时访客只看到密码框，不算看过。</summary>
     [Fact]
-    public async Task 上锁又没解开时不算浏览() {
+    public async Task 上锁没解开或记录不存在时不计浏览() {
         await using var harness = SqliteHarness.Create();
         var moment = await SeedAsync(harness, password: "1234");
-        var page = Page(harness.Db);
+        var fixture = CreateFixture(harness);
 
-        _ = await page.OnGetAsync(moment.Slug, 0, default);
-
-        Assert.True(page.Detail.IsLocked);
+        Assert.Equal(403, await SendAsync(await fixture.Write(moment.Slug)));
+        Assert.Equal(404, await SendAsync(await fixture.Write("missing")));
         Assert.Equal(0, await ViewsAsync(harness.Db, moment.Id));
     }
 
-    #region 搭页面
+    [Fact]
+    public async Task 防伪失败不计浏览解开后才计() {
+        await using var harness = SqliteHarness.Create();
+        var moment = await SeedAsync(harness, password: "1234");
+        var fixture = CreateFixture(harness);
+        fixture.Antiforgery.Valid = false;
+        Assert.Equal(400, await SendAsync(await fixture.Write(moment.Slug)));
+        Assert.Equal(0, await ViewsAsync(harness.Db, moment.Id));
 
-    private static DetailPage Page(OurStoryDbContext db) {
-        // 详情页会读 TempData，照 MomentEditPageTests 的样子给它一套存在内存里的提供程序
-        var httpContext = new DefaultHttpContext {
-            RequestServices = new ServiceCollection()
-                .AddSingleton<ITempDataProvider, MemoryTempDataProvider>()
-                .AddSingleton<ITempDataDictionaryFactory, TempDataDictionaryFactory>()
-                .BuildServiceProvider()
-        };
+        fixture.Antiforgery.Valid = true;
+        fixture.Unlocks.Remember(moment.Id);
+        // 模拟浏览器在下一次请求里带回刚写入的签名 Cookie。
+        fixture.Context.Request.Headers.Cookie = fixture.Context.Response.Headers.SetCookie.ToString().Split(';', 2)[0];
+        Assert.Equal(200, await SendAsync(await fixture.Write(moment.Slug)));
+        Assert.Equal(1, await ViewsAsync(harness.Db, moment.Id));
+    }
 
-        // 正文里没有图片，ArticleMedia 不会去碰磁盘，路径指到临时目录就够了
-        var root = Path.GetTempPath();
-        var paths = new StoragePaths(root, root, "/uploads");
+    private static Fixture CreateFixture(SqliteHarness harness) {
         var settings = new SettingsStub();
         var clock = TestDoubles.Clock();
         var configuration = TestDoubles.Configuration();
-
-        return new DetailPage(
+        var accessor = new HttpContextAccessor();
+        var context = Context();
+        accessor.HttpContext = context;
+        return new Fixture(
             settings,
-            new MomentService(db, settings, new MarkdownRenderer(), TestDoubles.NoPoints(), TestDoubles.Notifications(), TestDoubles.Atmosphere(), clock),
-            new CommentService(db, settings, configuration, TestDoubles.Atmosphere(), TestDoubles.Notifications(), clock),
-            new ArticleMedia(
-                new MediaUrls(paths, configuration),
-                new ThumbnailService(paths, new MemoryCache(new MemoryCacheOptions()), NullLogger<ThumbnailService>.Instance),
-                HtmlEncoder.Default),
-            new MomentUnlockStore(new HttpContextAccessor(), new EphemeralDataProtectionProvider()),
-            new VisitorIdentityAccessor(new HttpContextAccessor(), settings),
-            new AnnualReviewService(db, settings, clock)) {
-            PageContext = new PageContext { HttpContext = httpContext }
-        };
+            new MomentService(harness.Db, settings, TestDoubles.Markdown(), TestDoubles.NoPoints(), TestDoubles.Notifications(), TestDoubles.Atmosphere(), clock),
+            new MomentUnlockStore(accessor, new EphemeralDataProtectionProvider()),
+            new AnnualReviewService(harness.Db, settings, clock),
+            new AntiforgeryStub(),
+            context);
     }
 
     private static async Task<Moment> SeedAsync(SqliteHarness harness, string? password = null) {
@@ -95,21 +87,48 @@ public class MomentDetailPageTests {
             ContentHtml = "<p>正文</p>",
             Password = password
         };
-
         _ = harness.Db.Moments.Add(moment);
         _ = await harness.Db.SaveChangesAsync();
         return moment;
     }
 
-    // ExecuteUpdate 不经过变更跟踪，要重新读一次才是库里的新值
+    private static DefaultHttpContext Context() {
+        var context = new DefaultHttpContext {
+            RequestServices = new ServiceCollection()
+                .Configure<JsonOptions>(_ => { })
+                .AddLogging()
+                .BuildServiceProvider()
+        };
+        context.Response.Body = new MemoryStream();
+        return context;
+    }
+
+    private static async Task<int> SendAsync(IResult result) {
+        var context = Context();
+        await result.ExecuteAsync(context);
+        return context.Response.StatusCode;
+    }
+
     private static Task<int> ViewsAsync(OurStoryDbContext db, int momentId) =>
         db.Moments.AsNoTracking().Where(item => item.Id == momentId).Select(item => item.ViewCount).SingleAsync();
 
-    private sealed class MemoryTempDataProvider : ITempDataProvider {
-        public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
-
-        public void SaveTempData(HttpContext context, IDictionary<string, object> values) { }
+    private sealed record Fixture(
+        ISettingsService Settings,
+        IMomentService Moments,
+        MomentUnlockStore Unlocks,
+        IAnnualReviewService Reviews,
+        AntiforgeryStub Antiforgery,
+        DefaultHttpContext Context) {
+        public Task<IResult> Write(string slug) =>
+            ApiV1Moments.RecordViewAsync(Context, slug, Settings, Moments, Unlocks, Reviews, Antiforgery);
     }
 
-    #endregion
+    private sealed class AntiforgeryStub : IAntiforgery {
+        public bool Valid { get; set; } = true;
+        public AntiforgeryTokenSet GetAndStoreTokens(HttpContext context) => new("request", "cookie", "__RequestVerificationToken", "X-CSRF-Token");
+        public AntiforgeryTokenSet GetTokens(HttpContext context) => GetAndStoreTokens(context);
+        public Task<bool> IsRequestValidAsync(HttpContext context) => Task.FromResult(Valid);
+        public Task ValidateRequestAsync(HttpContext context) => Valid ? Task.CompletedTask : throw new AntiforgeryValidationException("invalid");
+        public void SetCookieTokenAndHeader(HttpContext context) { }
+    }
 }

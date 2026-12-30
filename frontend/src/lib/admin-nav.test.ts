@@ -43,9 +43,17 @@ describe("后台栏目", () => {
     expect(ready).toEqual([
       "/admin",
       "/admin/moments",
+      "/admin/anniversaries",
       "/admin/affinity",
       "/admin/shop",
+      "/admin/comments",
+      "/admin/atmosphere",
       "/admin/cycles",
+      "/admin/media",
+      "/admin/notifications",
+      "/admin/backup",
+      "/admin/settings",
+      "/admin/account",
     ]);
   });
 });

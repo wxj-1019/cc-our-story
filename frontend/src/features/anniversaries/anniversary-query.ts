@@ -79,7 +79,7 @@ export function occurrenceText(item: {
 }
 
 /**
- * 「下一次日子」：所有还会来的日子里最近的那个，今天也算。
+ * 「下一个日子」：所有还会来的日子里最近的那个，今天也算。
  * 和「每年提醒」不一样：只发生一次、还没到的那一天也算进来（比如定在将来的婚期）。
  */
 export function nextOccurrence<

@@ -68,6 +68,7 @@ describe("ShopPublishForm", () => {
 
     await userEvent.type(screen.getByLabelText(/^心愿名称/), "一起看一次日出");
     await userEvent.click(screen.getByRole("button", { name: "发布心愿" }));
+    await userEvent.click(screen.getByRole("button", { name: "确认发布" }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/shop"));
     expect(
@@ -99,6 +100,20 @@ describe("ShopPublishForm", () => {
     );
   });
 
+  it("取消发布：不发请求，已经填好的内容原样保留", async () => {
+    const seen = stubBackend();
+    render(<ShopPublishForm presets={presets} />);
+
+    await userEvent.type(screen.getByLabelText(/^心愿名称/), "一起看一次日出");
+    await userEvent.click(screen.getByRole("button", { name: "发布心愿" }));
+    await userEvent.click(screen.getByRole("button", { name: "取消" }));
+
+    expect(
+      seen.filter((call) => call.path === "/api/v1/admin/shop"),
+    ).toHaveLength(0);
+    expect(screen.getByLabelText(/^心愿名称/)).toHaveValue("一起看一次日出");
+  });
+
   it("后端按字段拒绝：错误放到那一栏旁边，不跳走", async () => {
     stubBackend({
       status: 422,
@@ -112,6 +127,7 @@ describe("ShopPublishForm", () => {
 
     await userEvent.type(screen.getByLabelText(/^心愿名称/), "一起看一次日出");
     await userEvent.click(screen.getByRole("button", { name: "发布心愿" }));
+    await userEvent.click(screen.getByRole("button", { name: "确认发布" }));
 
     expect(
       await screen.findByText("标价范围不合法，范围 1 ~ 99999"),

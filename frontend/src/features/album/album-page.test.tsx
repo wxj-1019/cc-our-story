@@ -1,4 +1,10 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/navigation";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -25,7 +31,10 @@ const options = {
   locations: [{ value: "青岛", count: 2 }],
 };
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/album");
+});
 
 describe("AlbumPageView 的墙", () => {
   it("标题、总数；每张照片链到它所属的记录，并且归到查看器的分组里", () => {
@@ -38,7 +47,11 @@ describe("AlbumPageView 的墙", () => {
 
     const list = screen.getByRole("list", { name: "照片" });
     const link = within(list).getByRole("link");
-    expect(link).toHaveAttribute("href", "/moments/seaside");
+    expect(link).toHaveAttribute(
+      "href",
+      `/moments/seaside?from=${encodeURIComponent("/album#album-photo-moment-1-0")}`,
+    );
+    expect(link).toHaveAttribute("id", "album-photo-moment-1-0");
     expect(link).toHaveAttribute("data-lightbox", "album");
     // 点开看的是等比的大图，不是原图
     expect(link).toHaveAttribute("data-full", "/media/preview/2026/sea.jpg");
@@ -117,7 +130,7 @@ describe("AlbumPageView 的墙", () => {
     expect(screen.getAllByRole("link")).toHaveLength(3);
     expect(screen.getByRole("link", { name: /2022/ })).toHaveAttribute(
       "href",
-      "/anniversaries/3",
+      `/anniversaries/3?from=${encodeURIComponent("/album#album-photo-anniversary-3-2")}`,
     );
   });
 
@@ -136,6 +149,39 @@ describe("AlbumPageView 的墙", () => {
       "href",
       "/album?year=2026&mood=%E5%BC%80%E5%BF%83&page=2",
     );
+  });
+
+  it("照片来源保留筛选、页码和这张图的定位点，不带空参数", () => {
+    renderAlbum({
+      page: 2,
+      filters: { year: 2026, mood: "开心", location: null },
+    });
+
+    const link = screen.getByRole("list", { name: "照片" }).querySelector("a");
+    expect(link).not.toBeNull();
+    const href = new URL(
+      link?.getAttribute("href") ?? "",
+      "https://story.test",
+    );
+    expect(href.pathname).toBe("/moments/seaside");
+    expect(href.searchParams.get("from")).toBe(
+      "/album?year=2026&mood=%E5%BC%80%E5%BF%83&page=2#album-photo-moment-1-0",
+    );
+    expect(href.searchParams.get("from")).not.toContain("location=");
+  });
+
+  it("地址带回照片定位点时，把焦点还给那张照片", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/album?page=2#album-photo-moment-1-0",
+    );
+    renderAlbum({ page: 2 });
+    const link = within(screen.getByRole("list", { name: "照片" })).getByRole(
+      "link",
+    );
+
+    await waitFor(() => expect(link).toHaveFocus());
   });
 
   it("选了筛选却没有照片：说明并给清除筛选", () => {

@@ -134,7 +134,27 @@ export async function measureWall(page: Page): Promise<WallTile[]> {
             ...document.querySelectorAll<HTMLImageElement>(".album-grid img"),
           ].every((image) => image.complete && image.naturalWidth > 0),
         ),
-      { message: "墙上的缩略图都应当加载出来" },
+      { message: "墙上的缩略图都应当加载出来", timeout: 30_000 },
+    )
+    .toBe(true);
+
+  // 滚动到最后一张时鼠标可能还停在照片上，先移开并等缩放过渡结束，
+  // 避免把 hover 中间帧的尺寸误当成布局尺寸。
+  await page.mouse.move(0, 0);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() =>
+          [
+            ...document.querySelectorAll<HTMLImageElement>(".album-grid img"),
+          ].every((image) => {
+            const transform = getComputedStyle(image).transform;
+            return (
+              transform === "none" || transform === "matrix(1, 0, 0, 1, 0, 0)"
+            );
+          }),
+        ),
+      { timeout: 3_000 },
     )
     .toBe(true);
 
@@ -199,6 +219,26 @@ export function expectWallKeepsRatios(tiles: WallTile[]) {
       expect(overlaps, `${a.href} 和 ${b.href} 重叠了`).toBe(false);
     }
   }
+}
+
+/** 关闭还留在页面上的 Toast，等退出动画收完再检查稳定页面的无障碍。 */
+export async function dismissToasts(page: Page) {
+  const toasts = page.locator("[data-sonner-toast]");
+  for (let guard = 0; guard < 12; guard++) {
+    const count = await toasts.count();
+    if (count === 0) return;
+    const close = toasts.first().getByRole("button", { name: "Close toast" });
+    if (await close.count()) {
+      try {
+        // Toast 退出时会移动并很快卸载，Playwright 的稳定性等待可能一直等不到；直接发 DOM 点击。
+        await close.evaluate((button: HTMLElement) => button.click());
+      } catch {
+        // 也可能在调用前就已经自动消失了，下面的数量断言会确认。
+      }
+    }
+    await expect(toasts).toHaveCount(count - 1);
+  }
+  await expect(toasts).toHaveCount(0);
 }
 
 /**

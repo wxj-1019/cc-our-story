@@ -279,16 +279,42 @@ docker/nginx/               # 同源网关配置
 
 ### 阶段 6：情侣专属与剩余后台
 
-- [ ] 心有灵犀、花信、商城、氛围组、通知、设置、账号、评论、备份。
-- [ ] 幂等、二次确认、事务、发布不可改删、设备切换、密钥只写。
-- [ ] PWA、Push、邮件测试和 manifest。
+- [x] 心有灵犀、花信、商城、氛围组、通知、设置、账号、评论、备份。
+- [x] 幂等、二次确认、事务、发布不可改删、设备切换、密钥只写。
+- [x] PWA、Push、邮件测试和 manifest。
+
+实现与审查记录（2026-12-26）：
+
+- 心有灵犀、花信、心意商城、氛围组、纪念日后台、图片管理、通知、账号、留言后台、内容导出与完整备份均已接入真实 v1 API；站点设置的 45 个输入也全部迁入。后台 13 个栏目全部就绪，旧 Razor 仍保留用于回退。
+- 花信保留 `requestKey` 幂等和结构化二次确认，并修掉同一天开始—结束—再开始时当前状态误取已结束记录的问题；商城继续使用数据库事务、发布者不可自兑和核销终态。
+- 通知覆盖当前设备订阅/退订、设备测试与移除、给对方捎话、偏好保存和测试邮件。Push 的写接口与 `pushsubscriptionchange` 都带防伪令牌；跨账号接管必须由用户明确点击开启，自动恢复只能认回当前账号的记录，遇到他人设备会停下，避免重复端点和设备编号。
+- 私密配置采用“只写＋HasXxx”：OSS Secret、SMTP 密码、SMTP 用户名、发件邮箱、当前账号通知邮箱和 LLM Key 都不进入浏览器或 RSC。邮箱留空保留原值，测试邮件可以使用服务器已保存的地址；访客留言列表不带邮箱或指纹。
+- 设置仍按原顺序先保存数据库、再写配置文件，只有 Boy 能改九项心意/商城规则；普通奖励直接拒绝超出 0–20 的值，避免保存后再被服务层钳成另一个数。
+- 个人模式在页面和 API 两层关闭情侣互动（含 `/api/push/send`），纪念日、图片、账号、留言、备份、通知和设置仍可用于个人记录。`/admin/anniversaries` 和 `/admin/media` 不再误回 404。
+- PWA 使用根作用域 `sw.js`，只处理 Push，不缓存页面或图片；manifest、三种图标、Apple 元数据、通知点击和订阅换发均已迁移。standalone 测试启动与 Dockerfile 都会复制 `frontend/public`。
+- 完整备份和内容导出下载真实 ZIP、`Cache-Control: no-store`；临时文件在成功或中途失败时都会清理，失败路径有半成品删除测试。
+- 审查修掉的其他问题：非法/已删除纪念日 ID 的 404、数字枚举绕过校验、已有农历日子不预加载月份、账号与留言时间未按站点时区转换、图片引用错误被模态框挡住、主按钮 hover 与 Toast 对比度不足。
+- 视觉检查覆盖 1440 浅色和 375 深色共 20 张页面截图，均无横向溢出；无障碍检查覆盖各新页面。退出中的 Toast 会先关闭再检查稳定页面，避免把动画中的透明度误判成稳定配色。
+- 自动化基线：.NET **813/813**、前端单测 **755/755**，TypeScript、ESLint、Prettier 和生产构建通过。整套 Playwright 共 **366** 条，**346 通过、20 个设计内跳过、0 失败，连续两遍全过**。
+- 重复运行稳定性也做了专项收尾：答题双方无论是否已答都先打开页面；出题与答题串行；历史记录按备注跨页查找；商城用 `focus` 定位种子心愿、用隔离账本里的 backfill 测试心意准备余额；Toast 用 DOM 点击处理退出动画；派生图等待按真实生成耗时设置。核心浏览器验收覆盖真实 ZIP、留言管理、设置保存恢复、Girl 越权提交、Push 设备接管、manifest、Service Worker 与个人模式直连。
+- 尚未在真 iPhone Safari 上验证 HEIC 和主屏幕 Push；没有真实 SMTP/Web Push 网关投递，也没有本地 Docker 构建（本机无 Docker/WSL 损坏）。Six Labors Release 许可仍待解决。旧 Razor 未删除，未做生产切换。
 
 ### 阶段 7：加固与切换
 
-- [ ] 全量 E2E、可访问性、视觉回归、性能、SEO、缓存与安全测试。
-- [ ] 测试域名和数据副本演练；nginx 按只读页→记录后台→情侣模块→全站切换。
-- [ ] 任一阶段可切回旧 Razor，无需数据库回滚。
-- [ ] 先迁 PageModel 测试，再删除旧视图/CSS/JS；更新部署和开发文档。
+- [x] 全量 E2E、可访问性、视觉回归、性能、SEO、缓存与安全测试。
+- [x] 测试域名和数据副本演练；准备 nginx 只读页→记录后台→情侣模块→全站四组配置（生产尚未执行切换）。
+- [x] 任一组可恢复旧 Razor，路由回退不需要数据库回滚；回退命令使用强制重建，不用 `restart`。
+- [ ] 生产逐组切换和最终验收后，再清理旧视图/CSS/JS；当前保留旧 Razor，只迁移关键 PageModel 测试和共享代码。
+
+阶段 7 验收记录（2026-12-27）：
+
+- **安全**：Markdig 禁用原始 HTML，链接重写只放行相对地址、http/https/mailto 等安全协议，危险协议有 11 条实测。原图和派生图统一 `private/no-store`，不再向共享缓存写 `public/immutable`。后端与直连 Next 都补 nosniff、禁嵌入、同源 Referrer、Permissions Policy 和同源优先 CSP，并用响应相等性检查防漂移。两级代理的 `ForwardLimit` 显式设为 2。
+- **SEO/性能**：公开页 canonical 去掉筛选和分页参数；上锁记录 noindex；新增 robots.txt 和公开固定栏目 sitemap，个人模式不列商城，MembersOnly 时 robots 全站禁抓且 sitemap 为空。动态 HTML 仍 `private/no-store`，带指纹 Next 静态资源才 immutable；首屏响应、HTML 体积和外部 CDN 有预算回归。
+- **部署**：Compose 注入真实 `NEXT_PUBLIC_SITE_ORIGIN`；SEO 文件交给 Next；新旧 Service Worker/manifest/图标保持同一份字节；网关不再被 Next 健康状态挡住旧版回退。共享构建的就绪检查改为真正请求 Next 首页。CI 新增 Chromium 全套 Playwright，Docker 冒烟增加 SEO 与 Service Worker 一致性检查。
+- **旧 Razor 解耦**：农历月份选项抽到 `AnniversaryLunarMonths`，旧页面与 v1 API 共用；浏览计数测试改为直接测 `RecordViewAsync` 的重复计数、上锁/404/CSRF；MembersOnly/PersonalMode 的保存和失败不改写有接口级测试；旧 `/admin/anniversaries/edit/{id}` 由 Next 兼容。其余 PageModel 与旧视图尚未删除。
+- **真实副本与恢复演练**：用 SQLite 在线备份准备 `data-rehearsal` 副本，在 `https://love.example.test` 公开源下检查登录、内容、图片和写入隔离；写入副本后下载完整 ZIP，停站、改名旧目录、解压恢复、重启，再验证新写内容和图片。恢复环境直接登录正常，保存的 Cookie 在后续重启后仍有效。源环境未被写入，旧目录保留。可重复脚本在 `frontend/e2e/rehearsal/`。
+- **最终自动化**：.NET **828/828**、前端单测 **760/760**、Playwright 共 **380** 条，**360 通过、20 个设计内跳过、0 失败，连续两遍全过**。类型、lint、格式、生产构建和 npm 生产依赖审计通过。
+- **仍未做**：本机无 Docker/WSL 损坏，未在本地构建容器；未执行生产路由切换；真 iPhone Safari 的 HEIC/主屏幕 Push、真实 SMTP/Web Push 网关仍未测。Six Labors Release 许可和镜像不可变发布仍是上线前门槛。
 
 ## 验证门槛
 

@@ -19,6 +19,9 @@ import type { CycleCurrentData, CycleWriteData } from "@/lib/api-types";
 
 type Action = "start" | "end" | "create";
 
+const fieldClass =
+  "min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-base outline-none focus-visible:border-pink focus-visible:ring-2 focus-visible:ring-pink md:text-sm";
+
 type Form = { startDate: string; endDate: string; note: string };
 
 /**
@@ -175,7 +178,7 @@ export function CycleRecordActions({ current }: { current: CycleCurrentData }) {
                 onChange={(event) =>
                   setForm((old) => ({ ...old, startDate: event.target.value }))
                 }
-                className="rounded-xl border border-border bg-background px-3 py-2"
+                className={fieldClass}
               />
             </label>
             <label className="grid gap-1 text-sm">
@@ -186,7 +189,7 @@ export function CycleRecordActions({ current }: { current: CycleCurrentData }) {
                 onChange={(event) =>
                   setForm((old) => ({ ...old, endDate: event.target.value }))
                 }
-                className="rounded-xl border border-border bg-background px-3 py-2"
+                className={fieldClass}
               />
             </label>
             <label className="grid gap-1 text-sm">
@@ -199,7 +202,7 @@ export function CycleRecordActions({ current }: { current: CycleCurrentData }) {
                   setForm((old) => ({ ...old, note: event.target.value }))
                 }
                 placeholder="这次有什么想记下的？"
-                className="rounded-xl border border-border bg-background px-3 py-2"
+                className={fieldClass}
               />
             </label>
             {failure && (

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Camera, PenLine } from "lucide-react";
-import { Kicker } from "@/components/ui/kicker";
+import { PageHeader } from "@/components/ui/page-header";
 import { adminSections, type AdminSection } from "@/lib/admin-nav";
 import { dotted } from "@/lib/format";
 import type { AdminMomentsPage } from "@/lib/api-types";
@@ -25,13 +25,12 @@ export function AdminHomePage({
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
-      <header>
-        <Kicker>DASHBOARD</Kicker>
-        <h1 className="mt-3 font-serif text-3xl tracking-tight sm:text-4xl">
-          总览
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">今天想留下点什么？</p>
-      </header>
+      <PageHeader
+        align="left"
+        kicker="DASHBOARD"
+        title="总览"
+        description="今天想留下点什么？"
+      />
 
       <section
         aria-labelledby="moments-overview-title"
@@ -54,11 +53,11 @@ export function AdminHomePage({
               篇
               {drafts > 0 && (
                 <>
-                  ，其中{" "}
+                  ，本页有{" "}
                   <strong className="text-foreground tabular-nums">
                     {drafts}
                   </strong>{" "}
-                  篇还是草稿
+                  篇草稿
                 </>
               )}
             </p>
@@ -66,7 +65,7 @@ export function AdminHomePage({
           <Link
             href="/admin/moments/edit"
             prefetch={false}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/85"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
           >
             <PenLine className="size-4" aria-hidden="true" />
             写一篇
@@ -82,10 +81,10 @@ export function AdminHomePage({
                   prefetch={false}
                   className="group flex min-h-12 items-center gap-3 py-2 text-sm"
                 >
-                  <span className="min-w-0 flex-1 truncate">
-                    {moment.title}
+                  <span className="flex min-w-0 flex-1 items-center gap-2">
+                    <span className="min-w-0 truncate">{moment.title}</span>
                     {moment.status === "draft" && (
-                      <span className="ml-2 rounded-full bg-surface-muted px-2 py-0.5 text-[0.68rem] text-muted-foreground">
+                      <span className="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-xs text-muted-foreground">
                         草稿
                       </span>
                     )}
@@ -125,8 +124,17 @@ export function AdminHomePage({
           其余栏目
         </h2>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-          {others.map((section) => (
-            <SectionTile key={section.href} section={section} />
+          {others.map((section, index) => (
+            <SectionTile
+              key={section.href}
+              section={section}
+              // 单数个的时候最后一张独占一行，比孤零零挂在左半边好看。
+              className={
+                index === others.length - 1 && others.length % 2 === 1
+                  ? "sm:col-span-2"
+                  : undefined
+              }
+            />
           ))}
         </ul>
       </section>
@@ -134,7 +142,13 @@ export function AdminHomePage({
   );
 }
 
-function SectionTile({ section }: { section: AdminSection }) {
+function SectionTile({
+  section,
+  className,
+}: {
+  section: AdminSection;
+  className?: string;
+}) {
   const { href, label, icon: Icon, ready } = section;
   const body = (
     <>
@@ -159,7 +173,7 @@ function SectionTile({ section }: { section: AdminSection }) {
 
   // 还没迁到新前端的栏目不给链接（点开就是 404），只列出名字。
   return (
-    <li>
+    <li className={className}>
       {ready ? (
         <Link
           href={href}

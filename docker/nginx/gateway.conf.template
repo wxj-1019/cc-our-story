@@ -4,9 +4,16 @@
 # 哪些地址走新前台，由环境变量 NEXT_ROUTES 决定（见 compose.yaml 和 .env.example）。
 # 它是一段正则，每条路径都以斜杠开头，用竖线隔开，例如：
 #     NEXT_ROUTES=/|/moments(/[^/]+)?|/album|/search
-# 不设时所有页面都走旧 Razor。新前台出了问题，把它清掉再执行
-#     docker compose up -d gateway
-# 就整体切回旧版，数据库不用动。
+# 不设时所有页面都走旧 Razor（robots.txt、sitemap.xml 仍由 Next 提供）。新前台出了问题，把它清掉再执行
+#     docker compose up -d --force-recreate gateway
+# 就整体切回旧版（restart 不会重读环境变量，必须重建网关容器），数据库不用动。
+#
+# 分阶段 G0–G4 示例见 README「迁移到 Next.js 的前端」：G1 只含公开页与登录页（不含 /admin/settings，
+# 需要 Next 站点/天气设置页可在 G1 的 NEXT_ROUTES 值末尾追加 |/admin/settings）；G2/G3 已显式包含
+# /admin/settings（站点/天气设置页），G4 的 /admin 覆盖全部后台。改 .env 后重建网关：
+#     docker compose up -d --force-recreate gateway
+# 天气配置不在网关或 Weather__* 环境变量里，而在数据卷 /data/ourstory.json 的 Weather 节点；
+# 优先在后台「站点设置 → 天气与氛围」保存，上游用官方 Open-Meteo 默认地址即可，生产不要指向测试假服务或回环地址。
 #
 # 注意：这个文件是模板。容器启动时，写成「美元符号加花括号」的环境变量写法会被替换成环境变量的值，
 # 所以 nginx 自己的变量一律写成 $uri 这种不带花括号的形式。
@@ -47,8 +54,10 @@ map $uri $ourstory_upstream {
     ~^/manifest\.webmanifest$ ourstory_web;
     ~^/favicon\.ico$          ourstory_web;
 
-    # Next 的脚本和样式
+    # Next 的脚本和样式，以及只有新前台实现的 SEO 路由
     ~^/_next/                 ourstory_frontend;
+    ~^/robots\.txt$           ourstory_frontend;
+    ~^/sitemap\.xml$          ourstory_frontend;
 
     # 已迁移到新前台的页面。NEXT_ROUTES 没设时这一行永远匹配不上。
     ~^(${NEXT_ROUTES})(/|$)   ourstory_frontend;

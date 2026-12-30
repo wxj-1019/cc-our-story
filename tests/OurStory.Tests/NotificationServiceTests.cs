@@ -191,10 +191,36 @@ public class NotificationServiceTests {
 
         const string endpoint = "https://push.example.com/send/shared";
         _ = await notifications.RegisterDeviceAsync(boyId, Registration(endpoint));
-        _ = await notifications.RegisterDeviceAsync(girlId, Registration(endpoint));
+        _ = await notifications.RegisterDeviceAsync(girlId, Registration(endpoint) with { AllowTransfer = true });
 
         var device = await harness.Db.PushDevices.SingleAsync();
         Assert.Equal(girlId, device.UserId);
+    }
+
+    [Fact]
+    public async Task 自动恢复不能接管另一个账号的设备只有明确允许才能转交() {
+        await using var harness = SqliteHarness.Create();
+        var (boyId, girlId) = await harness.SeedCoupleAsync();
+        var notifications = Service(harness, out _);
+
+        const string oldEndpoint = "https://push.example.com/send/old";
+        _ = await notifications.RegisterDeviceAsync(boyId, Registration(oldEndpoint, deviceKey: "shared-browser"));
+        // 新端点还没登记过，但设备编号和旧端点都属于对方：自动恢复直接停下，不另建重复记录。
+        _ = await Assert.ThrowsAsync<ArgumentException>(() => notifications.RegisterDeviceAsync(girlId, new PushDeviceRegistration(
+            "https://push.example.com/send/new",
+            P256dh,
+            Auth,
+            DeviceKey: "shared-browser",
+            PreviousEndpoint: oldEndpoint)));
+
+        Assert.Equal(1, await harness.Db.PushDevices.CountAsync());
+        Assert.Equal(boyId, (await harness.Db.PushDevices.SingleAsync(device => device.Endpoint == oldEndpoint)).UserId);
+
+        // 直接拿对方正在用的端点登记，没有明确允许时拒绝；明确允许后才转交。
+        _ = await Assert.ThrowsAsync<ArgumentException>(() => notifications.RegisterDeviceAsync(girlId, Registration(oldEndpoint)));
+        Assert.Equal(boyId, (await harness.Db.PushDevices.SingleAsync(device => device.Endpoint == oldEndpoint)).UserId);
+        _ = await notifications.RegisterDeviceAsync(girlId, Registration(oldEndpoint) with { AllowTransfer = true });
+        Assert.Equal(girlId, (await harness.Db.PushDevices.SingleAsync(device => device.Endpoint == oldEndpoint)).UserId);
     }
 
     [Fact]

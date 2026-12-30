@@ -47,6 +47,11 @@ public sealed class ActiveConfiguration(ConfigurationStore store, OurStoryConfig
     public CycleInsightOptions CycleInsight => Current.CycleInsight;
 
     /// <summary>
+    /// 获取首页天气与氛围动画参数
+    /// </summary>
+    public WeatherOptions Weather => Current.Weather;
+
+    /// <summary>
     /// 获取配置文件的完整路径，后台页面上会显示出来
     /// </summary>
     public string FilePath => _store.FilePath;

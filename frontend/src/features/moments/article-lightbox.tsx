@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import Lightbox from "yet-another-react-lightbox";
 import Captions from "yet-another-react-lightbox/plugins/captions";
 import Counter from "yet-another-react-lightbox/plugins/counter";
@@ -13,7 +19,7 @@ type Slide = {
   src: string;
   alt?: string;
   title?: string;
-  description?: string;
+  description?: ReactNode;
 };
 
 type Opened = {
@@ -50,12 +56,26 @@ const labels = {
 export function ArticleLightbox({ group }: { group: string }) {
   const [opened, setOpened] = useState<Opened | null>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const openedRef = useRef(false);
 
-  const close = useCallback(() => {
+  const close = useCallback((fromPopState = false) => {
+    if (!openedRef.current) return;
+    openedRef.current = false;
     setOpened(null);
     // 焦点交还给被点的那张图。等查看器卸载以后再交，否则会被它的收尾动作抢回去。
     requestAnimationFrame(() => opener.current?.focus());
+    if (!fromPopState && window.history.state?.ourStoryLightbox) {
+      window.history.back();
+    }
   }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (openedRef.current) close(true);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [close]);
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
@@ -83,18 +103,56 @@ export function ArticleLightbox({ group }: { group: string }) {
         const image = button.querySelector("img");
         const alt = image?.alt ?? "";
         const caption = button.dataset.caption ?? "";
+        const rawHref = button.getAttribute("href") ?? "";
+        const from = `${window.location.pathname}${window.location.search}`;
+        const storyHref =
+          group === "album" && !rawHref.includes("from=")
+            ? `${rawHref}${rawHref.includes("?") ? "&" : "?"}from=${encodeURIComponent(from)}`
+            : rawHref;
+        const showCaption = !(alt && caption === alt) && caption;
         return {
           // 没有大图地址（比如存在别处的图）就放大页面上这一张。
           src: button.dataset.full || image?.getAttribute("src") || "",
-          alt: alt || caption || "正文配图",
+          alt:
+            alt || caption || (group === "album" ? "照片墙照片" : "正文配图"),
           // 查看器里标题和说明各占一行，替代文字做标题。照片没有替代文字时不拿说明去顶标题，否则同一句出两遍。
           title: alt,
-          description:
-            alt && caption === alt ? undefined : caption || undefined,
+          description: storyHref ? (
+            <>
+              {showCaption && <span>{caption}</span>}
+              <a
+                href={storyHref}
+                className="album-story-link"
+                onClick={(event) => {
+                  if (
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey ||
+                    event.button !== 0
+                  )
+                    return;
+                  event.preventDefault();
+                  // 用故事页替换灯箱的重复历史项，之后一次返回就回到原照片墙。
+                  window.location.replace(storyHref);
+                }}
+              >
+                查看所属记录
+              </a>
+            </>
+          ) : (
+            showCaption || undefined
+          ),
         };
       });
 
       opener.current = trigger;
+      openedRef.current = true;
+      window.history.pushState(
+        { ...window.history.state, ourStoryLightbox: true },
+        "",
+        window.location.href,
+      );
       setOpened({
         slides,
         index: buttons.indexOf(trigger),
@@ -136,7 +194,10 @@ export function ArticleLightbox({ group }: { group: string }) {
           setOpened((current) => (current ? { ...current, index } : current)),
       }}
       plugins={[Zoom, Captions, Counter]}
-      labels={labels}
+      labels={{
+        ...labels,
+        "Photo gallery": group === "album" ? "照片墙" : "正文配图",
+      }}
       carousel={{ finite: opened.slides.length <= 1, imageFit: "contain" }}
       animation={
         opened.reducedMotion

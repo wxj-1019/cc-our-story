@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AnniversaryDetailPageView } from "@/features/anniversaries/anniversary-detail-page";
 import { ApiError, getAnniversary } from "@/lib/api";
+import { canonical } from "@/lib/seo";
 
 type AnniversaryRouteProps = { params: Promise<{ id: string }> };
 
@@ -18,6 +19,7 @@ export async function generateMetadata({
   return {
     title: data?.item.title ?? "这个日子不存在",
     description: data?.item.summary || undefined,
+    ...(id === null ? {} : canonical(`/anniversaries/${id}`)),
   };
 }
 

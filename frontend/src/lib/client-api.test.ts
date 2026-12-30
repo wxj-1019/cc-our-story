@@ -230,6 +230,98 @@ describe("发不出去", () => {
   });
 });
 
+describe("apiGet（浏览器里的同源只读请求）", () => {
+  async function freshGet() {
+    vi.resetModules();
+    const { apiGet } = await import("./client-api");
+    return { apiGet };
+  }
+
+  it("不申请 CSRF 令牌，同源、no-store 并解析 JSON", async () => {
+    const { apiGet } = await freshGet();
+    const { fetchMock, seen } = stubBackend({
+      status: 200,
+      body: { ok: true, condition: "clear" },
+    });
+
+    await expect(apiGet("/api/v1/weather")).resolves.toMatchObject({
+      condition: "clear",
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(seen[0].path).toBe("/api/v1/weather");
+    expect(seen[0].init.method).toBeUndefined();
+    expect(seen[0].init.credentials).toBe("same-origin");
+    expect(seen[0].init.cache).toBe("no-store");
+    expect(new Headers(seen[0].init.headers).get("accept")).toBe(
+      "application/json",
+    );
+  });
+
+  it("204 返回空值，错误沿用统一 ApiError", async () => {
+    const { apiGet } = await freshGet();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 204 })),
+    );
+    await expect(apiGet("/api/v1/weather")).resolves.toBeUndefined();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json(
+          { ok: false, message: "天气暂时不可用。" },
+          { status: 503 },
+        ),
+      ),
+    );
+    await expect(apiGet("/api/v1/weather")).rejects.toMatchObject({
+      status: 503,
+      message: "天气暂时不可用。",
+    });
+  });
+});
+
+describe("apiDownload（带防伪校验下载私密文件）", () => {
+  async function freshDownload() {
+    vi.resetModules();
+    const { apiDownload } = await import("./client-api");
+    return { apiDownload };
+  }
+
+  it("带令牌请求文件，成功时把未读取的响应交给调用方", async () => {
+    const { apiDownload } = await freshDownload();
+    const { seen } = stubBackend(token("token-1"), accepted);
+
+    const response = await apiDownload("/api/v1/admin/backup/export");
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ ok: true });
+    const post = writes(seen)[0];
+    expect(post.path).toBe("/api/v1/admin/backup/export");
+    expect(new Headers(post.init.headers).get("x-csrf-token")).toBe("token-1");
+  });
+
+  it("防伪令牌过期时重新要一对再试一次", async () => {
+    const { apiDownload } = await freshDownload();
+    const { seen } = stubBackend(
+      token("token-1"),
+      expired,
+      token("token-2"),
+      accepted,
+    );
+
+    const response = await apiDownload("/api/v1/admin/backup/download");
+
+    expect(response.status).toBe(200);
+    expect(
+      writes(seen).map((call) =>
+        new Headers(call.init.headers).get("x-csrf-token"),
+      ),
+    ).toEqual(["token-1", "token-2"]);
+  });
+});
+
 describe("apiSendForm（发一份表单，给自带令牌的旧接口用）", () => {
   async function freshForm() {
     vi.resetModules();

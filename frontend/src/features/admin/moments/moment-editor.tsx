@@ -475,7 +475,19 @@ export function MomentEditor({ moment }: { moment: AdminMomentEdit | null }) {
                   scheduleDraftSave();
                 }}
                 onBusyChange={setUploading}
+                invalid={errors.content ? true : undefined}
+                describedBy={
+                  errors.content ? "moment-content-error" : undefined
+                }
               />
+              {errors.content && (
+                <p
+                  id="moment-content-error"
+                  className="text-sm text-destructive"
+                >
+                  {errors.content.message}
+                </p>
+              )}
             </div>
 
             <div className="space-y-4">
@@ -489,6 +501,9 @@ export function MomentEditor({ moment }: { moment: AdminMomentEdit | null }) {
                 <div
                   role="radiogroup"
                   aria-labelledby="moment-status-label"
+                  aria-describedby={
+                    errors.status ? "moment-status-error" : undefined
+                  }
                   className="grid grid-cols-2 gap-2"
                 >
                   <StatusOption
@@ -507,7 +522,10 @@ export function MomentEditor({ moment }: { moment: AdminMomentEdit | null }) {
                   />
                 </div>
                 {errors.status && (
-                  <p className="mt-1.5 text-sm text-destructive">
+                  <p
+                    id="moment-status-error"
+                    className="mt-1.5 text-sm text-destructive"
+                  >
                     {errors.status.message}
                   </p>
                 )}

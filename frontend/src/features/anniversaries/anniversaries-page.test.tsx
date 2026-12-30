@@ -64,15 +64,15 @@ const monthForm = () => screen.getByRole("form", { name: "选择月份" });
 afterEach(() => cleanup());
 
 describe("AnniversariesPageView 的总览", () => {
-  it("标题；全部回忆、下一次日子、年度提醒。没有私密的日子就不列「私密收藏」", () => {
+  it("标题；全部回忆、下一个日子、年度提醒。没有私密的日子就不列「私密收藏」", () => {
     renderPage({ totalCount: 3, upcoming: [anniversary()] });
 
     expect(
       screen.getByRole("heading", { level: 1, name: "纪念日" }),
     ).toBeInTheDocument();
-    expect(overview().labels).toEqual(["全部回忆", "下一次日子", "年度提醒"]);
-    expect(overview().text("下一次日子")).toBe(
-      "下一次日子第一次一起旅行还有 282 天",
+    expect(overview().labels).toEqual(["全部回忆", "下一个日子", "年度提醒"]);
+    expect(overview().text("下一个日子")).toBe(
+      "下一个日子第一次一起旅行还有 282 天",
     );
     expect(overview().text("年度提醒")).toBe("年度提醒1个每年都会重逢的日期");
   });
@@ -84,7 +84,7 @@ describe("AnniversariesPageView 的总览", () => {
     expect(overview().text("私密收藏")).toContain("2");
   });
 
-  it("没有会再来的日子：下一次日子写着暂时没有", () => {
+  it("没有会再来的日子：下一个日子写着暂时没有", () => {
     // 只发生一次、已经过去的日子不会再来了（它也不在每年提醒里）
     renderPage({
       timeline: [
@@ -93,12 +93,12 @@ describe("AnniversariesPageView 的总览", () => {
       upcoming: [],
     });
 
-    expect(overview().text("下一次日子")).toBe(
-      "下一次日子暂时没有即将到来的日期",
+    expect(overview().text("下一个日子")).toBe(
+      "下一个日子暂时没有即将到来的日期",
     );
   });
 
-  it("只发生一次、还没到的日子也算「下一次日子」，挑最近的那个", () => {
+  it("只发生一次、还没到的日子也算「下一个日子」，挑最近的那个", () => {
     // 每年提醒里只有每年重复的；婚期只过一次，不在里面，但它是最近要来的日子
     const wedding = anniversary({
       id: 7,
@@ -113,7 +113,7 @@ describe("AnniversariesPageView 的总览", () => {
       upcoming: [anniversary()],
     });
 
-    expect(overview().text("下一次日子")).toBe("下一次日子婚礼还有 5 天");
+    expect(overview().text("下一个日子")).toBe("下一个日子婚礼还有 5 天");
     // 年度提醒还是只数每年重复的那一个
     expect(overview().text("年度提醒")).toBe("年度提醒1个每年都会重逢的日期");
   });
@@ -322,6 +322,48 @@ describe("AnniversariesPageView 的月历", () => {
     ).toBeInTheDocument();
     const link = within(table).getByRole("link", { name: "在一起纪念日" });
     expect(link).toHaveAttribute("href", "/anniversaries/7");
+  });
+
+  it("手机 agenda 按日期列出同一天的全部记录和详情链接", () => {
+    renderPage({
+      calendar: calendarMonth({
+        cells: cells([
+          3,
+          {
+            records: [
+              {
+                id: 7,
+                title: "在一起纪念日",
+                url: "/anniversaries/7",
+                kind: "love",
+                kindName: "恋爱纪念",
+              },
+              {
+                id: 8,
+                title: "第一次一起旅行",
+                url: "/anniversaries/8",
+                kind: "travel",
+                kindName: "旅行",
+              },
+            ],
+          },
+        ]),
+      }),
+    });
+
+    const agenda = document.querySelector(".anniversary-agenda");
+    expect(agenda).not.toBeNull();
+    expect(
+      within(agenda as HTMLElement).getByRole("link", { name: "在一起纪念日" }),
+    ).toHaveAttribute("href", "/anniversaries/7");
+    expect(
+      within(agenda as HTMLElement).getByRole("link", {
+        name: "第一次一起旅行",
+      }),
+    ).toHaveAttribute("href", "/anniversaries/8");
+    expect(document.querySelector("table")).toHaveClass(
+      "anniversary-calendar-desktop",
+    );
   });
 
   it("上一个月、下一个月、回到今天、换历法都是链接，没有脚本也能用", () => {

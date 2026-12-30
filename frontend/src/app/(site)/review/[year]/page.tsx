@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ReviewPageView } from "@/features/review/review-page";
 import { ApiError, getReview } from "@/lib/api";
+import { canonical } from "@/lib/seo";
 
 type ReviewYearRouteProps = { params: Promise<{ year: string }> };
 
@@ -21,6 +22,7 @@ export async function generateMetadata({
     description: review
       ? `${review.year} 年记下了多少日子、哪种心情最多。`
       : "按年份回看记下的日子。",
+    ...canonical(year === null ? "/review" : `/review/${year}`),
   };
 }
 

@@ -28,6 +28,17 @@ public class SiteOptions {
     public string TimeZone { get; set; } = "Asia/Shanghai";
 
     /// <summary>
+    /// 信任哪些代理网段可以透传 Forwarded / X-Forwarded-For。公网代理必须显式加入，非法项安全忽略。
+    /// </summary>
+    public List<string> TrustedProxyNetworks { get; set; } = [
+        "127.0.0.0/8",
+        "::1/128",
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16"
+    ];
+
+    /// <summary>
     /// 获取或设置生成访客指纹时掺进去的密钥。留空会在首次启动时随机生成并写进数据库，这样同一份部署重启后访客的统计不会断
     /// </summary>
     public string VisitorSecret { get; set; } = string.Empty;

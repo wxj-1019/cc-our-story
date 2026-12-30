@@ -841,7 +841,7 @@ describe("MomentEditor 草稿", () => {
     momentDate: "",
     status: "published",
     allowComment: true,
-    savedAt: new Date(2026, 11, 25, 14, 30).getTime(),
+    savedAt: new Date().setHours(14, 30, 0, 0),
   };
 
   it("浏览器里有没保存的内容：说一声，恢复后各栏回来，并且算作有改动", async () => {

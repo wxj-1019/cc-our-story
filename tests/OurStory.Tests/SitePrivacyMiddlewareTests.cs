@@ -134,6 +134,8 @@ public class SitePrivacyMiddlewareTests {
     [InlineData("/favicon.ico")]
     [InlineData("/manifest.webmanifest")]
     [InlineData("/sw.js")]
+    [InlineData("/robots.txt")]
+    [InlineData("/sitemap.xml")]
     [InlineData("/assets/variables.css")]
     [InlineData("/assets/admin.css")]
     [InlineData("/assets/icons/icon-192.png")]

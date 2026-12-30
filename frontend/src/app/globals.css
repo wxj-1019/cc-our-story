@@ -2,6 +2,29 @@
 @import "tw-animate-css";
 
 /*
+ * 天气落到内容上的「全局时钟」：注册成数字后才能在关键帧里平滑插值，而且只由 body 一处驱动，
+ * 天空的闪电与全站卡片读到的永远是同一帧的值——表面闪光与天空闪电逐帧同步，场景重挂（换力度 / 昼夜）也不会错拍。
+ * 不支持 @property 的旧浏览器按离散台阶跳，只是不够顺，不会坏。
+ */
+@property --weather-lightning-sheet {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --weather-lightning-core {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --weather-snow-cap {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+/*
  * 深色。两种情况都算：
  *   - html 上写着 data-theme=dark（访客选了深色，或者「跟随系统」定下来的）；
  *   - 还没写（页面刚打开、脚本还没跑到，或者访客关了脚本）而系统是深色。
@@ -30,6 +53,7 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -71,7 +95,8 @@
   --card-foreground: #302d37;
   --popover: #ffffff;
   --popover-foreground: #302d37;
-  --primary: #bb526e;
+  --primary: #b64f6b;
+  --primary-hover: #a74460;
   --primary-foreground: #ffffff;
   --secondary: #f5edf1;
   --secondary-foreground: #302d37;
@@ -90,9 +115,10 @@
   --surface-muted: #f5edf1;
   --ink: #302d37;
   --pink: #df728d;
-  --pink-dark: #bb526e;
+  --pink-dark: #b64f6b;
   --pink-soft: #f8e6eb;
   --pink-softer: #fbecf0;
+  --selection-foreground: #ffffff;
 }
 
 [data-theme="dark"] {
@@ -103,6 +129,7 @@
   --popover: #221f29;
   --popover-foreground: #eae6f0;
   --primary: #f0a3b6;
+  --primary-hover: #f4b2c1;
   --primary-foreground: #24141a;
   --secondary: #2a2632;
   --secondary-foreground: #eae6f0;
@@ -123,6 +150,7 @@
   --pink-dark: #f0a3b6;
   --pink-soft: #3a2630;
   --pink-softer: #33222b;
+  --selection-foreground: #24141a;
 }
 
 /*
@@ -139,6 +167,7 @@
     --popover: #221f29;
     --popover-foreground: #eae6f0;
     --primary: #f0a3b6;
+    --primary-hover: #f4b2c1;
     --primary-foreground: #24141a;
     --secondary: #2a2632;
     --secondary-foreground: #eae6f0;
@@ -159,6 +188,7 @@
     --pink-dark: #f0a3b6;
     --pink-soft: #3a2630;
     --pink-softer: #33222b;
+    --selection-foreground: #24141a;
   }
 }
 
@@ -200,7 +230,7 @@
 
   ::selection {
     background: var(--pink);
-    color: #fff;
+    color: var(--selection-foreground);
   }
 
   :focus-visible {
@@ -399,13 +429,16 @@
   }
 
   .article-body table {
-    width: 100%;
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
     border-collapse: collapse;
     font-size: 0.9em;
   }
 
   .article-body th,
   .article-body td {
+    min-width: 4.5rem;
     padding: 0.65rem;
     border: 1px solid var(--border);
     text-align: left;
@@ -493,6 +526,3658 @@
     transform: none;
   }
 
+  .settings-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  @media (max-width: 39.999rem) {
+    .settings-form {
+      padding-bottom: 5rem;
+    }
+
+    .settings-form-actions {
+      position: sticky;
+      bottom: 0;
+      z-index: 30;
+      margin: 1rem -1rem -1rem;
+      border-top: 1px solid var(--border);
+      background: color-mix(in srgb, var(--card) 92%, transparent);
+      padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+      backdrop-filter: blur(16px);
+    }
+  }
+
+  /* 触屏下保持桌面紧凑布局的同时，放大真实操作区。 */
+  @media (pointer: coarse) {
+    [data-slot="button"],
+    [data-slot="select-trigger"],
+    [data-slot="dropdown-menu-item"],
+    [data-slot="dialog-close"] {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    [data-slot="select-item"],
+    [data-slot="dropdown-menu-checkbox-item"],
+    [data-slot="dropdown-menu-radio-item"] {
+      min-height: 44px;
+    }
+
+    [data-slot="switch"]::after {
+      top: -1rem;
+      bottom: -1rem;
+    }
+  }
+
+  /* ---------- 手机核心导航：四个常用入口加完整抽屉 ---------- */
+  .mobile-core-nav {
+    position: fixed;
+    right: 0.75rem;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    left: 0.75rem;
+    z-index: 45;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.2rem;
+    max-width: 28rem;
+    margin-inline: auto;
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    background: color-mix(in srgb, var(--card) 88%, transparent);
+    padding: 0.35rem;
+    box-shadow: 0 18px 50px -20px rgb(45 33 49 / 0.35);
+    backdrop-filter: blur(18px) saturate(1.2);
+  }
+
+  .mobile-core-nav > a,
+  .mobile-core-nav > button {
+    display: flex;
+    min-width: 0;
+    min-height: 3rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    border-radius: 0.9rem;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+
+  .mobile-core-nav > a > svg,
+  .mobile-core-nav > button > svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  .mobile-core-nav > a[aria-current="page"] {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  .mobile-core-nav > a:focus-visible,
+  .mobile-core-nav > button:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  @media (min-width: 80rem) {
+    .mobile-core-nav {
+      display: none;
+    }
+  }
+
+  @media print {
+    .mobile-core-nav {
+      display: none;
+    }
+  }
+
+  /* ---------- 天气：场景在全站背板里，舞台只排切城与天气卡 ---------- */
+  .weather-stage {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    width: min(100%, 36rem);
+    max-width: 100%;
+    flex-direction: column;
+    margin: 1.5rem auto 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .weather-stage:has(.weather-card-empty) {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .weather-scene {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    pointer-events: none;
+    border-radius: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .weather-scene-frame,
+  .weather-scene-wash,
+  .weather-scene-content {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* 天空色板只挂在场景 frame 子树上，不污染 :root，也随条件与昼夜换肤。 */
+  .weather-scene-frame {
+    --weather-night-opacity: 0;
+    --weather-opacity: 0.72;
+    /* 轻柔档把所有循环放慢（见 [data-intensity="subtle"]），标准档为 1。 */
+    --motion-scale: 1;
+    --cloud-density: 0.84;
+    --cloud-cover: 0;
+    --rain-angle: 12deg;
+    --rain-energy: 1;
+    --celestial-x: 78%;
+    --celestial-y: 24%;
+    --sky-top: #b4d7f1;
+    --sky-mid: #dbeaf6;
+    --sky-horizon: #f1f5f4;
+    --sky-glow: rgb(255 246 220 / 0.52);
+    --weather-sky: linear-gradient(
+      180deg,
+      var(--sky-top) 0%,
+      var(--sky-mid) 54%,
+      var(--sky-horizon) 100%
+    );
+    --cloud-hi: rgb(255 255 255 / 0.92);
+    --cloud-body: rgb(232 240 248 / 0.8);
+    --cloud-shade: rgb(122 146 178 / 0.25);
+    --light-warm: rgb(255 244 212 / 0.62);
+    --light-halo: rgb(255 232 180 / 0.24);
+    --light-ray: rgb(255 244 214 / 0.22);
+    --star-color: #f5f9ff;
+    --star-glow: rgb(176 212 255 / 0.66);
+    --moon-face: #f6f1dc;
+    --moon-halo: rgb(188 214 255 / 0.28);
+    /* 雨色要能穿透可读性面纱（浅色 40–66%、深色 66–82%），所以比天空深/浅得多，不能只是「略深一点」。 */
+    --rain-streak: rgb(78 108 146 / 0.6);
+    --rain-streak-far: rgb(110 138 172 / 0.42);
+    --rain-ripple: rgb(84 116 152 / 0.55);
+    /* 近景大水滴 / 反光雨丝 / 地平线雨雾 / 湿地：浅色站点压暗、深色站点提亮。 */
+    --rain-near-drop: light-dark(rgb(64 90 124 / 0.5), rgb(214 234 254 / 0.42));
+    --rain-glint: light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.55));
+    --rain-mist: light-dark(rgb(255 255 255 / 0.55), rgb(196 216 240 / 0.12));
+    --rain-ground: light-dark(rgb(84 104 134 / 0.24), rgb(6 12 26 / 0.5));
+    /* 雪色独立于 --card：浅色站点给雪花一圈灰蓝阴影边，落在近白的天空上也分得清。 */
+    --snow-color: light-dark(#eef5fc, #f0f7ff);
+    --snow-core: #ffffff;
+    --snow-shade: light-dark(rgb(100 136 182 / 0.95), rgb(150 184 222 / 0.6));
+    /* 浅色站点：远雪点阵只半透明，否则整屏被铺成一片白、天色完全看不见。 */
+    --snow-veil: light-dark(rgb(255 255 255 / 0.55), rgb(236 246 255 / 0.9));
+    /* 雾团里一部分比天色略深（蓝灰）、一部分更白，雾才有看得见的丝丝缕缕，而不是一片均匀的灰白。 */
+    --fog-color: light-dark(rgb(184 199 216 / 0.72), rgb(160 178 200 / 0.5));
+    --fog-soft: light-dark(rgb(248 250 253 / 0.62), rgb(202 216 234 / 0.28));
+    --storm-glow: rgb(196 212 240 / 0.24);
+    overflow: hidden;
+  }
+
+  .weather-scene-frame[data-scene-condition="cloudy"] {
+    --sky-top: #93a8c0;
+    --sky-mid: #bccadb;
+    --sky-horizon: #dae4ec;
+    --sky-glow: rgb(244 247 250 / 0.34);
+    --cloud-density: 0.94;
+    --cloud-hi: rgb(252 253 255 / 0.92);
+    --cloud-body: light-dark(rgb(184 197 213 / 0.92), rgb(156 176 202 / 0.68));
+    --cloud-shade: light-dark(rgb(84 102 128 / 0.46), rgb(20 30 48 / 0.42));
+  }
+
+  /* 雨天天顶更深、地平线更亮：阴天的「上暗下亮」是真实天空的层次，面纱会按这个分布重新配平（见 body:has 规则）。 */
+  .weather-scene-frame[data-scene-condition="rain"] {
+    --sky-top: #6b81a0;
+    --sky-mid: #9aadc3;
+    --sky-horizon: #cdd9e4;
+    --sky-glow: rgb(224 234 242 / 0.22);
+    --cloud-hi: rgb(226 235 245 / 0.62);
+    --cloud-body: rgb(166 182 202 / 0.78);
+    --cloud-shade: rgb(70 88 114 / 0.34);
+  }
+
+  /* 雪天：天色比「下雪的灰白」再深两档，白色雪花才看得见；面纱是所有天气里最薄的（文字对比余量最大）。 */
+  .weather-scene-frame[data-scene-condition="snow"] {
+    --sky-top: #7d92ad;
+    --sky-mid: #a3b5c9;
+    --sky-horizon: #c9d4de;
+    --sky-glow: rgb(255 255 255 / 0.5);
+  }
+
+  .weather-scene-frame[data-scene-condition="fog"] {
+    --sky-top: #a8b4c1;
+    --sky-mid: #c5cfd8;
+    --sky-horizon: #dfe5e9;
+    --sky-glow: rgb(240 244 247 / 0.28);
+  }
+
+  .weather-scene-frame[data-scene-condition="thunderstorm"] {
+    --sky-top: #3e4b61;
+    --sky-mid: #5a6a82;
+    --sky-horizon: #8695a5;
+    --sky-glow: rgb(198 210 228 / 0.18);
+    /* 雷暴：深色站点天很暗用亮雨丝；浅色站点雷云被面纱压成浅灰，雨丝反而要深才看得见。 */
+    --rain-streak: light-dark(rgb(58 80 114 / 0.66), rgb(200 220 242 / 0.6));
+    --cloud-hi: rgb(168 184 206 / 0.62);
+    --cloud-body: rgb(86 102 128 / 0.88);
+    --cloud-shade: rgb(28 38 58 / 0.48);
+  }
+
+  /* WMO 2 多云有蓝天缝隙与透光，WMO 3 阴为更厚的层云幕；同时兼容属性挂在 Scene 或 frame。 */
+  :where(.weather-scene[data-wmo-code="2"]) .weather-scene-frame,
+  .weather-scene-frame[data-wmo-code="2"] {
+    --cloud-density: 0.68;
+    --cloud-cover: 0.06;
+  }
+
+  :where(.weather-scene[data-wmo-code="3"]) .weather-scene-frame,
+  .weather-scene-frame[data-wmo-code="3"] {
+    --cloud-density: 1;
+    --cloud-cover: 0.38;
+  }
+
+  .weather-scene-frame[data-wmo-code="2"][data-scene-day="day"],
+  .weather-scene[data-wmo-code="2"] .weather-scene-frame[data-scene-day="day"] {
+    --sky-top: #a3cbec;
+    --sky-mid: #d1e6f5;
+    --sky-horizon: #eef3f6;
+    --sky-glow: rgb(255 245 214 / 0.5);
+  }
+
+  .weather-scene-frame[data-wmo-code="3"][data-scene-day="day"],
+  .weather-scene[data-wmo-code="3"] .weather-scene-frame[data-scene-day="day"] {
+    --sky-top: #98a9ba;
+    --sky-mid: #bbc7d2;
+    --sky-horizon: #d5dee6;
+    --sky-glow: rgb(226 232 238 / 0.16);
+    --cloud-hi: rgb(224 231 239 / 0.8);
+    --cloud-body: rgb(168 182 198 / 0.88);
+    --cloud-shade: rgb(78 94 118 / 0.38);
+  }
+
+  .weather-scene-frame[data-scene-day="night"] {
+    --weather-night-opacity: 1;
+    --celestial-x: 76%;
+    --celestial-y: 26%;
+    --sky-top: #14233e;
+    --sky-mid: #203757;
+    --sky-horizon: #365070;
+    --sky-glow: rgb(150 184 236 / 0.2);
+    --cloud-hi: rgb(178 198 228 / 0.52);
+    --cloud-body: rgb(96 118 150 / 0.58);
+    --cloud-shade: rgb(14 24 44 / 0.42);
+    /* 夜雨：深色站点用亮雨丝；浅色站点的夜空被面纱压成浅灰，雨丝要深。 */
+    --rain-streak: light-dark(rgb(78 108 146 / 0.6), rgb(176 204 236 / 0.62));
+    --rain-streak-far: light-dark(
+      rgb(110 138 172 / 0.42),
+      rgb(154 184 220 / 0.46)
+    );
+    --rain-ripple: light-dark(rgb(84 116 152 / 0.55), rgb(176 206 238 / 0.58));
+    --moon-halo: rgb(186 214 255 / 0.3);
+    --fog-color: rgb(112 130 156 / 0.36);
+    --fog-soft: rgb(156 174 198 / 0.18);
+  }
+
+  .weather-scene-wash {
+    background:
+      radial-gradient(
+        circle at var(--celestial-x) var(--celestial-y),
+        var(--sky-glow) 0%,
+        transparent 46%
+      ),
+      var(--weather-sky);
+    opacity: 0.9;
+  }
+
+  .weather-scene-wash::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(
+        circle at var(--celestial-x) var(--celestial-y),
+        var(--moon-halo) 0%,
+        transparent 38%
+      ),
+      linear-gradient(
+        180deg,
+        rgb(10 19 38 / 0.26) 0%,
+        rgb(24 42 72 / 0.1) 62%,
+        transparent 100%
+      );
+    opacity: var(--weather-night-opacity, 0);
+  }
+
+  /*
+   * 电影感调色层（.weather-grade，frame 内、内容层之上，静态渲染）：
+   * 一层以天光位置（--celestial-x/y）为中心的柔光晕 + 一层很淡的角落暗角，让天空像一张照片而不是一块渐变。
+   * 浅色主题暗角 ≤ 0.10；阴天的暗角交给云影（浅色为 0，避免与云影叠加后压到底色文字的对比度）。
+   * 深色主题暗角更深（底色越暗越安全），光晕很小，不会把夜空照亮。
+   */
+  .weather-grade {
+    --grade-vignette: light-dark(rgb(30 46 76 / 0.1), rgb(0 0 0 / 0.22));
+    --grade-bloom: light-dark(rgb(255 244 222 / 0.14), rgb(150 190 255 / 0.05));
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        ellipse 130% 105% at 50% 34%,
+        transparent 58%,
+        var(--grade-vignette) 100%
+      ),
+      radial-gradient(
+        ellipse 46rem 30rem at var(--celestial-x) var(--celestial-y),
+        var(--grade-bloom) 0%,
+        transparent 70%
+      );
+  }
+
+  /* 阴天：云影已经在压暗内容周围的底色，浅色暗角让位（深色保留）。 */
+  .weather-scene-frame[data-scene-condition="cloudy"] {
+    --grade-vignette: light-dark(rgb(30 46 76 / 0), rgb(0 0 0 / 0.22));
+  }
+
+  /* 雨 / 雷暴：天色更暗、底色文字更接近 4.5:1，浅色暗角收到 0.05；雾天 0.08。 */
+  .weather-scene-frame[data-scene-condition="rain"],
+  .weather-scene-frame[data-scene-condition="thunderstorm"] {
+    --grade-vignette: light-dark(rgb(30 46 76 / 0.05), rgb(0 0 0 / 0.22));
+  }
+
+  .weather-scene-frame[data-scene-condition="fog"] {
+    --grade-vignette: light-dark(rgb(30 46 76 / 0.08), rgb(0 0 0 / 0.22));
+  }
+
+  /* 雪与雾：银白柔光，更干净。 */
+  .weather-scene-frame[data-scene-condition="snow"],
+  .weather-scene-frame[data-scene-condition="fog"] {
+    --grade-bloom: light-dark(rgb(255 255 255 / 0.18), rgb(150 190 255 / 0.05));
+  }
+
+  /* 晨昏：光晕换成低太阳的暖色；夜里换成月光冷白。 */
+  .weather-scene-frame[data-scene-phase="dawn"] {
+    --grade-bloom: light-dark(rgb(255 214 168 / 0.26), rgb(150 190 255 / 0.05));
+  }
+
+  .weather-scene-frame[data-scene-phase="dusk"] {
+    --grade-bloom: light-dark(rgb(255 198 156 / 0.24), rgb(150 190 255 / 0.05));
+  }
+
+  .weather-scene-frame[data-scene-day="night"] {
+    --grade-bloom: light-dark(rgb(206 224 255 / 0.12), rgb(140 176 240 / 0.06));
+  }
+
+  /*
+   * 晴天体积光（.weather-light-shafts，只在晴天的动态场景里渲染）：
+   * 两条宽而淡的光带从太阳方向斜照下来，边缘由渐变和 blur 软化，两端用 mask 收掉；
+   * 只让背板更亮（底色上的深文字对比度只会更好），深色主题压到几乎不可见。
+   */
+  .weather-light-shafts {
+    --shaft-color: light-dark(rgb(255 248 224 / 0.34), rgb(186 210 250 / 0.05));
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .weather-light-shafts::before,
+  .weather-light-shafts::after {
+    content: "";
+    position: absolute;
+    top: -32%;
+    left: var(--celestial-x, 78%);
+    width: var(--shaft-width, 11rem);
+    height: 175%;
+    transform-origin: 50% 0;
+    /* 光带用径向渐变软化（与云影同一手法）：不用 blur / mask，移动端也只是两层便宜的渐变。 */
+    background-image: radial-gradient(
+      ellipse 50% 50% at 50% 50%,
+      var(--shaft-color) 0%,
+      transparent 70%
+    );
+    opacity: 0.8;
+    transform: translateX(-50%) rotate(var(--shaft-rotate, 22deg))
+      translateX(var(--shaft-offset, 0rem));
+  }
+
+  .weather-light-shafts::after {
+    --shaft-width: 6rem;
+    --shaft-rotate: 30deg;
+    --shaft-offset: 9rem;
+    --shaft-color: light-dark(rgb(255 250 232 / 0.22), rgb(186 210 250 / 0.04));
+  }
+
+  .weather-scene-frame[data-weather-force="0"] {
+    --rain-angle: 8deg;
+    --rain-energy: 0.62;
+    --impact-strength: 0;
+  }
+
+  .weather-scene-frame[data-weather-force="1"] {
+    --rain-angle: 11deg;
+    --rain-energy: 0.86;
+    --impact-strength: 0.45;
+  }
+
+  .weather-scene-frame[data-weather-force="2"] {
+    --rain-angle: 14deg;
+    --rain-energy: 1;
+    --impact-strength: 0.78;
+  }
+
+  .weather-scene-frame[data-weather-force="3"] {
+    --rain-angle: 19deg;
+    --rain-energy: 1.2;
+    --impact-strength: 1.12;
+  }
+
+  /* 轻柔档：不只降透明度，还把所有循环放慢 1.35 倍——雨幕、远雪、散景的周期与粒子的 --duration 都乘 --motion-scale。 */
+  .weather-scene-frame[data-intensity="subtle"] {
+    --weather-opacity: 0.68;
+    --motion-scale: 1.35;
+  }
+
+  .weather-scene-frame[data-intensity="standard"] .weather-scene-content,
+  .weather-scene[data-intensity="standard"] .weather-scene-content {
+    --weather-opacity: 1;
+  }
+
+  .weather-scene[data-paused="true"] .weather-scene-frame,
+  .weather-scene[data-paused="true"] .weather-scene-content,
+  .weather-scene[data-paused="true"] .weather-scene-content *,
+  .weather-scene[data-paused="true"] .weather-scene-content *::before,
+  .weather-scene[data-paused="true"] .weather-scene-content *::after {
+    animation-play-state: paused !important;
+  }
+
+  /* 玻璃城市轨道本体无工具类，放 components 层即可；按钮项在层外覆盖 Button 工具类。 */
+  .weather-city-switch {
+    position: relative;
+    z-index: 3;
+    display: grid;
+    width: min(100%, 26rem);
+    max-width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 0.25rem;
+    margin: 0 auto;
+    padding: 0.25rem;
+    border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+    border-radius: 1.75rem;
+    background: color-mix(in srgb, var(--card) 66%, transparent);
+    box-shadow: 0 10px 28px -20px rgb(24 36 58 / 0.3);
+    backdrop-filter: blur(16px) saturate(1.3);
+    -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  }
+
+  .weather-city-switch ~ .weather-card {
+    margin-top: 0.85rem;
+  }
+
+  .weather-static-pair {
+    position: relative;
+    z-index: 2;
+    width: min(100%, 30.5rem);
+    margin: 0.75rem auto 0;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    line-height: 1.7;
+    text-align: center;
+  }
+
+  .weather-card {
+    position: relative;
+    z-index: 2;
+    width: min(100%, 30.5rem);
+    margin-inline: auto;
+    margin-top: 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--border) 88%, var(--card));
+    border-radius: 1.5rem;
+    background: color-mix(in srgb, var(--card) 90%, transparent);
+    padding: 1.05rem 1.15rem;
+    box-shadow:
+      0 22px 52px -32px rgb(22 34 54 / 0.32),
+      0 2px 8px -4px rgb(22 34 54 / 0.06);
+    text-align: left;
+    backdrop-filter: blur(18px) saturate(1.35);
+    -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  }
+
+  .weather-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 1.5rem;
+    left: 1.5rem;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--card) 88%, transparent),
+      transparent
+    );
+  }
+
+  .weather-card-heading {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .weather-card-icon-frame {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+  }
+
+  .weather-card-icon {
+    width: 2rem;
+    height: 2rem;
+    color: var(--pink-dark);
+    stroke-width: 1.45;
+  }
+
+  .weather-card-place {
+    min-width: 0;
+  }
+
+  .weather-card-place > p:first-child {
+    overflow: hidden;
+    color: var(--foreground);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .weather-card-place > p:last-child {
+    min-height: 1.1rem;
+    margin-top: 0.15rem;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+  }
+
+  .weather-card-copy-frame {
+    display: block;
+    min-width: 0;
+  }
+
+  .weather-temperature {
+    display: inline-flex;
+    min-width: 3.5ch;
+    align-items: flex-start;
+    justify-content: flex-end;
+    font-family: var(--font-serif, Georgia, serif);
+    font-size: 2.65rem;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.05em;
+  }
+
+  .weather-temperature-value {
+    display: inline-flex;
+    align-items: flex-start;
+    color: inherit;
+    font-size: inherit;
+    line-height: 1;
+  }
+
+  /* flex 子项上 vertical-align 不生效：用交叉轴起点对齐加自身行高/位移定位 °。 */
+  .weather-temperature-value > span {
+    margin-left: 0.08em;
+    color: var(--pink-dark);
+    font-size: 1.25rem;
+    line-height: 1;
+    transform: translateY(0.08em);
+  }
+
+  .weather-card-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.85rem;
+    margin-top: 0.8rem;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
+  .weather-card-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem 0.75rem;
+    margin-top: 0.8rem;
+    border-top: 1px solid var(--border);
+    padding-top: 0.65rem;
+    color: var(--muted-foreground);
+    font-size: 0.72rem;
+    line-height: 1.5;
+  }
+
+  .weather-source {
+    color: var(--pink-dark);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--pink) 35%, transparent);
+    text-underline-offset: 0.2em;
+  }
+
+  .weather-source:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  .weather-nearby {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 0.8rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--background) 80%, transparent);
+  }
+
+  .weather-message {
+    margin-top: 0.65rem;
+    color: var(--muted-foreground);
+    font-size: 0.72rem;
+    line-height: 1.6;
+    text-align: center;
+  }
+
+  .weather-card-empty {
+    display: flex;
+    min-height: 6.5rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    color: var(--muted-foreground);
+    font-size: 0.8rem;
+  }
+
+  /* 太阳 corona / rays / core 同一 --celestial-x/y 圆心，负边距居中后缩放旋转不跑偏。 */
+  .weather-sun-corona,
+  .weather-sun-rays,
+  .weather-sun-core {
+    position: absolute;
+    top: var(--celestial-y, 24%);
+    left: var(--celestial-x, 78%);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .weather-sun-corona {
+    width: 23rem;
+    margin: -11.5rem 0 0 -11.5rem;
+    background: radial-gradient(
+      circle,
+      var(--light-warm) 0%,
+      var(--light-halo) 32%,
+      transparent 70%
+    );
+    opacity: calc(var(--weather-opacity) * 0.85);
+  }
+
+  .weather-sun-rays {
+    width: 19rem;
+    margin: -9.5rem 0 0 -9.5rem;
+    background: conic-gradient(
+      from 8deg at 50% 50%,
+      transparent 0deg,
+      var(--light-ray) 24deg,
+      transparent 52deg,
+      transparent 78deg,
+      var(--light-ray) 104deg,
+      transparent 138deg,
+      transparent 168deg,
+      var(--light-ray) 196deg,
+      transparent 228deg,
+      transparent 258deg,
+      var(--light-ray) 286deg,
+      transparent 320deg,
+      transparent 342deg,
+      var(--light-ray) 354deg,
+      transparent 360deg
+    );
+    filter: blur(9px);
+    -webkit-mask-image: radial-gradient(
+      circle,
+      transparent 0 14%,
+      #000 34%,
+      transparent 70%
+    );
+    mask-image: radial-gradient(
+      circle,
+      transparent 0 14%,
+      #000 34%,
+      transparent 70%
+    );
+    opacity: calc(var(--weather-opacity) * 0.4);
+  }
+
+  .weather-sun-core {
+    width: 5rem;
+    margin: -2.5rem 0 0 -2.5rem;
+    background: radial-gradient(
+      circle at 46% 44%,
+      #fffdf5 0%,
+      #fff4d4 42%,
+      rgb(255 228 164 / 0.42) 66%,
+      transparent 74%
+    );
+    box-shadow: 0 0 24px 6px rgb(255 240 198 / 0.3);
+    opacity: calc(var(--weather-opacity) * 0.92);
+  }
+
+  /* 月亮：元素做外层月晕，::before 做内层柔光，::after 用径向遮罩切出柔边月牙。 */
+  .weather-moon-crescent {
+    position: absolute;
+    top: var(--celestial-y, 26%);
+    left: var(--celestial-x, 76%);
+    width: 12rem;
+    height: 12rem;
+    margin: -6rem 0 0 -6rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--moon-halo) 0%, transparent 68%);
+    opacity: calc(var(--weather-opacity) * 0.96);
+  }
+
+  .weather-moon-crescent::before,
+  .weather-static-moon::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 6.5rem;
+    height: 6.5rem;
+    margin: -3.25rem 0 0 -3.25rem;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgb(246 244 226 / 0.28) 0%,
+      transparent 70%
+    );
+    filter: blur(4px);
+  }
+
+  .weather-moon-crescent::after,
+  .weather-static-moon::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 3.8rem;
+    height: 3.8rem;
+    margin: -1.9rem 0 0 -1.9rem;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle at 34% 32%,
+      #fffef6 0%,
+      var(--moon-face) 56%,
+      #cfdcf0 100%
+    );
+    -webkit-mask-image: radial-gradient(
+      circle 2.15rem at 74% 28%,
+      transparent 0 95%,
+      #000 100%
+    );
+    mask-image: radial-gradient(
+      circle 2.15rem at 74% 28%,
+      transparent 0 95%,
+      #000 100%
+    );
+  }
+
+  .weather-stars-far {
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(
+        circle at 12% 16%,
+        rgb(244 249 255 / 0.8) 0 1px,
+        transparent 1.6px
+      ),
+      radial-gradient(
+        circle at 34% 9%,
+        rgb(192 222 255 / 0.68) 0 1px,
+        transparent 1.5px
+      ),
+      radial-gradient(
+        circle at 58% 21%,
+        rgb(244 249 255 / 0.72) 0 1.2px,
+        transparent 1.8px
+      ),
+      radial-gradient(
+        circle at 86% 12%,
+        rgb(214 234 255 / 0.74) 0 1px,
+        transparent 1.6px
+      ),
+      radial-gradient(
+        circle at 24% 38%,
+        rgb(192 222 255 / 0.52) 0 0.9px,
+        transparent 1.4px
+      ),
+      radial-gradient(
+        circle at 71% 41%,
+        rgb(244 249 255 / 0.56) 0 1px,
+        transparent 1.5px
+      );
+    opacity: calc(var(--weather-opacity) * 0.86);
+  }
+
+  .weather-star {
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    width: var(--size);
+    height: var(--size);
+    border-radius: 999px;
+    background: var(--star-color);
+    box-shadow:
+      0 0 6px var(--star-glow),
+      0 0 2px #ffffff;
+    opacity: calc(var(--weather-opacity) * 0.78);
+  }
+
+  /* 云：本体柔雾 + ::before 顶部亮团 + ::after 底部阴影，不再用 background: inherit 复制圆。 */
+  .weather-clouds {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .weather-clouds::before {
+    content: "";
+    position: absolute;
+    inset: -6% -10% 28%;
+    /* 云幕：顶部最厚，往下逐渐散开，到 84% 处完全透明——像一层压在头顶的云底，而不是均匀的色块。 */
+    background: linear-gradient(
+      180deg,
+      var(--cloud-body) 0%,
+      color-mix(in srgb, var(--cloud-body) 70%, transparent) 30%,
+      transparent 84%
+    );
+    filter: blur(10px);
+    opacity: var(--cloud-cover, 0);
+  }
+
+  .weather-cloud {
+    position: absolute;
+    width: 19rem;
+    height: 5.6rem;
+    border-radius: 999px;
+    background: radial-gradient(
+      ellipse 64% 74% at 50% 56%,
+      var(--cloud-body) 0%,
+      var(--cloud-body) 38%,
+      transparent 78%
+    );
+    opacity: calc(var(--weather-opacity) * var(--cloud-density, 0.84) * 0.86);
+  }
+
+  /* 五团不等大的亮部堆出花椰菜状的隆起：中间最高最大，两侧依次变矮，不再像一排等大的圆包。 */
+  .weather-cloud::before,
+  .weather-static-cloud::before {
+    content: "";
+    position: absolute;
+    inset: -58% 3% 22%;
+    border-radius: 50%;
+    background:
+      radial-gradient(
+        ellipse 20% 44% at 11% 70%,
+        var(--cloud-hi) 0%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 30% 62% at 32% 60%,
+        var(--cloud-hi) 0%,
+        transparent 72%
+      ),
+      radial-gradient(
+        ellipse 38% 84% at 55% 42%,
+        var(--cloud-hi) 0%,
+        transparent 74%
+      ),
+      radial-gradient(
+        ellipse 27% 58% at 77% 60%,
+        var(--cloud-hi) 0%,
+        transparent 72%
+      ),
+      radial-gradient(
+        ellipse 16% 38% at 92% 74%,
+        var(--cloud-hi) 0%,
+        transparent 70%
+      );
+  }
+
+  /* 云底阴影是一整片加厚的云底（下半身逐渐变暗），不是浮在云下的一个细长暗椭圆。 */
+  .weather-cloud::after,
+  .weather-static-cloud::after {
+    content: "";
+    position: absolute;
+    inset: 34% 1% -16%;
+    border-radius: 50%;
+    background: radial-gradient(
+      ellipse 48% 46% at 50% 48%,
+      var(--cloud-shade) 0%,
+      var(--cloud-shade) 36%,
+      transparent 82%
+    );
+  }
+
+  .weather-cloud-far {
+    top: 7%;
+    left: -4rem;
+    width: 18rem;
+    filter: blur(11px);
+    opacity: calc(var(--weather-opacity) * var(--cloud-density, 0.84) * 0.62);
+  }
+
+  .weather-cloud-mid {
+    top: 23%;
+    left: 16%;
+    width: 22rem;
+    filter: blur(6px);
+    opacity: calc(var(--weather-opacity) * var(--cloud-density, 0.84) * 0.88);
+  }
+
+  .weather-cloud-near {
+    top: 43%;
+    left: 34%;
+    width: 24rem;
+    filter: blur(2.5px);
+    opacity: calc(var(--weather-opacity) * var(--cloud-density, 0.84));
+  }
+
+  /*
+   * 云车道：每层云各占一条铺满场景的车道，车道带着一份右移一个视口宽的回声副本整体向左匀速平移，
+   * 行程恰好 -100%（一个视口宽）后 linear 循环：循环处回声副本正好接上原位，没有空档也不往复倒退。
+   * 周期 = 基准秒数 × 1rem / 风档 --cloud-drift（风大云走得快）；远 / 中 / 近周期不同，保留视差。
+   */
+  .weather-cloud-lane {
+    --cloud-lane-speed: calc(120s * 1rem / var(--cloud-drift, 1rem));
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .weather-cloud-lane-far {
+    --cloud-lane-speed: calc(160s * 1rem / var(--cloud-drift, 1rem));
+  }
+
+  .weather-cloud-lane-near {
+    --cloud-lane-speed: calc(90s * 1rem / var(--cloud-drift, 1rem));
+  }
+
+  .weather-cloud-echo {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    width: 100%;
+    pointer-events: none;
+  }
+
+  .weather-cloud-clear {
+    top: 13%;
+    left: 10%;
+    width: 13rem;
+    filter: blur(5px);
+    opacity: calc(var(--weather-opacity) * 0.28);
+  }
+
+  .weather-clouds-heavy {
+    /* 云元素自己带颜色（会盖过 frame 上的继承值），所以深色站点的深云也要写在这里。 */
+    --cloud-hi: light-dark(rgb(156 174 198 / 0.56), rgb(110 126 156 / 0.4));
+    --cloud-body: light-dark(rgb(72 88 114 / 0.9), rgb(58 70 94 / 0.85));
+    --cloud-shade: light-dark(rgb(22 32 50 / 0.4), rgb(2 4 10 / 0.6));
+    --cloud-density: 1.12;
+    /* 雨天 / 雷暴的天空顶上多压一层云幕。 */
+    --cloud-cover: 0.36;
+  }
+
+  /*
+   * 雨幕：三层景深的「渐细竖直雨丝」瓦片。每格瓦片里画几条长短粗细不同的雨丝
+   * （radial-gradient 椭圆，中段实、两端渐隐），两套横向周期互质的子层叠在一起看不出重复格子。
+   * 本体旋转到风向角，伪元素在它的坐标系里只做纵向平移，位移 = 瓦片纵向周期，循环首尾图案重合。
+   * 远层最细最慢（本体），中层次之（::after），近层最粗最快（::before）。
+   * 本体外扩 -52%/-22%、伪元素再外扩 -24%，保证 22deg 斜飘 + 一整个周期的位移后仍盖满视口。
+   */
+  .weather-rain-veil {
+    position: absolute;
+    inset: -52% -22%;
+    background-image:
+      radial-gradient(
+        ellipse 0.8px 14px at 23% 22%,
+        var(--rain-streak-far) 0 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 0.7px 10px at 71% 63%,
+        var(--rain-streak-far) 0 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 0.8px 12px at 48% 89%,
+        var(--rain-streak-far) 0 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 0.9px 16px at 33% 45%,
+        var(--rain-streak-far) 0 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 0.7px 11px at 82% 8%,
+        var(--rain-streak-far) 0 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 0.8px 13px at 60% 76%,
+        var(--rain-streak-far) 0 55%,
+        transparent 100%
+      );
+    background-size:
+      41px 139px,
+      41px 139px,
+      41px 139px,
+      61px 139px,
+      61px 139px,
+      61px 139px;
+    background-repeat: repeat;
+    opacity: calc(var(--weather-opacity) * 0.3);
+  }
+
+  /* 中景：中等雨滴，比近景慢、比远景快。伪元素在本体的坐标系里，外扩 -24% 保证旋转+位移后仍盖满视口。 */
+  .weather-rain-veil::after {
+    content: "";
+    position: absolute;
+    inset: -24%;
+    background-repeat: repeat;
+    background-image:
+      radial-gradient(
+        ellipse 1.2px 24px at 29% 16%,
+        var(--rain-streak) 0 58%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 1px 19px at 74% 52%,
+        var(--rain-streak) 0 58%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 1.3px 27px at 43% 83%,
+        var(--rain-streak) 0 58%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 1.1px 21px at 61% 33%,
+        var(--rain-streak) 0 58%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 1.4px 30px at 18% 66%,
+        var(--rain-streak) 0 58%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 1px 17px at 90% 92%,
+        var(--rain-streak) 0 58%,
+        transparent 100%
+      );
+    background-size:
+      53px 211px,
+      53px 211px,
+      53px 211px,
+      83px 211px,
+      83px 211px,
+      83px 211px;
+    opacity: calc(var(--rain-energy, 1) * 0.6);
+  }
+
+  /* 近景：最粗最长的雨丝，下落最快。 */
+  .weather-rain-veil::before {
+    content: "";
+    position: absolute;
+    inset: -24%;
+    background-repeat: repeat;
+    background-image:
+      radial-gradient(
+        ellipse 1.9px 46px at 31% 12%,
+        var(--rain-streak) 0 60%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 1.4px 34px at 82% 39%,
+        var(--rain-streak) 0 60%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 2.3px 54px at 14% 61%,
+        var(--rain-streak) 0 60%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 1.6px 40px at 62% 86%,
+        var(--rain-streak) 0 60%,
+        transparent 100%
+      ),
+      /* 其中一条是反光的亮丝：真实的雨里总有一部分水滴把光反射过来，比天空更亮。 */
+        radial-gradient(
+          ellipse 2.1px 50px at 46% 27%,
+          var(--rain-glint) 0 60%,
+          transparent 100%
+        ),
+      radial-gradient(
+        ellipse 1.5px 36px at 8% 52%,
+        var(--rain-streak) 0 60%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 1.8px 42px at 92% 70%,
+        var(--rain-streak) 0 60%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 1.3px 30px at 38% 95%,
+        var(--rain-streak) 0 60%,
+        transparent 100%
+      );
+    background-size:
+      73px 307px,
+      73px 307px,
+      73px 307px,
+      73px 307px,
+      109px 307px,
+      109px 307px,
+      109px 307px,
+      109px 307px;
+    opacity: calc(var(--rain-energy, 1) * 0.72);
+  }
+
+  /* 雨强只调雨幕整体浓度（必须严格递增），近/中/远三层的相对景深不变。 */
+  .weather-scene-frame[data-weather-force="0"] .weather-rain-veil {
+    opacity: calc(var(--weather-opacity) * 0.3);
+  }
+
+  .weather-scene-frame[data-weather-force="1"] .weather-rain-veil {
+    opacity: calc(var(--weather-opacity) * 0.56);
+  }
+
+  .weather-scene-frame[data-weather-force="2"] .weather-rain-veil {
+    opacity: calc(var(--weather-opacity) * 0.8);
+  }
+
+  .weather-scene-frame[data-weather-force="3"] .weather-rain-veil {
+    opacity: calc(var(--weather-opacity) * 1);
+  }
+
+  .weather-rain-near,
+  .weather-snow-near,
+  .weather-ripples {
+    position: absolute;
+    inset: 0;
+  }
+
+  /*
+   * 近景大水滴：贴着镜头掠过的虚焦雨丝。又粗又长、边缘很软，数量少、速度快（约 1500–1700px/s），
+   * 给雨幕一个「镜头前」的层次。两块瓦片纵向周期 400 / 520px，位移 = 周期，无缝下落。
+   * 容器外扩 -110% / -40%，保证旋转 22deg 并位移一个周期后仍盖满视口。
+   */
+  .weather-rain-near::before,
+  .weather-rain-near::after {
+    content: "";
+    position: absolute;
+    inset: -110% -40%;
+    background-repeat: repeat;
+    pointer-events: none;
+  }
+
+  .weather-rain-near::before {
+    background-image:
+      radial-gradient(
+        ellipse 7px 150px at 31% 22%,
+        var(--rain-near-drop) 0 26%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 5px 110px at 78% 71%,
+        var(--rain-near-drop) 0 24%,
+        transparent 100%
+      );
+    background-size:
+      420px 400px,
+      420px 400px;
+    opacity: calc(var(--rain-energy, 1) * 0.55);
+  }
+
+  .weather-rain-near::after {
+    background-image:
+      radial-gradient(
+        ellipse 4px 96px at 62% 44%,
+        var(--rain-near-drop) 0 22%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 9px 180px at 14% 88%,
+        var(--rain-near-drop) 0 28%,
+        transparent 100%
+      );
+    background-size:
+      560px 520px,
+      560px 520px;
+    opacity: calc(var(--rain-energy, 1) * 0.42);
+  }
+
+  /*
+   * 地平线雨雾 + 湿地：贴着地面向上散开的一层白雾（远处的雨落在雾里，天空下半段因此发亮），
+   * 最底下一条略暗的反光带暗示积水。都压在可读性面纱下面，只是很淡的明暗变化。
+   */
+  .weather-ripples::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(
+        ellipse 64% 20% at 50% 88%,
+        var(--rain-mist) 0%,
+        transparent 100%
+      ),
+      linear-gradient(180deg, transparent 88%, var(--rain-ground) 100%);
+    pointer-events: none;
+  }
+
+  /* rotate 独立属性叠在 keyframe 的 transform 之外：每滴雨在风向角上再偏 --tilt，不再严格平行。 */
+  .weather-raindrop {
+    position: absolute;
+    top: -10%;
+    left: var(--x);
+    width: 1px;
+    height: var(--length);
+    border-radius: 999px;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      var(--rain-streak) 45%,
+      light-dark(rgb(56 88 128 / 0.8), rgb(212 234 254 / 0.8)) 100%
+    );
+    opacity: calc(
+      var(--opacity) * var(--weather-opacity) * var(--rain-energy, 1)
+    );
+    transform: rotate(var(--rain-angle, 12deg));
+    rotate: var(--tilt, 0deg);
+  }
+
+  .weather-ripple {
+    position: absolute;
+    bottom: var(--y, 5%);
+    left: var(--x);
+    width: 2.8rem;
+    height: 0.72rem;
+    border: 1px solid var(--rain-ripple);
+    border-radius: 999px;
+    background: radial-gradient(
+      ellipse,
+      transparent 52%,
+      rgb(255 255 255 / 0.14) 78%,
+      transparent 100%
+    );
+    opacity: 0;
+    transform: translateX(-50%) scale(0.35);
+  }
+
+  .weather-ripple::after {
+    content: "";
+    position: absolute;
+    inset: 24% 18% 12%;
+    border: 1px solid var(--rain-ripple);
+    border-radius: inherit;
+  }
+
+  .weather-scene-frame[data-weather-force="3"] .weather-ripple {
+    border-color: rgb(168 200 232 / 0.56);
+  }
+
+  /* 景深雨丝：容器横向加宽到 128% 以覆盖 22deg 斜雨横漂与负 --x 余量，纵向与视口等高、不裁中段。 */
+  .weather-rain-streaks {
+    position: absolute;
+    top: 0;
+    right: -14%;
+    bottom: 0;
+    left: -14%;
+    pointer-events: none;
+  }
+
+  .weather-rain-streak {
+    --streak-depth: 1;
+    position: absolute;
+    top: 0;
+    left: var(--x, 50%);
+    display: block;
+    width: var(--width, 1px);
+    height: var(--length, 56px);
+    border-radius: 999px;
+    background-image: linear-gradient(
+      180deg,
+      transparent 0%,
+      var(--rain-streak-far) 24%,
+      var(--rain-streak) 66%,
+      var(--rain-streak-far) 85%,
+      transparent 100%
+    );
+    opacity: 0;
+    transform: rotate(var(--rain-angle, 12deg));
+    rotate: var(--tilt, 0deg);
+  }
+
+  /* 长度/宽度/速度/倾角由内联变量按景深分档给出，透明度倍率与远近色阶再分三层，不叠 blur。 */
+  .weather-rain-streak:nth-child(3n + 1) {
+    --streak-depth: 0.72;
+    background-image: linear-gradient(
+      180deg,
+      transparent 0%,
+      var(--rain-streak-far) 32%,
+      var(--rain-streak-far) 68%,
+      transparent 100%
+    );
+  }
+
+  .weather-rain-streak:nth-child(3n) {
+    --streak-depth: 1.1;
+  }
+
+  /* 共享落水撞击材质（地面层与卡片层复用）：椭圆环 + 两侧溅点 + 中心小水柱，平时 opacity 0。 */
+  .weather-rain-impact {
+    position: absolute;
+    top: var(--y, 88%);
+    left: var(--x, 50%);
+    display: block;
+    width: var(--size, 24px);
+    height: calc(var(--size, 24px) * 0.36);
+    border: 1px solid var(--rain-ripple);
+    border-radius: 50%;
+    background-image: radial-gradient(
+      ellipse,
+      transparent 54%,
+      var(--rain-streak-far) 84%,
+      transparent 100%
+    );
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .weather-rain-impact::before,
+  .weather-rain-impact::after {
+    content: "";
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .weather-rain-impact::before {
+    bottom: 48%;
+    left: 50%;
+    width: calc(var(--size, 24px) * 0.92);
+    height: calc(var(--size, 24px) * 0.5);
+    background-image:
+      radial-gradient(circle, var(--rain-streak) 0 1.1px, transparent 1.7px),
+      radial-gradient(circle, var(--rain-streak) 0 1px, transparent 1.6px);
+    background-repeat: no-repeat;
+    background-position:
+      14% 34%,
+      84% 26%;
+    background-size:
+      6px 6px,
+      5px 5px;
+    transform: translateX(-50%);
+  }
+
+  .weather-rain-impact::after {
+    bottom: 48%;
+    left: 50%;
+    width: 2px;
+    height: calc(var(--size, 24px) * 0.34);
+    border-radius: 999px;
+    background-image: linear-gradient(
+      0deg,
+      var(--rain-ripple) 0%,
+      var(--rain-streak) 56%,
+      transparent 100%
+    );
+    transform: translateX(-50%) scaleY(0.2);
+    transform-origin: 50% 100%;
+  }
+
+  /*
+   * 雪：颜色独立于 --card（深色站点不跟着变黑）。
+   * 远雪是三层点阵（本体 / ::before / ::after），各自整周期无缝下落：越近的点越大越快。
+   * 每格瓦片里放几颗位置错落的雪点，避免一格一颗的规则网格。
+   */
+  .weather-snow-far {
+    --snow-density: 1;
+    position: absolute;
+    inset: -20% -10%;
+    background-image:
+      radial-gradient(circle, var(--snow-veil) 0 0.9px, transparent 1.6px),
+      radial-gradient(circle, var(--snow-veil) 0 0.7px, transparent 1.4px),
+      radial-gradient(circle, var(--snow-veil) 0 0.8px, transparent 1.5px);
+    background-position:
+      9px 19px,
+      31px 51px,
+      17px 78px;
+    background-size:
+      43px 89px,
+      43px 89px,
+      43px 89px;
+    background-repeat: repeat;
+    opacity: calc(var(--weather-opacity) * 0.9 * var(--snow-density));
+  }
+
+  .weather-snow-far::before,
+  .weather-snow-far::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-repeat: repeat;
+  }
+
+  /* 中景雪点：稍大稍快。 */
+  .weather-snow-far::before {
+    background-image:
+      radial-gradient(circle, var(--snow-veil) 0 1.1px, transparent 1.9px),
+      radial-gradient(circle, var(--snow-veil) 0 1.3px, transparent 2.1px),
+      radial-gradient(circle, var(--snow-veil) 0 1px, transparent 1.8px),
+      radial-gradient(circle, var(--snow-veil) 0 1.2px, transparent 2px);
+    background-position:
+      21px 17px,
+      58px 43px,
+      9px 71px,
+      44px 96px;
+    background-size:
+      71px 113px,
+      71px 113px,
+      71px 113px,
+      71px 113px;
+    opacity: 0.85;
+  }
+
+  /* 近景雪点：边缘柔一点的软点，下落最快。 */
+  .weather-snow-far::after {
+    background-image:
+      radial-gradient(circle, var(--snow-veil) 0 38%, transparent 100%),
+      radial-gradient(circle, var(--snow-veil) 0 42%, transparent 100%),
+      radial-gradient(circle, var(--snow-veil) 0 34%, transparent 100%),
+      radial-gradient(circle, var(--snow-veil) 0 40%, transparent 100%);
+    background-position:
+      27px 23px,
+      83px 48px,
+      15px 77px,
+      61px 97px;
+    background-size:
+      109px 109px,
+      109px 109px,
+      109px 109px,
+      109px 109px;
+    opacity: 0.8;
+  }
+
+  /* 雪量按强度递增：小雪雪点稀、大雪雪点密（只调浓度，三层景深不变）。 */
+  .weather-scene-frame:is([data-weather-force="0"], [data-weather-force="1"])
+    .weather-snow-far {
+    --snow-density: 0.5;
+  }
+
+  .weather-scene-frame[data-weather-force="2"] .weather-snow-far {
+    --snow-density: 0.78;
+  }
+
+  /* 近景雪花：白核 + 带灰蓝阴影的边缘，落在浅色天空上也分得清；投影只用 box-shadow，不叠 filter。 */
+  .weather-snowflake {
+    /* 横摆幅度与随风漂移量都跟着 --cloud-drift（风速档 1 / 2 / 3.5rem）走。 */
+    --snow-sway: calc(var(--cloud-drift, 1rem) * 0.6 + 10px);
+    --snow-wind: calc(var(--cloud-drift, 1rem) * -5);
+    position: absolute;
+    top: -8%;
+    left: var(--x);
+    width: var(--size);
+    height: var(--size);
+    border-radius: 999px;
+    background: radial-gradient(
+      circle at 38% 35%,
+      var(--snow-core) 0%,
+      var(--snow-color) 36%,
+      var(--snow-shade) 74%,
+      transparent 100%
+    );
+    box-shadow: 0 0 0 0.5px light-dark(var(--snow-shade), transparent);
+    opacity: calc(var(--weather-opacity) * 0.94);
+  }
+
+  /* 雪量按强度递增：小雪 10 片、中雪 14 片、大雪 18 片。粒子按「全覆盖 → 补空 → 再补空」排序，
+     所以只靠 display:none 减量也不会把某一侧清空（DOM 不变，与 coarse 减量取交集）。 */
+  .weather-scene-frame:is([data-weather-force="0"], [data-weather-force="1"])
+    .weather-snowflake:nth-child(n + 11),
+  .weather-scene-frame[data-weather-force="2"]
+    .weather-snowflake:nth-child(n + 15) {
+    display: none;
+  }
+
+  /* 近景散景：两块大周期瓦片各自无缝下落，代替原来的上下往返。 */
+  .weather-snow-near::before,
+  .weather-snow-near::after {
+    content: "";
+    position: absolute;
+    inset: -40% -20%;
+    background-repeat: repeat;
+  }
+
+  .weather-snow-near::before {
+    background-image: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--snow-color) 72%, transparent) 0 34%,
+      color-mix(in srgb, var(--snow-color) 28%, transparent) 52%,
+      transparent 70%
+    );
+    background-position: 12% 18%;
+    background-size: 260px 300px;
+    filter: blur(7px);
+    opacity: calc(var(--weather-opacity) * 0.5);
+  }
+
+  .weather-snow-near::after {
+    background-image: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--snow-color) 56%, transparent) 0 30%,
+      transparent 68%
+    );
+    background-position: 68% 42%;
+    background-size: 180px 220px;
+    opacity: calc(var(--weather-opacity) * 0.3);
+  }
+
+  /*
+   * 雾带：几团大小错落的径向椭圆叠成一条雾带，上下左右都靠渐变本身渐隐
+   * （背板里 filter: none，羽化不能再依赖 blur），横向再罩一层遮罩让两端化开。
+   */
+  .weather-fog {
+    position: absolute;
+    left: -20%;
+    width: 140%;
+    border-radius: 999px;
+    background:
+      radial-gradient(
+        ellipse 28% 42% at 27% 56%,
+        var(--fog-color) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 33% 50% at 56% 46%,
+        var(--fog-color) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 26% 38% at 81% 58%,
+        var(--fog-color) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 50% 62% at 50% 50%,
+        var(--fog-soft) 0%,
+        transparent 100%
+      );
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 22% 78%,
+      transparent
+    );
+    mask-image: linear-gradient(90deg, transparent, #000 22% 78%, transparent);
+    opacity: calc(var(--weather-opacity) * 0.9);
+  }
+
+  .weather-fog-far {
+    top: 12%;
+    height: 5.5rem;
+    filter: blur(24px);
+  }
+
+  .weather-fog-mid {
+    top: 38%;
+    height: 7rem;
+    filter: blur(18px);
+  }
+
+  .weather-fog-near {
+    bottom: 6%;
+    height: 6rem;
+    filter: blur(13px);
+  }
+
+  /* 雾天贴地的积雾：越接近底边越浓，和最下面一条雾带连成一片，而不是悬着的几条带子。 */
+  .weather-scene-frame[data-scene-condition="fog"] .weather-scene-wash::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      transparent 40%,
+      var(--fog-soft) 66%,
+      var(--fog-color) 100%
+    );
+  }
+
+  /*
+   * 雷暴远光：本体保留 22s 低亮度呼吸（weather-cloud-light）；
+   * 两个伪元素是真正的「闪电」——::before 是照亮整片云底的片状闪电（sheet lightning），
+   * ::after 是更亮更集中的放电核心。各自用不同周期（12s / 17s）的短促双脉冲，
+   * 每 12–17 秒亮一下、一下里两次回流闪（真实闪电常见 2–3 次复闪），远低于每秒 3 次的频闪阈值。
+   */
+  .weather-distant-glow {
+    --lightning-color: light-dark(
+      rgb(238 243 255 / 0.95),
+      rgb(216 230 255 / 0.92)
+    );
+    position: absolute;
+    top: 6%;
+    left: 10%;
+    width: 48%;
+    height: 38%;
+    border-radius: 50%;
+    background: radial-gradient(
+      ellipse at 50% 45%,
+      var(--storm-glow) 0%,
+      transparent 68%
+    );
+    filter: blur(16px);
+    opacity: calc(var(--weather-opacity) * 0.06);
+  }
+
+  /*
+   * 两个伪元素不再各跑各的动画，而是读 body 上同一个闪电时钟（--weather-lightning-sheet / -core，0–1 的亮度电平）：
+   * 天空亮到几分，卡片、页头、底栏就在同一帧亮到几分。不注册 @property 时取不到值，回落为 0（全黑）。
+   */
+  .weather-distant-glow::before,
+  .weather-distant-glow::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  /* 片状闪电：比本体更宽，位置略偏右，像云层后面另一处在打闪。 */
+  .weather-distant-glow::before {
+    inset: -34% -18%;
+    background: radial-gradient(
+      ellipse 54% 60% at 62% 40%,
+      var(--lightning-color) 0%,
+      var(--storm-glow) 34%,
+      transparent 72%
+    );
+    opacity: calc(var(--weather-lightning-sheet, 0) * 0.5);
+    transform: scale(calc(1 + var(--weather-lightning-sheet, 0) * 0.05));
+  }
+
+  /* 放电核心：小而亮。亮起来时从 0.92 撑到 1，熄灭时再缩回去。 */
+  .weather-distant-glow::after {
+    inset: 8% 30% 22% 34%;
+    background: radial-gradient(
+      ellipse 42% 46% at 54% 46%,
+      #ffffff 0%,
+      var(--lightning-color) 26%,
+      transparent 74%
+    );
+    opacity: calc(var(--weather-lightning-core, 0) * 0.85);
+    transform: scale(
+      calc(0.92 + min(var(--weather-lightning-core, 0) * 3, 1) * 0.08)
+    );
+  }
+
+  /* 静态剪影与 unknown 静息球：补齐定位尺寸与上下体积层次。 */
+  .weather-still-orb {
+    position: absolute;
+    top: 10%;
+    left: 10%;
+    width: 18rem;
+    height: 18rem;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle at 42% 40%,
+      var(--sky-glow) 0%,
+      var(--light-halo) 34%,
+      transparent 70%
+    );
+    opacity: 0.92;
+  }
+
+  .weather-still-orb::before {
+    content: "";
+    position: absolute;
+    inset: 36% -18% 18%;
+    border-radius: 999px;
+    background: radial-gradient(ellipse, var(--cloud-body) 0%, transparent 72%);
+    filter: blur(8px);
+  }
+
+  .weather-static-orb {
+    position: absolute;
+    top: var(--celestial-y, 24%);
+    left: var(--celestial-x, 78%);
+    width: 20rem;
+    height: 20rem;
+    margin: -10rem 0 0 -10rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--light-halo) 0%, transparent 70%);
+    opacity: 0.88;
+  }
+
+  .weather-static-sun::before {
+    content: "";
+    position: absolute;
+    inset: 18%;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--light-warm) 0%, transparent 68%);
+  }
+
+  .weather-static-sun::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 4.6rem;
+    height: 4.6rem;
+    margin: -2.3rem 0 0 -2.3rem;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle at 46% 44%,
+      #fffdf4 0%,
+      #ffefc6 55%,
+      rgb(255 228 164 / 0) 78%
+    );
+  }
+
+  .weather-static-moon {
+    width: 12rem;
+    height: 12rem;
+    margin: -6rem 0 0 -6rem;
+    background: radial-gradient(circle, var(--moon-halo) 0%, transparent 68%);
+  }
+
+  .weather-static-cloud {
+    position: absolute;
+    top: 14%;
+    left: 10%;
+    width: 20rem;
+    height: 6rem;
+    border-radius: 999px;
+    background: radial-gradient(
+      ellipse 64% 74% at 50% 56%,
+      var(--cloud-body) 0%,
+      var(--cloud-body) 38%,
+      transparent 78%
+    );
+    filter: blur(2.5px);
+    opacity: calc(var(--weather-opacity) * 0.9);
+  }
+
+  .weather-static-clear-day .weather-static-cloud {
+    top: 52%;
+    left: 12%;
+    width: 14rem;
+    opacity: calc(var(--weather-opacity) * 0.34);
+  }
+
+  .weather-static-stars {
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(
+        circle at 22% 24%,
+        rgb(244 249 255 / 0.72) 0 1.2px,
+        transparent 1.8px
+      ),
+      radial-gradient(
+        circle at 68% 18%,
+        rgb(186 218 255 / 0.62) 0 1px,
+        transparent 1.6px
+      );
+    background-size:
+      74px 82px,
+      53px 67px;
+    opacity: calc(var(--weather-opacity) * 0.85);
+    -webkit-mask-image: radial-gradient(
+      ellipse at 50% 40%,
+      #000 32%,
+      transparent 90%
+    );
+    mask-image: radial-gradient(ellipse at 50% 40%, #000 32%, transparent 90%);
+  }
+
+  .weather-static-detail-cloudy,
+  .weather-static-detail-rain,
+  .weather-static-detail-snow,
+  .weather-static-detail-fog,
+  .weather-static-detail-thunderstorm {
+    position: absolute;
+    inset: 14% 4% 8%;
+    pointer-events: none;
+  }
+
+  .weather-static-detail-rain,
+  .weather-static-detail-thunderstorm {
+    background-image:
+      repeating-linear-gradient(
+        102deg,
+        transparent 0 12px,
+        var(--rain-streak-far) 12px 13px,
+        transparent 13px 29px
+      ),
+      repeating-linear-gradient(
+        102deg,
+        transparent 0 23px,
+        var(--rain-streak) 23px 24.5px,
+        transparent 24.5px 47px
+      );
+    opacity: 0.66;
+    -webkit-mask-image: linear-gradient(
+      180deg,
+      transparent,
+      #000 18% 84%,
+      transparent
+    );
+    mask-image: linear-gradient(180deg, transparent, #000 18% 84%, transparent);
+  }
+
+  .weather-static-detail-snow {
+    background-image:
+      radial-gradient(
+        circle,
+        color-mix(in srgb, var(--snow-color) 78%, transparent) 0 1.6px,
+        transparent 2.3px
+      ),
+      radial-gradient(circle, var(--snow-color) 0 2.3px, transparent 3.2px);
+    background-position:
+      0 0,
+      21px 29px;
+    background-size:
+      46px 54px,
+      83px 97px;
+    opacity: 0.68;
+    -webkit-mask-image: radial-gradient(
+      ellipse at 50% 45%,
+      #000 30%,
+      transparent 92%
+    );
+    mask-image: radial-gradient(ellipse at 50% 45%, #000 30%, transparent 92%);
+  }
+
+  .weather-static-detail-fog {
+    background: linear-gradient(
+      180deg,
+      transparent 8%,
+      var(--fog-soft) 34%,
+      var(--fog-color) 62%,
+      transparent 92%
+    );
+    filter: blur(14px);
+    opacity: 0.86;
+  }
+
+  .weather-static-detail-cloudy {
+    background:
+      radial-gradient(
+        ellipse 42% 32% at 24% 68%,
+        var(--cloud-hi) 0%,
+        transparent 72%
+      ),
+      radial-gradient(
+        ellipse 48% 38% at 78% 34%,
+        var(--cloud-body) 0%,
+        transparent 74%
+      );
+    filter: blur(10px);
+    opacity: 0.86;
+  }
+
+  /*
+   * 深色站点（显式选择）：天空本身就是深色的。原来是「亮天色 + 厚面纱」，面纱稍薄背板就变成中灰蓝，
+   * 浅色小字掉到 2.5:1；现在天色直接给深色，面纱只做很轻的均匀压暗，雨丝 / 雪花 / 云反而看得更清楚。
+   * 雪与云用独立冰雪色，绝不绑 --card 变黑。
+   */
+  [data-theme="dark"] .weather-scene-frame {
+    --sky-top: #152238;
+    --sky-mid: #1f3049;
+    --sky-horizon: #324863;
+    --sky-glow: rgb(120 160 220 / 0.14);
+    --cloud-hi: rgb(222 234 250 / 0.78);
+    --cloud-body: rgb(156 176 202 / 0.68);
+    --cloud-shade: rgb(20 30 48 / 0.42);
+    --snow-color: #f0f7ff;
+    --snow-core: #ffffff;
+    --snow-shade: rgb(150 184 222 / 0.55);
+    --snow-veil: rgb(220 236 255 / 0.1);
+    --rain-streak: rgb(178 208 240 / 0.68);
+    --rain-streak-far: rgb(150 182 220 / 0.5);
+    --rain-ripple: rgb(176 210 244 / 0.62);
+    --fog-color: rgb(160 178 200 / 0.3);
+    --fog-soft: rgb(202 216 234 / 0.18);
+  }
+
+  /*
+   * 深色站点的白天按天气分天色：晴 > 雪 > 多云 > 雨 > 雾 > 雷暴，由亮到暗，地平线都比天顶亮一档。
+   * 只接管 data-scene-phase="day"（正午前后）：晨昏有自己的 light-dark 色板，夜晚由下面的 night 块负责。
+   * 特异性压过按 WMO 分的亮天色（含挂在 .weather-scene 上的兼容写法）。
+   */
+
+  [data-theme="dark"]
+    .weather-scene-frame[data-scene-condition="clear"][data-scene-phase="day"] {
+    --sky-top: #16294a;
+    --sky-mid: #223d64;
+    --sky-horizon: #3d5f8c;
+    --sky-glow: rgb(255 214 150 / 0.2);
+  }
+
+  [data-theme="dark"]
+    .weather-scene-frame[data-scene-condition="snow"][data-scene-phase="day"] {
+    --sky-top: #141e30;
+    --sky-mid: #1d2c44;
+    --sky-horizon: #2e4160;
+    --sky-glow: rgb(214 230 250 / 0.14);
+  }
+
+  [data-theme="dark"]
+    .weather-scene-frame[data-scene-condition="cloudy"][data-scene-phase="day"] {
+    --sky-top: #141e2e;
+    --sky-mid: #1d2a3d;
+    --sky-horizon: #2c3d52;
+    --sky-glow: rgb(170 190 220 / 0.12);
+  }
+
+  [data-theme="dark"]
+    .weather-scene-frame[data-scene-condition="rain"][data-scene-phase="day"] {
+    --sky-top: #0f1725;
+    --sky-mid: #162132;
+    --sky-horizon: #243347;
+    --sky-glow: rgb(120 160 220 / 0.1);
+  }
+
+  [data-theme="dark"]
+    .weather-scene-frame[data-scene-condition="fog"][data-scene-phase="day"] {
+    --sky-top: #1b2029;
+    --sky-mid: #252c37;
+    --sky-horizon: #36404e;
+    --sky-glow: rgb(180 196 214 / 0.12);
+  }
+
+  [data-theme="dark"]
+    .weather-scene-frame[data-scene-condition="thunderstorm"][data-scene-phase="day"] {
+    --sky-top: #090d15;
+    --sky-mid: #101724;
+    --sky-horizon: #1b2635;
+    --sky-glow: rgb(150 170 210 / 0.1);
+  }
+
+  [data-theme="dark"] .weather-scene-frame[data-scene-day="night"] {
+    --sky-top: #101d36;
+    --sky-mid: #1c3152;
+    --sky-horizon: #314b6d;
+    --cloud-hi: rgb(186 206 236 / 0.56);
+    --cloud-body: rgb(96 120 154 / 0.62);
+  }
+
+  /*
+   * 深色站点的云按天气取色：雪、多云、雾的云是深色的，夜晚也沿用（写在 night 块之后；雨 / 雷暴见 .weather-clouds-heavy），
+   * 否则一大片亮灰的冰雪云会把深色背板重新染成中灰蓝，浅色小字又掉到 2–3:1。
+   */
+
+  [data-theme="dark"] .weather-scene-frame[data-scene-condition="snow"] {
+    --cloud-hi: rgb(96 118 152 / 0.24);
+    --cloud-body: rgb(44 58 84 / 0.5);
+    --cloud-shade: rgb(8 12 22 / 0.5);
+    --cloud-density: 0.6;
+  }
+
+  [data-theme="dark"] .weather-scene-frame[data-scene-condition="cloudy"] {
+    --cloud-hi: rgb(196 212 236 / 0.7);
+    --cloud-body: rgb(130 148 176 / 0.7);
+    --cloud-shade: rgb(6 10 18 / 0.46);
+  }
+
+  [data-theme="dark"] .weather-scene-frame[data-scene-condition="fog"] {
+    --cloud-hi: rgb(176 190 210 / 0.5);
+    --cloud-body: rgb(150 164 184 / 0.5);
+    --cloud-shade: rgb(8 12 18 / 0.4);
+  }
+
+  /* 系统深色回退（脚本尚未写 data-theme）：与上面显式深色保持同一套天气变量。 */
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme]) .weather-scene-frame {
+      --sky-top: #152238;
+      --sky-mid: #1f3049;
+      --sky-horizon: #324863;
+      --sky-glow: rgb(120 160 220 / 0.14);
+      --cloud-hi: rgb(222 234 250 / 0.78);
+      --cloud-body: rgb(156 176 202 / 0.68);
+      --cloud-shade: rgb(20 30 48 / 0.42);
+      --snow-color: #f0f7ff;
+      --snow-core: #ffffff;
+      --snow-shade: rgb(150 184 222 / 0.55);
+      --snow-veil: rgb(220 236 255 / 0.1);
+      --rain-streak: rgb(178 208 240 / 0.68);
+      --rain-streak-far: rgb(150 182 220 / 0.5);
+      --rain-ripple: rgb(176 210 244 / 0.62);
+      --fog-color: rgb(160 178 200 / 0.3);
+      --fog-soft: rgb(202 216 234 / 0.18);
+    }
+
+    /*
+     * 深色站点的白天按天气分天色：晴 > 雪 > 多云 > 雨 > 雾 > 雷暴，由亮到暗，地平线都比天顶亮一档。
+     * 只接管 data-scene-phase="day"（正午前后）：晨昏有自己的 light-dark 色板，夜晚由下面的 night 块负责。
+     * 特异性压过按 WMO 分的亮天色（含挂在 .weather-scene 上的兼容写法）。
+     */
+
+    html:not([data-theme])
+      .weather-scene-frame[data-scene-condition="clear"][data-scene-phase="day"] {
+      --sky-top: #16294a;
+      --sky-mid: #223d64;
+      --sky-horizon: #3d5f8c;
+      --sky-glow: rgb(255 214 150 / 0.2);
+    }
+
+    html:not([data-theme])
+      .weather-scene-frame[data-scene-condition="snow"][data-scene-phase="day"] {
+      --sky-top: #141e30;
+      --sky-mid: #1d2c44;
+      --sky-horizon: #2e4160;
+      --sky-glow: rgb(214 230 250 / 0.14);
+    }
+
+    html:not([data-theme])
+      .weather-scene-frame[data-scene-condition="cloudy"][data-scene-phase="day"] {
+      --sky-top: #141e2e;
+      --sky-mid: #1d2a3d;
+      --sky-horizon: #2c3d52;
+      --sky-glow: rgb(170 190 220 / 0.12);
+    }
+
+    html:not([data-theme])
+      .weather-scene-frame[data-scene-condition="rain"][data-scene-phase="day"] {
+      --sky-top: #0f1725;
+      --sky-mid: #162132;
+      --sky-horizon: #243347;
+      --sky-glow: rgb(120 160 220 / 0.1);
+    }
+
+    html:not([data-theme])
+      .weather-scene-frame[data-scene-condition="fog"][data-scene-phase="day"] {
+      --sky-top: #1b2029;
+      --sky-mid: #252c37;
+      --sky-horizon: #36404e;
+      --sky-glow: rgb(180 196 214 / 0.12);
+    }
+
+    html:not([data-theme])
+      .weather-scene-frame[data-scene-condition="thunderstorm"][data-scene-phase="day"] {
+      --sky-top: #090d15;
+      --sky-mid: #101724;
+      --sky-horizon: #1b2635;
+      --sky-glow: rgb(150 170 210 / 0.1);
+    }
+
+    html:not([data-theme]) .weather-scene-frame[data-scene-day="night"] {
+      --sky-top: #101d36;
+      --sky-mid: #1c3152;
+      --sky-horizon: #314b6d;
+      --cloud-hi: rgb(186 206 236 / 0.56);
+      --cloud-body: rgb(96 120 154 / 0.62);
+    }
+
+    /*
+     * 深色站点的云按天气取色：雪、多云、雾的云是深色的，夜晚也沿用（写在 night 块之后；雨 / 雷暴见 .weather-clouds-heavy），
+     * 否则一大片亮灰的冰雪云会把深色背板重新染成中灰蓝，浅色小字又掉到 2–3:1。
+     */
+
+    html:not([data-theme]) .weather-scene-frame[data-scene-condition="snow"] {
+      --cloud-hi: rgb(96 118 152 / 0.24);
+      --cloud-body: rgb(44 58 84 / 0.5);
+      --cloud-shade: rgb(8 12 22 / 0.5);
+      --cloud-density: 0.6;
+    }
+
+    html:not([data-theme]) .weather-scene-frame[data-scene-condition="cloudy"] {
+      --cloud-hi: rgb(196 212 236 / 0.7);
+      --cloud-body: rgb(130 148 176 / 0.7);
+      --cloud-shade: rgb(6 10 18 / 0.46);
+    }
+
+    html:not([data-theme]) .weather-scene-frame[data-scene-condition="fog"] {
+      --cloud-hi: rgb(176 190 210 / 0.5);
+      --cloud-body: rgb(150 164 184 / 0.5);
+      --cloud-shade: rgb(8 12 18 / 0.4);
+    }
+  }
+
+  /*
+   * 晨昏（data-scene-phase 由组件按观测时刻估算，只在白天出现）：
+   * 只换天顶到地平线的色温与光晕，云、雨、雪沿用各自条件的色板。
+   * 写在深色主题规则之后、再带一个属性选择器压过 WMO 2/3 的白天色板，两套主题、各种云量都能看到晚霞。
+   */
+  .weather-scene-frame[data-scene-day="day"][data-scene-phase="dawn"] {
+    --sky-top: light-dark(#6f88b0, #26395a);
+    --sky-mid: light-dark(#b7b6cc, #4d5a82);
+    --sky-horizon: light-dark(#f0cbb6, #a8807e);
+    --sky-glow: light-dark(rgb(255 216 182 / 0.62), rgb(255 200 160 / 0.3));
+    /* 太阳贴着地平线：黎明从左边升起，黄昏在右边落下，光晕跟着太阳走。 */
+    --celestial-x: 16%;
+    --celestial-y: 54%;
+  }
+
+  .weather-scene-frame[data-scene-day="day"][data-scene-phase="dusk"] {
+    --sky-top: light-dark(#5c6a98, #2b2f58);
+    --sky-mid: light-dark(#b48fa4, #6a5078);
+    --sky-horizon: light-dark(#f1b083, #b6806c);
+    --sky-glow: light-dark(rgb(255 188 132 / 0.68), rgb(255 176 120 / 0.32));
+    --celestial-x: 84%;
+    --celestial-y: 52%;
+  }
+
+  /* 雨雪雾天的晨昏要收敛得多：天顶仍是各自的灰蓝，只有地平线透出一点暖光。 */
+  .weather-scene-frame[data-scene-day="day"]:is(
+      [data-scene-condition="rain"],
+      [data-scene-condition="snow"],
+      [data-scene-condition="fog"],
+      [data-scene-condition="thunderstorm"]
+    )[data-scene-phase="dawn"] {
+    --sky-top: light-dark(#66788f, #27354e);
+    --sky-mid: light-dark(#a9aab8, #4a5478);
+    --sky-horizon: light-dark(#e2c2ad, #8d7a82);
+  }
+
+  .weather-scene-frame[data-scene-day="day"]:is(
+      [data-scene-condition="rain"],
+      [data-scene-condition="snow"],
+      [data-scene-condition="fog"],
+      [data-scene-condition="thunderstorm"]
+    )[data-scene-phase="dusk"] {
+    --sky-top: light-dark(#56637f, #26324e);
+    --sky-mid: light-dark(#9a94a6, #4f5378);
+    --sky-horizon: light-dark(#d8b49c, #8f7380);
+  }
+
+  /* 所有天气循环动画只在「用户允许动态 + 场景 ambient 开启动画」时挂载。 */
+  @media (prefers-reduced-motion: no-preference) {
+    .weather-scene[data-animated="true"] .weather-sun-rays {
+      animation: weather-corona-turn 26s ease-in-out infinite;
+    }
+
+    .weather-scene[data-animated="true"] .weather-sun-corona,
+    .weather-scene[data-animated="true"] .weather-sun-core {
+      animation: weather-light-breathe 16s ease-in-out infinite alternate;
+    }
+
+    .weather-scene[data-animated="true"] .weather-cloud-lane-far {
+      animation: weather-cloud-drift var(--cloud-lane-speed) linear -40s
+        infinite;
+    }
+
+    .weather-scene[data-animated="true"] .weather-cloud-lane-mid {
+      animation: weather-cloud-drift var(--cloud-lane-speed) linear -30s
+        infinite;
+    }
+
+    .weather-scene[data-animated="true"] .weather-cloud-lane-near {
+      animation: weather-cloud-drift var(--cloud-lane-speed) linear -50s
+        infinite;
+    }
+
+    /* 雨幕三层各自 linear 无缝下落；周期互质（0.34/0.37/0.41s），三层相对相位不会一起循环。 */
+    .weather-scene[data-animated="true"] .weather-rain-veil {
+      animation: weather-rain-veil-flow calc(0.41s * var(--motion-scale, 1))
+        linear infinite;
+    }
+
+    .weather-scene[data-animated="true"] .weather-rain-veil::before {
+      animation: weather-rain-sheet-near calc(0.34s * var(--motion-scale, 1))
+        linear infinite;
+    }
+
+    .weather-scene[data-animated="true"] .weather-rain-veil::after {
+      animation: weather-rain-sheet-mid calc(0.37s * var(--motion-scale, 1))
+        linear infinite;
+    }
+
+    /* 近景大水滴：位移 = 瓦片纵向周期（400 / 520px），是雨幕里最快的一层。 */
+    .weather-scene[data-animated="true"] .weather-rain-near::before {
+      animation: weather-rain-near-drop calc(0.26s * var(--motion-scale, 1))
+        linear infinite;
+    }
+
+    .weather-scene[data-animated="true"] .weather-rain-near::after {
+      animation: weather-rain-near-blur calc(0.3s * var(--motion-scale, 1))
+        linear infinite;
+    }
+
+    .weather-scene[data-animated="true"] .weather-raindrop {
+      animation: weather-rainfall var(--duration) linear var(--delay) infinite;
+    }
+
+    /*
+     * 雨势起伏（阵风）：雨幕与近景水滴的透明度各自在十几秒里缓慢起伏，周期互质（17s / 11s），
+     * 叠在一起像一阵大一阵小的雨，而不是恒定不变的雨帘；只动 opacity，不碰下落周期。
+     */
+    .weather-scene[data-animated="true"] .weather-rain-streaks {
+      animation: weather-rain-gust 17s ease-in-out -4s infinite alternate;
+    }
+
+    /* 天气切换 / 首次进入：天空很慢地推近 1.025 → 1，ease-out 收住，不改变各层共享的 0.85s 透明度淡化。 */
+    .weather-scene[data-animated="true"] .weather-scene-content {
+      animation: weather-scene-settle 1.8s cubic-bezier(0.22, 0.61, 0.36, 1)
+        both;
+    }
+
+    /* 天光晕的慢呼吸：26s 一个往返，只动整层透明度（合成器），暗角最坏情况仍按不透明上限审计。 */
+    .weather-scene[data-animated="true"] .weather-grade {
+      animation: weather-grade-breathe 26s ease-in-out -9s infinite alternate;
+    }
+
+    /* 体积光缓慢漂移：十几秒才走几像素，像云缝里的光在动。 */
+    .weather-scene[data-animated="true"] .weather-light-shafts::before {
+      animation: weather-shaft-drift 34s ease-in-out -6s infinite alternate;
+    }
+
+    .weather-scene[data-animated="true"] .weather-light-shafts::after {
+      animation: weather-shaft-drift 47s ease-in-out -21s infinite alternate;
+    }
+
+    /* 滚动微视差（渐进增强）：内容滚过一屏，云只下沉 4dvh，天空显得比内容更远。 */
+    @supports (animation-timeline: scroll()) {
+      .weather-scene[data-animated="true"] .weather-clouds {
+        animation: weather-sky-parallax auto linear both;
+        animation-timeline: scroll(root);
+      }
+    }
+
+    .weather-scene[data-animated="true"] .weather-rain-near {
+      animation: weather-rain-gust-near 11s ease-in-out -7s infinite alternate;
+    }
+
+    .weather-scene[data-animated="true"] .weather-ripple {
+      animation: weather-ripple-grow var(--duration) ease-out var(--delay)
+        infinite;
+    }
+
+    .weather-scene[data-animated="true"] .weather-rain-streak {
+      animation: weather-rain-streak-fall var(--duration, 1.6s) linear
+        var(--delay, 0s) infinite;
+    }
+
+    /* 远雪三层：位移 = 各自瓦片纵向周期（89 / 113 / 109px），linear 无缝下落，越近越快；不再上下往返。 */
+    .weather-scene[data-animated="true"] .weather-snow-far {
+      animation: weather-snow-veil calc(2.4s * var(--motion-scale, 1)) linear
+        infinite;
+    }
+
+    .weather-scene[data-animated="true"] .weather-snow-far::before {
+      animation: weather-snow-veil-mid calc(1.5s * var(--motion-scale, 1))
+        linear infinite;
+    }
+
+    .weather-scene[data-animated="true"] .weather-snow-far::after {
+      animation: weather-snow-veil-near calc(0.9s * var(--motion-scale, 1))
+        linear infinite;
+    }
+
+    /* 近景散景（最大最近的虚焦雪片）下落最快，同样整周期无缝。 */
+    .weather-scene[data-animated="true"] .weather-snow-near::before {
+      animation: weather-snow-bokeh calc(2.2s * var(--motion-scale, 1)) linear
+        infinite;
+    }
+
+    .weather-scene[data-animated="true"] .weather-snow-near::after {
+      animation: weather-snow-bokeh-soft calc(1.8s * var(--motion-scale, 1))
+        linear infinite;
+    }
+
+    .weather-scene[data-animated="true"] .weather-snowflake {
+      animation: weather-snowfall var(--duration) linear var(--delay) infinite;
+    }
+
+    .weather-scene[data-animated="true"] .weather-star {
+      animation: weather-starlight 6.4s ease-in-out var(--delay) infinite
+        alternate;
+    }
+
+    /* 雾团慢慢横漂：行程 ±9%，周期 70–110s，半个周期里基本只朝一个方向走。 */
+    .weather-scene[data-animated="true"] .weather-fog {
+      animation: weather-fog-drift 90s ease-in-out infinite alternate;
+    }
+
+    .weather-scene[data-animated="true"] .weather-fog-mid {
+      animation-duration: 110s;
+      animation-delay: -30s;
+    }
+
+    .weather-scene[data-animated="true"] .weather-fog-near {
+      animation-duration: 70s;
+      animation-delay: -18s;
+    }
+
+    .weather-scene[data-animated="true"] .weather-distant-glow {
+      animation: weather-cloud-light 22s ease-in-out infinite;
+    }
+
+    /* 触控设备没有全局时钟（见文件末尾的说明）：远光自己闪，只动 opacity / transform，完全交给合成器。 */
+    @media (hover: none), (pointer: coarse) {
+      .weather-scene[data-animated="true"] .weather-distant-glow::before {
+        animation: weather-lightning-sheet-flash 12s linear infinite;
+      }
+
+      .weather-scene[data-animated="true"] .weather-distant-glow::after {
+        animation: weather-lightning-core-flash 17s linear -6s infinite;
+      }
+    }
+
+    /* 轻柔档放慢粒子：简写里的 --duration / --delay 被测试锁死，放慢用 longhand 叠加；
+       选择器多带一层 .weather-scene-frame 提高特异性，压过上面的 animation 简写。 */
+    .weather-scene[data-animated="true"]
+      .weather-scene-frame[data-intensity="subtle"]
+      :is(
+        .weather-raindrop,
+        .weather-rain-streak,
+        .weather-ripple,
+        .weather-snowflake
+      ) {
+      animation-duration: calc(var(--duration, 1.6s) * var(--motion-scale, 1));
+    }
+  }
+
+  /* 小角度摇曳与呼吸，不整圈风车旋转；圆心始终不动。 */
+  @keyframes weather-corona-turn {
+    0%,
+    100% {
+      transform: rotate(-4deg) scale(0.98);
+      opacity: calc(var(--weather-opacity) * 0.34);
+    }
+    50% {
+      transform: rotate(4deg) scale(1.05);
+      opacity: calc(var(--weather-opacity) * 0.46);
+    }
+  }
+
+  @keyframes weather-light-breathe {
+    from {
+      transform: scale(0.96);
+      opacity: calc(var(--weather-opacity) * 0.56);
+    }
+    to {
+      transform: scale(1.05);
+      opacity: calc(var(--weather-opacity) * 0.78);
+    }
+  }
+
+  /*
+   * 云的漂移：车道向左平移恰好一个自身宽度（-100%，回声副本接上），linear 循环无缝；
+   * 速度由车道上的 --cloud-lane-speed 按 --cloud-drift 缩放。风向与雨丝（往左下落）、雪花、云影一致。
+   */
+  @keyframes weather-cloud-drift {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-100%, 0, 0);
+    }
+  }
+
+  /*
+   * 雨幕三层：位移距离 = 各自瓦片的纵向周期（139 / 211 / 307px），linear 循环时首尾图案重合，没有跳帧。
+   * 本体带着风向角旋转并沿自身纵轴下落；伪元素处在本体的坐标系里，只做纵向平移。
+   */
+  @keyframes weather-rain-veil-flow {
+    from {
+      transform: rotate(var(--rain-angle, 12deg)) translate3d(0, -139px, 0);
+    }
+    to {
+      transform: rotate(var(--rain-angle, 12deg)) translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes weather-rain-near-drop {
+    from {
+      transform: rotate(var(--rain-angle, 12deg)) translate3d(0, -400px, 0);
+    }
+    to {
+      transform: rotate(var(--rain-angle, 12deg)) translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes weather-grade-breathe {
+    from {
+      opacity: 0.82;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* 天空推近：只在场景帧挂载时播放一次（both），scale 只在合成器上。 */
+  @keyframes weather-scene-settle {
+    from {
+      transform: scale(1.025);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+
+  /* 体积光：平移与转角都很小，透明度轻轻起伏；两条光带共用一组关键帧，各自的角度 / 偏移走变量。 */
+  @keyframes weather-shaft-drift {
+    from {
+      transform: translateX(-50%) rotate(var(--shaft-rotate, 22deg))
+        translateX(var(--shaft-offset, 0rem)) translate3d(0, 0, 0);
+      opacity: 0.62;
+    }
+    to {
+      transform: translateX(-50%)
+        rotate(calc(var(--shaft-rotate, 22deg) + 2.5deg))
+        translateX(var(--shaft-offset, 0rem)) translate3d(-2.5rem, 0, 0);
+      opacity: 0.95;
+    }
+  }
+
+  /* 滚动微视差：位移 = 4dvh，滚动时间轴驱动，无独立周期。 */
+  @keyframes weather-sky-parallax {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(0, 4dvh, 0);
+    }
+  }
+
+  /* 雨势起伏：雨幕 0.84–1、近景 0.8–1，ease-in-out 往返，幅度小到不影响可读性。 */
+  @keyframes weather-rain-gust {
+    from {
+      opacity: 0.84;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes weather-rain-gust-near {
+    from {
+      opacity: 0.8;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes weather-rain-near-blur {
+    from {
+      transform: rotate(var(--rain-angle, 12deg)) translate3d(0, -520px, 0);
+    }
+    to {
+      transform: rotate(var(--rain-angle, 12deg)) translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes weather-rain-sheet-mid {
+    from {
+      transform: translate3d(0, -211px, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes weather-rain-sheet-near {
+    from {
+      transform: translate3d(0, -307px, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes weather-rainfall {
+    0% {
+      transform: rotate(var(--rain-angle, 12deg)) translate3d(0, -20dvh, 0);
+      opacity: 0;
+    }
+    14% {
+      opacity: calc(
+        var(--opacity, 0.3) * var(--weather-opacity, 0.72) *
+          var(--rain-energy, 1) * var(--streak-visibility, 1)
+      );
+    }
+    86% {
+      opacity: calc(
+        var(--opacity, 0.3) * var(--weather-opacity, 0.72) *
+          var(--rain-energy, 1) * var(--streak-visibility, 1)
+      );
+    }
+    100% {
+      transform: rotate(var(--rain-angle, 12deg)) translate3d(0, 120dvh, 0);
+      opacity: 0;
+    }
+  }
+
+  @keyframes weather-ripple-grow {
+    0% {
+      transform: translateX(-50%) scale(0.35);
+      opacity: 0;
+    }
+    24% {
+      opacity: calc(var(--weather-opacity, 0.72) * 0.42);
+    }
+    100% {
+      transform: translateX(-50%) scale(1.65);
+      opacity: 0;
+    }
+  }
+
+  /* 首尾透明：透明度包络在雨丝进入/离开视口外完成，位移方向与自身倾角严格平行。 */
+  @keyframes weather-rain-streak-fall {
+    0% {
+      transform: rotate(var(--rain-angle, 12deg)) translate3d(0, -24dvh, 0);
+      opacity: 0;
+    }
+    14% {
+      opacity: calc(
+        var(--opacity, 0.4) * var(--weather-opacity, 0.72) *
+          var(--rain-energy, 1) * var(--streak-visibility, 1) *
+          var(--streak-depth, 1)
+      );
+    }
+    86% {
+      opacity: calc(
+        var(--opacity, 0.4) * var(--weather-opacity, 0.72) *
+          var(--rain-energy, 1) * var(--streak-visibility, 1) *
+          var(--streak-depth, 1)
+      );
+    }
+    100% {
+      transform: rotate(var(--rain-angle, 12deg)) translate3d(0, 124dvh, 0);
+      opacity: 0;
+    }
+  }
+
+  /* 与雨丝共用 --duration/--delay，只在水花落点后的周期前 20% 内绽放，其余 80% 保持 0。 */
+  @keyframes weather-rain-impact-ring {
+    0% {
+      transform: translate(-50%, -50%) scale(0.35, 0.4);
+      opacity: 0;
+    }
+    3% {
+      transform: translate(-50%, -50%) scale(0.68, 0.72);
+      opacity: calc(var(--opacity, 0.5) * var(--impact-strength, 0.78));
+    }
+    11% {
+      transform: translate(-50%, -50%) scale(1.08, 1);
+      opacity: calc(var(--opacity, 0.5) * var(--impact-strength, 0.78) * 0.5);
+    }
+    20% {
+      transform: translate(-50%, -50%) scale(1.38, 1.28);
+      opacity: 0;
+    }
+    100% {
+      transform: translate(-50%, -50%) scale(1.38, 1.28);
+      opacity: 0;
+    }
+  }
+
+  @keyframes weather-rain-impact-spray {
+    0% {
+      transform: translateX(-50%) translate3d(0, 2px, 0) scale(0.6);
+      opacity: 0;
+    }
+    3% {
+      transform: translateX(-50%) translate3d(0, -2px, 0) scale(1);
+      opacity: calc(var(--opacity, 0.5) * var(--impact-strength, 0.78) * 0.9);
+    }
+    11% {
+      transform: translateX(-50%) translate3d(0, -7px, 0) scale(1.12);
+      opacity: calc(var(--opacity, 0.5) * var(--impact-strength, 0.78) * 0.45);
+    }
+    20% {
+      transform: translateX(-50%) translate3d(0, -10px, 0) scale(1.2);
+      opacity: 0;
+    }
+    100% {
+      transform: translateX(-50%) translate3d(0, -10px, 0) scale(1.2);
+      opacity: 0;
+    }
+  }
+
+  @keyframes weather-rain-impact-jet {
+    0% {
+      transform: translateX(-50%) scaleY(0.12);
+      opacity: 0;
+    }
+    3% {
+      transform: translateX(-50%) scaleY(0.9);
+      opacity: calc(var(--opacity, 0.5) * var(--impact-strength, 0.78) * 0.85);
+    }
+    10% {
+      transform: translateX(-50%) scaleY(1.08);
+      opacity: calc(var(--opacity, 0.5) * var(--impact-strength, 0.78) * 0.4);
+    }
+    18% {
+      transform: translateX(-50%) scaleY(0.25);
+      opacity: 0;
+    }
+    100% {
+      transform: translateX(-50%) scaleY(0.25);
+      opacity: 0;
+    }
+  }
+
+  /* 远雪/散景：位移距离 = 瓦片纵向周期，linear 循环首尾图案重合。 */
+  @keyframes weather-snow-veil {
+    from {
+      transform: translate3d(0, -89px, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes weather-snow-veil-mid {
+    from {
+      transform: translate3d(0, -113px, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes weather-snow-veil-near {
+    from {
+      transform: translate3d(0, -109px, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes weather-snow-bokeh {
+    from {
+      transform: translate3d(0, -300px, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes weather-snow-bokeh-soft {
+    from {
+      transform: translate3d(0, -220px, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  /*
+   * 雪花：纵向匀速（linear）从 -16dvh 落到 118dvh；横向 = 每片固定的 leaning + 随风向下漂 + 正弦摆动，
+   * 用 8 段折线逼近一条正弦（每段 12.5%），纵向速度始终恒定，不再整条 ease-in-out 一顿一顿。
+   * 横摆（--snow-sway）与漂移（--snow-wind）都取自 --cloud-drift：风大雪飘得又远又晃，风小几乎直落。
+   */
+  @keyframes weather-snowfall {
+    0% {
+      transform: translate3d(var(--drift, 16px), -16dvh, 0);
+      opacity: 0;
+    }
+    12% {
+      opacity: calc(var(--weather-opacity, 0.72) * 0.94);
+    }
+    12.5% {
+      transform: translate3d(
+        calc(
+          var(--drift, 16px) + var(--snow-wind) * 0.125 + var(--snow-sway) *
+            0.707
+        ),
+        0.75dvh,
+        0
+      );
+    }
+    25% {
+      transform: translate3d(
+        calc(var(--drift, 16px) + var(--snow-wind) * 0.25 + var(--snow-sway)),
+        17.5dvh,
+        0
+      );
+    }
+    37.5% {
+      transform: translate3d(
+        calc(
+          var(--drift, 16px) + var(--snow-wind) * 0.375 + var(--snow-sway) *
+            0.707
+        ),
+        34.25dvh,
+        0
+      );
+    }
+    50% {
+      transform: translate3d(
+        calc(var(--drift, 16px) + var(--snow-wind) * 0.5),
+        51dvh,
+        0
+      );
+    }
+    62.5% {
+      transform: translate3d(
+        calc(
+          var(--drift, 16px) + var(--snow-wind) * 0.625 - var(--snow-sway) *
+            0.707
+        ),
+        67.75dvh,
+        0
+      );
+    }
+    75% {
+      transform: translate3d(
+        calc(var(--drift, 16px) + var(--snow-wind) * 0.75 - var(--snow-sway)),
+        84.5dvh,
+        0
+      );
+    }
+    87.5% {
+      transform: translate3d(
+        calc(
+          var(--drift, 16px) + var(--snow-wind) * 0.875 - var(--snow-sway) *
+            0.707
+        ),
+        101.25dvh,
+        0
+      );
+    }
+    88% {
+      opacity: calc(var(--weather-opacity, 0.72) * 0.94);
+    }
+    100% {
+      transform: translate3d(
+        calc(var(--drift, 16px) + var(--snow-wind)),
+        118dvh,
+        0
+      );
+      opacity: 0;
+    }
+  }
+
+  @keyframes weather-fog-drift {
+    from {
+      transform: translate3d(-9%, 0, 0);
+    }
+    to {
+      transform: translate3d(9%, 0.3rem, 0);
+    }
+  }
+
+  @keyframes weather-starlight {
+    from {
+      opacity: calc(var(--weather-opacity) * 0.42);
+    }
+    to {
+      opacity: calc(var(--weather-opacity) * 0.88);
+    }
+  }
+
+  /*
+   * 闪电：周期里 95% 以上时间全黑，只在开头 0.4–0.5s 内「亮—暗—亮」两次短促脉冲，之后余辉熄灭。
+   * 关键帧推的是 0–1 的「亮度电平」（已注册的数字属性，见文件顶部 @property），由 body 统一驱动；
+   * 天空远光把它乘成 opacity / scale，全站表面把它乘成 box-shadow 的 alpha，所以永远同帧。
+   */
+  @keyframes weather-lightning-sheet {
+    0%,
+    3%,
+    10%,
+    100% {
+      --weather-lightning-sheet: 0;
+    }
+    3.6% {
+      --weather-lightning-sheet: 1;
+    }
+    4.4% {
+      --weather-lightning-sheet: 0.18;
+    }
+    5.2% {
+      --weather-lightning-sheet: 0.8;
+    }
+    6.6% {
+      --weather-lightning-sheet: 0.12;
+    }
+  }
+
+  @keyframes weather-lightning-core {
+    0%,
+    4%,
+    12%,
+    100% {
+      --weather-lightning-core: 0;
+    }
+    4.5% {
+      --weather-lightning-core: 1;
+    }
+    5.3% {
+      --weather-lightning-core: 0.19;
+    }
+    6% {
+      --weather-lightning-core: 0.78;
+    }
+    7% {
+      --weather-lightning-core: 0.15;
+    }
+  }
+
+  /*
+   * 触控设备的天空闪电（没有全局时钟时的回退）：与桌面同一节奏、同样的双脉冲，
+   * 只动伪元素自己的 opacity / transform，由合成器播放，不占主线程。
+   */
+  @keyframes weather-lightning-sheet-flash {
+    0%,
+    3%,
+    10%,
+    100% {
+      opacity: 0;
+      transform: scale(1);
+    }
+    3.6% {
+      opacity: 0.5;
+      transform: scale(1.04);
+    }
+    4.4% {
+      opacity: 0.14;
+      transform: scale(1.02);
+    }
+    5.2% {
+      opacity: 0.4;
+      transform: scale(1.05);
+    }
+    6.6% {
+      opacity: 0.06;
+      transform: scale(1.03);
+    }
+  }
+
+  @keyframes weather-lightning-core-flash {
+    0%,
+    4%,
+    12%,
+    100% {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+    4.5% {
+      opacity: 0.85;
+      transform: scale(1);
+    }
+    5.3% {
+      opacity: 0.2;
+      transform: scale(0.98);
+    }
+    6% {
+      opacity: 0.66;
+      transform: scale(1.02);
+    }
+    7% {
+      opacity: 0.14;
+      transform: scale(1);
+    }
+  }
+
+  /* 雪檐：从 0 堆到略超过 1，再压实回 1，像雪真的在顶缘越积越厚。 */
+  @keyframes weather-snow-cap-settle {
+    0% {
+      --weather-snow-cap: 0;
+    }
+    72% {
+      --weather-snow-cap: 1.08;
+    }
+    100% {
+      --weather-snow-cap: 1;
+    }
+  }
+
+  /*
+   * 把雪从卡片上碰掉：悬停 / 聚焦时雪檐 0.45s 内滑落，离开后 2.4s 重新积起来。
+   * 用 animation 而不是 transition，这样不接管卡片自己的 Tailwind 过渡（比如悬停阴影）。
+   */
+  @keyframes weather-snow-cap-off {
+    from {
+      --weather-snow-cap: 1;
+    }
+    to {
+      --weather-snow-cap: 0;
+    }
+  }
+
+  @keyframes weather-snow-cap-on {
+    from {
+      --weather-snow-cap: 0;
+    }
+    to {
+      --weather-snow-cap: 1;
+    }
+  }
+
+  /*
+   * 页头下沿 / 底栏上沿的水流：内层向下平移恰好一个瓦片周期（--ledge-period），窗口始终被盖住，
+   * 首尾图案对得上，所以循环无缝；真正的新鲜感来自两层不同周期与瓦片宽度。
+   */
+  @keyframes weather-ledge-flow {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(0, var(--ledge-period), 0);
+    }
+  }
+
+  /* 晴天眩光：一道暖白光带每 13s 从左扫到右，其余时间停在画面外。 */
+  @keyframes weather-glare-sweep {
+    0%,
+    56% {
+      transform: translate3d(-120%, 0, 0);
+      opacity: 0;
+    }
+    60% {
+      opacity: 1;
+    }
+    84% {
+      opacity: 1;
+    }
+    88%,
+    100% {
+      transform: translate3d(120%, 0, 0);
+      opacity: 0;
+    }
+  }
+
+  @keyframes weather-cloud-light {
+    0%,
+    100% {
+      transform: scale(0.98);
+      opacity: calc(var(--weather-opacity) * 0.04);
+    }
+    38% {
+      transform: scale(1.03);
+      opacity: calc(var(--weather-opacity) * 0.16);
+    }
+    64% {
+      transform: scale(1);
+      opacity: calc(var(--weather-opacity) * 0.08);
+    }
+    82% {
+      transform: scale(1.02);
+      opacity: calc(var(--weather-opacity) * 0.12);
+    }
+  }
+
+  .home-latest-link {
+    display: inline-flex;
+    max-width: 100%;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--card) 68%, transparent);
+    padding: 0.55rem 0.9rem;
+    color: var(--muted-foreground);
+    font-size: 0.84rem;
+    transition:
+      color 0.2s ease,
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  .home-latest-link > span:first-child {
+    color: var(--pink-dark);
+    font-weight: 500;
+  }
+
+  .home-latest-link > span:nth-child(2) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .home-latest-link:hover {
+    border-color: color-mix(in srgb, var(--pink) 35%, var(--border));
+    background: var(--pink-softer);
+    color: var(--foreground);
+  }
+
+  /* ---------- 全站统一的页头、统计和空状态 ---------- */
+  .page-header {
+    max-width: 52rem;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .page-kicker {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    color: var(--pink-dark);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    line-height: 1.5;
+    text-transform: uppercase;
+  }
+
+  .page-kicker > span {
+    width: 1.75rem;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.7;
+  }
+
+  .page-header h1 {
+    margin-top: 0.85rem;
+    font-family: var(--font-serif);
+    font-size: clamp(2.35rem, 5vw, 3.75rem);
+    font-weight: 400;
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .page-description {
+    max-width: 42rem;
+    margin: 0.85rem auto 0;
+    color: var(--muted-foreground);
+    font-size: clamp(0.875rem, 1.5vw, 1rem);
+    line-height: 1.8;
+    text-wrap: pretty;
+  }
+
+  .page-header-extras,
+  .page-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+
+  .page-header-extras {
+    margin-top: 1.25rem;
+  }
+
+  .page-header-actions {
+    margin-top: 1.5rem;
+  }
+
+  /* 手机上统计和主要操作并成一行（「1 个瞬间」挨着「记录这一刻」），页头不再一叠五六层。
+     宽屏下这个容器只是普通的块，里面两行各管各的间距，和以前一样。 */
+  @media (width < 40rem) {
+    .page-header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+    }
+
+    .page-header-meta > .page-header-extras,
+    .page-header-meta > .page-header-actions {
+      margin-top: 0;
+    }
+  }
+
+  .page-header-left {
+    margin-left: 0;
+    text-align: left;
+  }
+
+  /* 左对齐的页头（后台列表、商城）里，手机上并成一行的统计和操作也跟着靠左，不能标题靠左、按钮居中。 */
+  .page-header-left .page-kicker,
+  .page-header-left .page-header-meta,
+  .page-header-left .page-header-extras,
+  .page-header-left .page-header-actions {
+    justify-content: flex-start;
+  }
+
+  .page-header-left .page-description {
+    margin-left: 0;
+  }
+
+  .stat-pill {
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+    gap: 0.45rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--card) 82%, transparent);
+    padding: 0.55rem 0.9rem;
+    color: var(--muted-foreground);
+    font-size: 0.84rem;
+    box-shadow: var(--shadow-card-sm);
+    backdrop-filter: blur(8px);
+  }
+
+  .stat-pill > svg {
+    width: 1rem;
+    height: 1rem;
+    color: var(--pink);
+  }
+
+  .stat-pill strong {
+    color: var(--foreground);
+    font-family: var(--font-serif);
+    font-size: 1.1rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .shop-focus-target {
+    border-color: var(--pink) !important;
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--pink) 20%, transparent),
+      var(--shadow-card-md) !important;
+  }
+
+  article:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 4px;
+  }
+
+  .empty-state {
+    margin-top: 2.5rem;
+    border: 1px solid var(--border);
+    border-radius: 2rem;
+    background: color-mix(in srgb, var(--card) 86%, transparent);
+    padding: clamp(2rem, 5vw, 3.5rem) clamp(1.25rem, 4vw, 2.5rem);
+    text-align: center;
+    box-shadow: var(--shadow-card-sm);
+  }
+
+  .empty-state-icon {
+    display: grid;
+    width: 3.25rem;
+    height: 3.25rem;
+    margin-inline: auto;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--pink) 18%, var(--border));
+    border-radius: 1.1rem;
+    background: var(--pink-softer);
+    color: var(--pink-dark);
+  }
+
+  .empty-state-icon > svg {
+    width: 1.55rem;
+    height: 1.55rem;
+  }
+
+  .empty-state h2 {
+    margin-top: 1.1rem;
+    font-family: var(--font-serif);
+    font-size: 1.55rem;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+
+  .empty-state p {
+    max-width: 32rem;
+    margin: 0.65rem auto 0;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+    line-height: 1.75;
+  }
+
+  .empty-state-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1.4rem;
+  }
+
+  @media (max-width: 30rem) {
+    .page-header h1 {
+      font-size: 2.35rem;
+    }
+
+    .page-header-actions > * {
+      max-width: 100%;
+    }
+  }
+
+  .album-story-link {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    margin-top: 0.5rem;
+    color: #fff;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    pointer-events: auto;
+  }
+
+  /* ---------- 照片墙：一座带环境光的小画廊 ---------- */
+  .album-gallery {
+    position: relative;
+    isolation: isolate;
+    min-height: 70vh;
+    overflow: hidden;
+    background:
+      radial-gradient(
+        circle at 8% 0%,
+        color-mix(in srgb, var(--pink) 10%, transparent),
+        transparent 32rem
+      ),
+      linear-gradient(
+        155deg,
+        var(--surface-soft),
+        var(--background) 48%,
+        color-mix(in srgb, var(--pink-softer) 45%, var(--background))
+      );
+  }
+
+  /* 极轻的胶片颗粒，只增加质感，不影响文字对比度。 */
+  .album-gallery::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.045;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+    mix-blend-mode: soft-light;
+  }
+
+  .album-content {
+    z-index: 1;
+  }
+
+  .album-atmosphere {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .album-glow {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(48px);
+    opacity: 0.58;
+  }
+
+  .album-glow-rose {
+    top: -12rem;
+    left: -10rem;
+    width: 38rem;
+    height: 38rem;
+    background: rgb(232 128 147 / 0.3);
+  }
+
+  .album-glow-violet {
+    top: 15rem;
+    right: -16rem;
+    width: 44rem;
+    height: 44rem;
+    background: rgb(152 133 202 / 0.24);
+  }
+
+  .album-glow-gold {
+    top: 48rem;
+    left: 32%;
+    width: 30rem;
+    height: 30rem;
+    background: rgb(238 190 121 / 0.18);
+  }
+
+  @keyframes album-aurora {
+    from {
+      transform: translate3d(-1.5%, -1%, 0) scale(0.98);
+    }
+    to {
+      transform: translate3d(2%, 1.5%, 0) scale(1.06);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .album-glow-rose {
+      animation: album-aurora 18s ease-in-out infinite alternate;
+    }
+
+    .album-glow-violet {
+      animation: album-aurora 24s ease-in-out -8s infinite alternate-reverse;
+    }
+
+    .album-glow-gold {
+      animation: album-aurora 21s ease-in-out -5s infinite alternate;
+    }
+  }
+
+  .album-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: clamp(1rem, 4vw, 4rem);
+    padding: clamp(1rem, 3vw, 2rem) 0 clamp(1.75rem, 4vw, 3rem);
+    border-bottom: 1px solid color-mix(in srgb, var(--pink) 20%, var(--border));
+  }
+
+  .album-hero::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: clamp(4rem, 12vw, 9rem);
+    height: 2px;
+    background: linear-gradient(90deg, var(--pink), transparent);
+  }
+
+  .album-hero::after {
+    content: "MEMORIES";
+    position: absolute;
+    right: 0;
+    bottom: 1.5rem;
+    z-index: 0;
+    color: color-mix(in srgb, var(--pink) 6%, transparent);
+    font-family: Georgia, serif;
+    font-size: clamp(5rem, 13vw, 12rem);
+    line-height: 0.8;
+    letter-spacing: -0.07em;
+    pointer-events: none;
+  }
+
+  .album-hero-copy,
+  .album-hero-count {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+  }
+
+  .album-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--pink-dark);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+  }
+
+  .album-eyebrow-mark {
+    width: 2rem;
+    height: 1px;
+    background: currentColor;
+  }
+
+  .album-hero h1 {
+    margin: 0.9rem 0 0;
+    color: var(--foreground);
+    font-family: var(--font-serif);
+    font-size: clamp(3.75rem, 10vw, 8rem);
+    font-weight: 400;
+    line-height: 0.98;
+    letter-spacing: -0.075em;
+    text-shadow: 0 18px 45px color-mix(in srgb, var(--pink) 13%, transparent);
+  }
+
+  .album-hero-tagline {
+    margin: 1.15rem 0 0;
+    color: var(--pink-dark);
+    font-family: var(--font-serif);
+    font-size: clamp(1.15rem, 2.5vw, 1.8rem);
+    letter-spacing: 0.06em;
+  }
+
+  .album-hero-description {
+    max-width: 34rem;
+    margin: 0.8rem 0 0;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+    line-height: 1.85;
+  }
+
+  .album-hero-count {
+    align-self: center;
+    min-width: clamp(5.5rem, 14vw, 11rem);
+    padding-left: clamp(1rem, 3vw, 2.5rem);
+    border-left: 1px solid color-mix(in srgb, var(--pink) 24%, var(--border));
+    text-align: right;
+  }
+
+  .album-hero-count > span {
+    color: var(--muted-foreground);
+    /* 9px 出头的字太小了；这一行是「FRAMES OF US」的英文小标，11px 才读得出来。 */
+    font-size: 0.6875rem;
+    letter-spacing: 0.18em;
+  }
+
+  .album-hero-count strong {
+    display: block;
+    margin-top: 0.5rem;
+    color: var(--pink-dark);
+    font-family: var(--font-serif);
+    font-size: clamp(3.75rem, 8vw, 7.5rem);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    line-height: 0.9;
+    letter-spacing: -0.06em;
+  }
+
+  .album-hero-count p {
+    margin: 0.8rem 0 0;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+  }
+
+  .album-filter {
+    position: relative;
+    border: 1px solid color-mix(in srgb, var(--pink) 17%, var(--border));
+    border-radius: 1.75rem;
+    background: color-mix(in srgb, var(--card) 76%, transparent);
+    box-shadow:
+      0 22px 55px -38px color-mix(in srgb, var(--pink-dark) 42%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 0.52);
+    backdrop-filter: blur(20px) saturate(1.25);
+  }
+
+  .album-filter::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 12%;
+    left: 12%;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgb(255 255 255 / 0.8),
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  .album-filter-label {
+    padding-left: 0.25rem;
+    letter-spacing: 0.12em;
+  }
+
+  .album-filter .album-filter-select {
+    border-color: color-mix(in srgb, var(--pink) 13%, var(--input));
+    background: color-mix(in srgb, var(--surface) 66%, transparent);
+  }
+
+  .album-filter-actions {
+    align-items: center;
+  }
+
+  .album-filter-submit {
+    min-width: 5.5rem;
+    border: 1px solid color-mix(in srgb, var(--pink-dark) 70%, transparent);
+    background: linear-gradient(135deg, var(--pink-dark), var(--pink));
+    color: var(--primary-foreground);
+    box-shadow: 0 10px 24px -14px
+      color-mix(in srgb, var(--pink-dark) 75%, transparent);
+  }
+
+  .album-filter-submit:hover {
+    filter: brightness(1.04);
+  }
+
+  .album-filter-clear {
+    border: 1px solid transparent;
+  }
+
+  .album-filter-clear:hover {
+    border-color: color-mix(in srgb, var(--pink) 18%, var(--border));
+  }
+
+  @supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+  ) {
+    .album-filter {
+      background: var(--card);
+    }
+  }
+
+  .album-empty {
+    border: 1px dashed color-mix(in srgb, var(--pink) 30%, var(--border));
+    border-radius: 2rem;
+    background: color-mix(in srgb, var(--card) 70%, transparent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45);
+    backdrop-filter: blur(14px);
+  }
+
+  /* 保留原有瀑布流几何，只给照片本身加框、光和影。 */
+  .album-grid > li > a.album-tile {
+    border-radius: clamp(1rem, 2vw, 1.65rem);
+    box-shadow:
+      0 14px 30px -20px rgb(65 43 61 / 0.55),
+      0 30px 60px -42px color-mix(in srgb, var(--pink-dark) 48%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 0.6);
+    transition: box-shadow 0.45s ease;
+  }
+
+  .album-grid > li > a.album-tile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    background: linear-gradient(
+      118deg,
+      rgb(255 255 255 / 0.17),
+      transparent 28%,
+      transparent 72%,
+      color-mix(in srgb, var(--pink) 9%, transparent)
+    );
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
+    pointer-events: none;
+  }
+
+  .album-grid > li > a.album-tile > img {
+    transition:
+      transform 0.8s cubic-bezier(0.2, 0.75, 0.25, 1),
+      filter 0.8s ease;
+  }
+
+  .album-tile-caption {
+    z-index: 2;
+    background: linear-gradient(
+      to top,
+      rgb(12 9 15 / 0.86),
+      rgb(12 9 15 / 0.32) 58%,
+      transparent
+    );
+  }
+
+  .album-tile-caption > span:first-child {
+    letter-spacing: 0.02em;
+  }
+
+  @media (hover: hover) {
+    .album-grid > li > a.album-tile:hover {
+      box-shadow:
+        0 20px 38px -20px rgb(65 43 61 / 0.58),
+        0 36px 72px -40px color-mix(in srgb, var(--pink-dark) 58%, transparent),
+        inset 0 1px 0 rgb(255 255 255 / 0.7);
+    }
+
+    .album-grid > li > a.album-tile:hover > img {
+      transform: scale(1.045);
+      filter: saturate(1.08) contrast(1.025);
+    }
+
+    .album-grid > li > a.album-tile:hover::after {
+      background: linear-gradient(
+        118deg,
+        rgb(255 255 255 / 0.24),
+        transparent 32%,
+        transparent 72%,
+        color-mix(in srgb, var(--pink) 12%, transparent)
+      );
+    }
+  }
+
+  @media (max-width: 30rem) {
+    .album-hero {
+      column-gap: 0.75rem;
+      /* 底部多留 12px，刚好把缩小后的水印整个放在描述文字下面。 */
+      padding-bottom: 2.5rem;
+    }
+
+    .album-hero h1 {
+      font-size: 3.4rem;
+    }
+
+    .album-hero-count {
+      min-width: 4.5rem;
+      padding-left: 0.75rem;
+    }
+
+    .album-hero-count strong {
+      font-size: 3.25rem;
+    }
+
+    .album-hero-count > span {
+      display: none;
+    }
+
+    /* 手机上水印缩一号、贴到 hero 最底下，落在描述文字下面而不是穿过去。 */
+    .album-hero::after {
+      bottom: 0;
+      font-size: 3rem;
+    }
+
+    .album-filter {
+      border-radius: 1.4rem;
+    }
+  }
+
   /* ---------- 照片墙：按各自长宽比排的瀑布流，不用脚本 ---------- */
   /* 外面这一层只当尺寸参照：里面的 cqw（容器宽度的百分之一）按它算。列数跟着屏幕宽度变。 */
   .album-wall {
@@ -511,6 +4196,23 @@
     .album-wall {
       --album-gap: 1rem;
       --album-cols: 4;
+    }
+  }
+
+  /* 照片少的时候不做空旷的多列墙：一张是主视觉，两三张就是一组小型策展。 */
+  .album-wall:has(.album-grid > li:only-child) {
+    --album-cols: 1;
+    max-width: 36rem;
+    margin-inline: auto;
+  }
+
+  .album-wall:has(.album-grid > li:nth-child(2):last-child) {
+    --album-cols: 2;
+  }
+
+  @media (min-width: 64rem) {
+    .album-wall:has(.album-grid > li:nth-child(3):last-child) {
+      --album-cols: 3;
     }
   }
 
@@ -751,6 +4453,42 @@
   }
 }
 
+/* 城市切换按钮是 Tailwind Button（带 shrink-0、变体底色、h-9）：
+   放在层外才能压过 utilities 层的工具类，保证玻璃轨道与 320px 长文案换行。 */
+.weather-city-switch .weather-city-option {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 2.75rem;
+  flex: 0 1 auto;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 1.25rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.weather-city-switch .weather-city-option[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--pink) 62%, var(--border));
+  background: color-mix(in srgb, var(--pink-softer) 72%, var(--card));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--pink) 22%, transparent),
+    0 4px 14px -8px rgb(20 32 54 / 0.24);
+  color: var(--accent-foreground);
+  font-weight: 600;
+}
+
+.weather-city-switch .weather-city-option[aria-pressed="false"]:hover {
+  background: color-mix(in srgb, var(--card) 48%, transparent);
+  color: var(--foreground);
+}
+
 @keyframes heart-breathe {
   50% {
     transform: scale(1.08);
@@ -839,6 +4577,2971 @@
   outline-offset: 2px;
 }
 
+/* 纪念日桌面表格与手机 agenda 只显示一套，避免重复 Tab 停靠。 */
+.anniversary-agenda {
+  display: none;
+}
+
+@media (max-width: 39.999rem) {
+  .anniversary-calendar-desktop {
+    display: none;
+  }
+
+  .anniversary-agenda {
+    display: block;
+  }
+}
+
+/*
+ * 全站天气背板：body 保留主题底色，背板与内容分层，正文默认变量不依赖 :has 或 JS。
+ * light-dark() 读取 html 的 color-scheme（显式深色与系统深色兜底都会设置），两套主题自动同步。
+ */
+.weather-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+  contain: layout paint;
+  pointer-events: none;
+  background: transparent;
+}
+
+.weather-backdrop > .weather-scene,
+.weather-backdrop .weather-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* 全视口远景构图：天体与云随视口比例缩放，羽化交给渐变本身，不在全屏大图层上叠高成本 blur。 */
+.weather-backdrop {
+  --weather-corona-size: clamp(20rem, 38vmax, 34rem);
+  --weather-rays-size: clamp(17rem, 32vmax, 29rem);
+  --weather-core-size: clamp(4.5rem, 8vmax, 6.5rem);
+  --weather-moon-size: clamp(9rem, 20vmax, 15rem);
+}
+
+.weather-backdrop .weather-sun-corona {
+  width: var(--weather-corona-size);
+  margin: calc(var(--weather-corona-size) / -2) 0 0
+    calc(var(--weather-corona-size) / -2);
+}
+
+.weather-backdrop .weather-sun-rays {
+  width: var(--weather-rays-size);
+  margin: calc(var(--weather-rays-size) / -2) 0 0
+    calc(var(--weather-rays-size) / -2);
+  filter: blur(4px);
+}
+
+.weather-backdrop .weather-sun-core {
+  width: var(--weather-core-size);
+  margin: calc(var(--weather-core-size) / -2) 0 0
+    calc(var(--weather-core-size) / -2);
+  background: radial-gradient(
+    circle at 46% 44%,
+    #fffef8 0%,
+    #ffedb8 38%,
+    rgb(255 214 128 / 0.72) 62%,
+    transparent 73%
+  );
+  box-shadow: 0 0 34px 10px rgb(255 224 156 / 0.26);
+}
+
+.weather-backdrop .weather-moon-crescent {
+  width: var(--weather-moon-size);
+  height: var(--weather-moon-size);
+  margin: calc(var(--weather-moon-size) / -2) 0 0
+    calc(var(--weather-moon-size) / -2);
+}
+
+/* 背板里的云按视口加高（5.6rem → 6–10rem），40rem 宽的云不再是 8:1 的薄片。 */
+.weather-backdrop .weather-cloud-far,
+.weather-backdrop .weather-cloud-mid,
+.weather-backdrop .weather-cloud-near {
+  height: clamp(6rem, 11vw, 10rem);
+}
+
+.weather-backdrop .weather-cloud-far {
+  top: 9%;
+  left: 2%;
+  width: clamp(18rem, 30vw, 34rem);
+  filter: none;
+}
+
+.weather-backdrop .weather-cloud-mid {
+  top: 22%;
+  left: 24%;
+  width: clamp(20rem, 36vw, 40rem);
+  filter: none;
+}
+
+.weather-backdrop .weather-cloud-near {
+  top: 43%;
+  left: 48%;
+  width: clamp(22rem, 40vw, 44rem);
+  filter: none;
+}
+
+.weather-backdrop .weather-static-cloud {
+  width: clamp(18rem, 34vw, 36rem);
+  filter: none;
+}
+
+.weather-backdrop .weather-fog-far {
+  height: clamp(6rem, 14vh, 12rem);
+  filter: none;
+}
+
+.weather-backdrop .weather-fog-mid {
+  height: clamp(7rem, 18vh, 15rem);
+  filter: none;
+}
+
+.weather-backdrop .weather-fog-near {
+  height: clamp(6rem, 16vh, 14rem);
+  filter: none;
+}
+
+.weather-backdrop .weather-snow-far,
+.weather-backdrop .weather-snow-near::before,
+.weather-backdrop .weather-distant-glow {
+  filter: none;
+}
+
+/* 可读性 veil：不加 blur/mask，只合成静态渐变；场景本身仍在 veil 下面清晰可见。 */
+.weather-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    var(--weather-force-veil),
+    radial-gradient(
+      ellipse 52% 38% at 78% 20%,
+      var(--weather-veil-glow),
+      transparent 76%
+    ),
+    linear-gradient(
+      180deg,
+      var(--weather-veil-top) 0%,
+      var(--weather-veil-mid) 50%,
+      var(--weather-veil-bottom) 100%
+    );
+}
+
+/* 浅色雨幕上的雨丝容易融进天空；只提升浅色透明度包络，深色与纸面保持不变。 */
+.weather-backdrop > .weather-scene {
+  --streak-visibility: light-dark(1.55, 1);
+}
+
+/*
+ * 雨天窗玻璃层：WeatherScene 的同级兄弟（不是 .weather-scene，不新增第二场景）。
+ * 位于背板 veil（z2）之上，但整个背板（z0）仍在正文（z1）之下；
+ * absolute 而非 fixed，随父背板在 print 隐藏、modal 暂停，不另起固定层。
+ */
+.weather-backdrop > .weather-rain-glass {
+  --glass-motion: 1;
+  --glass-rain-energy: 0.75;
+  --glass-rain-streak: light-dark(
+    rgb(65 99 137 / 0.46),
+    rgb(174 205 238 / 0.26)
+  );
+  --rain-streak: light-dark(rgb(76 108 145 / 0.5), rgb(168 198 230 / 0.3));
+  --rain-streak-far: light-dark(
+    rgb(102 135 170 / 0.32),
+    rgb(146 178 214 / 0.2)
+  );
+  --rain-ripple: light-dark(rgb(76 108 145 / 0.42), rgb(158 192 228 / 0.34));
+  --glass-highlight: light-dark(
+    rgb(255 255 255 / 0.3),
+    rgb(216 234 252 / 0.22)
+  );
+  /* 高光与暗边收一档：水滴像贴在玻璃上的透镜，而不是描了边的气泡。 */
+  --glass-reflect: light-dark(rgb(255 255 255 / 0.22), rgb(196 222 250 / 0.12));
+  --glass-body: light-dark(rgb(206 224 241 / 0.22), rgb(156 188 224 / 0.1));
+  --glass-shadow: light-dark(rgb(29 55 84 / 0.28), rgb(4 12 26 / 0.28));
+  --glass-trail-color: light-dark(
+    rgb(183 207 231 / 0.38),
+    rgb(188 214 244 / 0.18)
+  );
+  --condensation-color: light-dark(
+    rgb(255 255 255 / 0.4),
+    rgb(204 226 250 / 0.12)
+  );
+  --condensation-ring: light-dark(rgb(73 105 141 / 0.2), rgb(10 22 40 / 0.2));
+  --condensation-opacity: 0.6;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 夜晚高光再收一档，玻璃水滴也不会在暗场景里变成刺眼白点。 */
+.weather-backdrop > .weather-rain-glass[data-day="false"] {
+  --rain-streak: light-dark(rgb(140 172 208 / 0.3), rgb(178 206 236 / 0.3));
+  --rain-ripple: light-dark(rgb(134 168 204 / 0.34), rgb(166 200 232 / 0.34));
+  --glass-highlight: light-dark(
+    rgb(240 246 255 / 0.32),
+    rgb(192 216 246 / 0.22)
+  );
+  --glass-reflect: light-dark(rgb(232 242 255 / 0.2), rgb(168 198 236 / 0.14));
+  --glass-trail-color: light-dark(
+    rgb(224 236 250 / 0.24),
+    rgb(176 206 240 / 0.15)
+  );
+  --condensation-opacity: 0.4;
+}
+
+/* standard/subtle 只克制运动幅度倍率；水滴密度完全交给 data-weather-force。 */
+.weather-backdrop > .weather-rain-glass[data-intensity="subtle"] {
+  --glass-motion: 0.72;
+}
+
+.weather-backdrop > .weather-rain-glass[data-intensity="standard"] {
+  --glass-motion: 1;
+}
+
+/* 少量近景雨丝位于白纱之上、正文之下，浅色页面也能看清下落方向。 */
+.weather-rain-glass-streaks {
+  position: absolute;
+  top: 0;
+  right: -14%;
+  bottom: 0;
+  left: -14%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.weather-backdrop > .weather-rain-glass .weather-glass-rain-streak {
+  position: absolute;
+  top: 0;
+  left: var(--x, 50%);
+  display: block;
+  width: var(--width, 1px);
+  height: var(--length, 64px);
+  border-radius: 999px;
+  background-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--glass-rain-streak) 38%,
+    var(--glass-rain-streak) 72%,
+    transparent 100%
+  );
+  opacity: 0;
+  transform: rotate(var(--rain-angle, 12deg));
+  pointer-events: none;
+}
+
+/* 静态凝结底纹：多层 radial-gradient 微水珠，无动画、无 blur/filter。
+   每格瓦片里放几颗位置错落的水珠，而不是一格一颗——67×79 的等距点阵放大后是满屏规则的网格。 */
+.weather-backdrop > .weather-rain-glass .weather-rain-glass-condensation {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle, var(--condensation-color) 0 1px, transparent 1.8px),
+    radial-gradient(
+      circle,
+      var(--condensation-color) 0 0.9px,
+      transparent 1.7px
+    ),
+    radial-gradient(
+      circle,
+      var(--condensation-color) 0 1.1px,
+      transparent 1.9px
+    ),
+    radial-gradient(
+      circle,
+      var(--condensation-color) 0 0.8px,
+      transparent 1.6px
+    ),
+    radial-gradient(
+      circle,
+      var(--condensation-ring) 0 0.8px,
+      var(--condensation-color) 1.1px,
+      transparent 2px
+    ),
+    radial-gradient(
+      circle,
+      var(--condensation-ring) 0 0.7px,
+      var(--condensation-color) 1px,
+      transparent 1.9px
+    ),
+    radial-gradient(
+      circle,
+      var(--condensation-ring) 0 0.9px,
+      var(--condensation-color) 1.2px,
+      transparent 2.1px
+    ),
+    radial-gradient(
+      circle,
+      var(--condensation-color) 0 1.2px,
+      transparent 2.1px
+    ),
+    radial-gradient(circle, var(--condensation-color) 0 1px, transparent 2px),
+    radial-gradient(
+      circle,
+      var(--condensation-color) 0 1.3px,
+      transparent 2.2px
+    );
+  background-position:
+    13px 21px,
+    71px 9px,
+    118px 57px,
+    39px 121px,
+    150px 83px,
+    32px 159px,
+    183px 201px,
+    61px 47px,
+    199px 133px,
+    107px 261px;
+  background-size:
+    149px 173px,
+    149px 173px,
+    149px 173px,
+    149px 173px,
+    211px 239px,
+    211px 239px,
+    211px 239px,
+    277px 313px,
+    277px 313px,
+    277px 313px;
+  opacity: var(--condensation-opacity);
+  pointer-events: none;
+}
+
+.weather-rain-glass-drops {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 玻璃水滴：不规则轮廓 + 多 radial-gradient 高光/暗边 + 细内阴影，无 backdrop-filter/filter。 */
+.weather-backdrop > .weather-rain-glass .weather-glass-drop {
+  position: absolute;
+  top: var(--y, 20%);
+  left: var(--x, 50%);
+  display: block;
+  width: var(--size, 12px);
+  height: calc(var(--size, 12px) * 1.16);
+  border-radius: 46% 54% 58% 42% / 38% 44% 56% 62%;
+  background-image:
+    radial-gradient(
+      ellipse 36% 26% at 33% 25%,
+      var(--glass-highlight) 0%,
+      transparent 76%
+    ),
+    radial-gradient(
+      ellipse 26% 20% at 67% 76%,
+      var(--glass-reflect) 0%,
+      transparent 78%
+    ),
+    radial-gradient(
+      ellipse at 50% 52%,
+      var(--glass-body) 0% 46%,
+      var(--rain-streak-far) 70%,
+      var(--rain-streak) 87%,
+      var(--glass-shadow) 96%,
+      transparent 100%
+    );
+  box-shadow:
+    inset 0 1px 1px var(--glass-highlight),
+    inset 0 -1px 1.5px var(--glass-shadow),
+    0 1px 2px rgb(24 42 68 / 0.12);
+  opacity: 0;
+  transform-origin: 50% 20%;
+  pointer-events: none;
+}
+
+.weather-backdrop > .weather-rain-glass .weather-glass-drop:nth-child(3n + 2) {
+  border-radius: 53% 47% 44% 56% / 46% 38% 62% 54%;
+}
+
+.weather-backdrop > .weather-rain-glass .weather-glass-drop:nth-child(3n) {
+  border-radius: 42% 58% 61% 39% / 52% 45% 55% 48%;
+}
+
+/* 渐隐水痕：长度取 --trail，位于水滴上方并向尾部渐变透明；与水滴同 --duration/--delay 同步透明度。 */
+.weather-backdrop > .weather-rain-glass .weather-glass-drop::before {
+  content: "";
+  position: absolute;
+  bottom: 62%;
+  left: 50%;
+  width: 1.5px;
+  height: var(--trail, 48px);
+  border-radius: 999px;
+  background-image: linear-gradient(
+    0deg,
+    var(--glass-trail-color) 0%,
+    var(--rain-ripple) 30%,
+    var(--rain-streak-far) 60%,
+    transparent 100%
+  );
+  opacity: 0;
+  transform: translateX(-50%) scaleY(0.15);
+  transform-origin: 50% 100%;
+}
+
+/*
+ * force 密度分档：force0 整层玻璃不显示；force1 前 3 滴；force2 前 5 滴；force3 全 8 滴。
+ * 只叠加 display:none（从不反向 display:block），与 coarse 减量天然取交集。
+ */
+.weather-backdrop > .weather-rain-glass[data-weather-force="0"] {
+  display: none;
+}
+
+.weather-backdrop > .weather-rain-glass[data-weather-force="2"] {
+  --glass-rain-energy: 0.9;
+}
+
+.weather-backdrop > .weather-rain-glass[data-weather-force="3"] {
+  --glass-rain-energy: 1.05;
+}
+
+.weather-backdrop
+  > .weather-rain-glass[data-weather-force="0"]
+  .weather-glass-drop,
+.weather-backdrop
+  > .weather-rain-glass[data-weather-force="1"]
+  .weather-glass-drop:nth-child(n + 4),
+.weather-backdrop
+  > .weather-rain-glass[data-weather-force="2"]
+  .weather-glass-drop:nth-child(n + 6) {
+  display: none;
+}
+
+.weather-backdrop
+  > .weather-rain-glass[data-weather-force="1"]
+  .weather-glass-rain-streak:nth-child(n + 4),
+.weather-backdrop
+  > .weather-rain-glass[data-weather-force="2"]
+  .weather-glass-rain-streak:nth-child(n + 7) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .weather-rain-glass[data-animated="true"] .weather-glass-rain-streak {
+    animation: weather-glass-rain-streak-fall var(--duration, 1s) linear
+      var(--delay, 0s) infinite;
+  }
+
+  .weather-rain-glass[data-animated="true"] .weather-glass-drop {
+    animation: weather-glass-drop-slide var(--duration, 9s) linear
+      var(--delay, 0s) infinite;
+  }
+
+  .weather-rain-glass[data-animated="true"] .weather-glass-drop::before {
+    animation: weather-glass-drop-trail var(--duration, 9s) linear
+      var(--delay, 0s) infinite;
+  }
+}
+
+@keyframes weather-glass-rain-streak-fall {
+  0% {
+    transform: rotate(var(--rain-angle, 12deg)) translate3d(0, -24dvh, 0);
+    opacity: 0;
+  }
+  12%,
+  86% {
+    opacity: calc(var(--opacity, 0.3) * var(--glass-rain-energy, 0.75));
+  }
+  100% {
+    transform: rotate(var(--rain-angle, 12deg)) translate3d(0, 124dvh, 0);
+    opacity: 0;
+  }
+}
+
+/* 0–55% 长停顿只做表面张力微变形；55% 后拉伸、加速下滑 --slide，尾段淡出。 */
+@keyframes weather-glass-drop-slide {
+  0% {
+    transform: translate3d(
+        var(--drift, 0px),
+        calc(var(--slide, 96px) * var(--glass-motion, 1) * 0),
+        0
+      )
+      scale(1, 1);
+    opacity: 0;
+  }
+  4% {
+    transform: translate3d(
+        var(--drift, 0px),
+        calc(var(--slide, 96px) * var(--glass-motion, 1) * 0),
+        0
+      )
+      scale(1, 1);
+    opacity: var(--opacity, 0.5);
+  }
+  26% {
+    transform: translate3d(
+        var(--drift, 0px),
+        calc(var(--slide, 96px) * var(--glass-motion, 1) * 0),
+        0
+      )
+      scale(1.05, 0.95);
+    opacity: var(--opacity, 0.5);
+  }
+  43% {
+    transform: translate3d(
+        var(--drift, 0px),
+        calc(var(--slide, 96px) * var(--glass-motion, 1) * 0),
+        0
+      )
+      scale(0.97, 1.04);
+    opacity: var(--opacity, 0.5);
+  }
+  55% {
+    transform: translate3d(
+        var(--drift, 0px),
+        calc(var(--slide, 96px) * var(--glass-motion, 1) * 0),
+        0
+      )
+      scale(0.95, 1.06);
+    opacity: var(--opacity, 0.5);
+  }
+  65% {
+    transform: translate3d(
+        var(--drift, 0px),
+        calc(var(--slide, 96px) * var(--glass-motion, 1) * 0.06),
+        0
+      )
+      scale(0.92, 1.16);
+    opacity: var(--opacity, 0.5);
+  }
+  77% {
+    transform: translate3d(
+        var(--drift, 0px),
+        calc(var(--slide, 96px) * var(--glass-motion, 1) * 0.27),
+        0
+      )
+      scale(0.9, 1.24);
+    opacity: var(--opacity, 0.5);
+  }
+  89% {
+    transform: translate3d(
+        var(--drift, 0px),
+        calc(var(--slide, 96px) * var(--glass-motion, 1) * 0.68),
+        0
+      )
+      scale(0.92, 1.2);
+    opacity: calc(var(--opacity, 0.5) * 0.72);
+  }
+  100% {
+    transform: translate3d(
+        var(--drift, 0px),
+        calc(var(--slide, 96px) * var(--glass-motion, 1) * 1),
+        0
+      )
+      scale(0.96, 1.06);
+    opacity: 0;
+  }
+}
+
+@keyframes weather-glass-drop-trail {
+  0% {
+    transform: translateX(-50%) scaleY(0.12);
+    opacity: 0;
+  }
+  53% {
+    transform: translateX(-50%) scaleY(0.12);
+    opacity: 0;
+  }
+  63% {
+    transform: translateX(-50%) scaleY(0.38);
+    opacity: calc(var(--opacity, 0.5) * 0.7);
+  }
+  80% {
+    transform: translateX(-50%) scaleY(1);
+    opacity: calc(var(--opacity, 0.5) * 0.55);
+  }
+  92% {
+    transform: translateX(-50%) scaleY(1.06);
+    opacity: calc(var(--opacity, 0.5) * 0.2);
+  }
+  100% {
+    transform: translateX(-50%) scaleY(1.08);
+    opacity: 0;
+  }
+}
+
+/* document.hidden 时玻璃根、子元素与伪元素一起暂停；场景内雨丝/撞击由 .weather-scene 现有规则覆盖。 */
+.weather-rain-glass[data-paused="true"],
+.weather-rain-glass[data-paused="true"]::before,
+.weather-rain-glass[data-paused="true"]::after,
+.weather-rain-glass[data-paused="true"] *,
+.weather-rain-glass[data-paused="true"] *::before,
+.weather-rain-glass[data-paused="true"] *::after {
+  animation-play-state: paused !important;
+}
+
+/*
+ * 地面撞击层与卡片顶缘撞击层：只复用 .weather-rain-impact 的环/溅点/水柱结构与 keyframes。
+ * 地面层在背板 veil（z2）之上（z3），仍在背板（z0）内低于正文（z1），随背板在 print 隐藏、modal 暂停。
+ * 卡片顶缘壳只在水合后雨天动态激活时由客户端挂载；显示/force/day/intensity/paused 全部按壳局部属性门控，
+ * 不再通过 body:has(ground/scene) 借用地面状态，也不绑定 hover 或通用 bg-card/form。
+ */
+.weather-ground-impacts,
+.weather-backdrop > .weather-ground-impacts {
+  --rain-streak: light-dark(rgb(62 96 134 / 0.5), rgb(172 204 238 / 0.32));
+  --rain-streak-far: light-dark(
+    rgb(94 128 166 / 0.34),
+    rgb(146 182 220 / 0.22)
+  );
+  --rain-ripple: light-dark(rgb(58 92 130 / 0.46), rgb(164 198 234 / 0.38));
+  --impact-strength: 0.78;
+  --ground-wetness-alpha: 0.5;
+  --ground-day-alpha: 1;
+  --ground-intensity-alpha: 1;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.weather-ground-impacts[data-weather-force="0"] {
+  display: none;
+}
+
+.weather-ground-impacts[data-weather-force="1"] {
+  --impact-strength: 0.45;
+  --ground-wetness-alpha: 0.32;
+}
+
+.weather-ground-impacts[data-weather-force="2"] {
+  --impact-strength: 0.78;
+  --ground-wetness-alpha: 0.5;
+}
+
+.weather-ground-impacts[data-weather-force="3"] {
+  --impact-strength: 1.1;
+  --ground-wetness-alpha: 0.68;
+}
+
+.weather-ground-impacts[data-day="false"] {
+  --rain-streak: light-dark(rgb(86 120 158 / 0.38), rgb(164 196 232 / 0.26));
+  --rain-ripple: light-dark(rgb(84 118 156 / 0.34), rgb(162 194 230 / 0.28));
+  --ground-day-alpha: 0.64;
+}
+
+.weather-ground-impacts[data-intensity="subtle"] {
+  --ground-intensity-alpha: 0.85;
+}
+
+.weather-ground-impacts[data-intensity="standard"] {
+  --ground-intensity-alpha: 1;
+}
+
+/* 静态地面湿光带：bottom 4%、高 6%（即距底 4%–10% 区间），极低透明度渐变反光，无 blur、无动画、不遮页面。 */
+.weather-ground-wetness {
+  position: absolute;
+  right: 0;
+  bottom: 4%;
+  left: 0;
+  height: 6%;
+  background-image:
+    radial-gradient(
+      ellipse 44% 86% at 24% 60%,
+      light-dark(rgb(96 130 170 / 0.16), rgb(166 200 238 / 0.11)) 0%,
+      transparent 74%
+    ),
+    radial-gradient(
+      ellipse 40% 88% at 70% 52%,
+      light-dark(rgb(110 142 180 / 0.14), rgb(178 210 244 / 0.1)) 0%,
+      transparent 76%
+    ),
+    linear-gradient(
+      180deg,
+      transparent 0%,
+      light-dark(rgb(124 154 190 / 0.1), rgb(152 186 226 / 0.08)) 50%,
+      transparent 100%
+    );
+  opacity: calc(
+    var(--ground-wetness-alpha, 0.5) * var(--ground-day-alpha, 1) *
+      var(--ground-intensity-alpha, 1)
+  );
+  pointer-events: none;
+}
+
+.weather-ground-impact-drops,
+.weather-ground-strikers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.weather-ground-impact,
+.weather-ground-impacts .weather-ground-impact {
+  top: var(--y, 90%);
+  left: var(--x, 50%);
+  width: var(--size, 18px);
+  height: calc(var(--size, 18px) * 0.34);
+  border-color: var(--rain-ripple);
+  opacity: 0;
+}
+
+/* 地面 force 只叠加 display:none 删减：force1 留前 2、force2 留前 5、force3 全 7。 */
+.weather-ground-impacts[data-weather-force="1"]
+  .weather-ground-impact:nth-child(n + 3),
+.weather-ground-impacts[data-weather-force="1"]
+  .weather-ground-striker:nth-child(n + 3),
+.weather-ground-impacts[data-weather-force="2"]
+  .weather-ground-impact:nth-child(n + 6),
+.weather-ground-impacts[data-weather-force="2"]
+  .weather-ground-striker:nth-child(n + 6) {
+  display: none;
+}
+
+/*
+ * 卡片雨客户端壳：铺满整张卡片（inset 0）并裁切，Motion 负责交叉淡化 opacity，data-* 承接本地门控。
+ * 顶缘撞击带 .weather-card-rain 仍是 20px 高的带子；打在卡片面上的雨滴 .weather-rain-face 铺满壳；
+ * 悬停 / 聚焦（data-hovered）时顶缘带展开到整卡，好让顶缘水痕顺着卡片面滑下去。
+ */
+.weather-card-rain-shell {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.weather-card-rain-shell[data-weather-force="0"] {
+  display: none;
+}
+
+/* 顶缘带 .weather-card-rain 与面上雨滴 .weather-rain-face 共用昼夜 opacity 与 light-dark 雨色变量；粒子交给 CSS。 */
+.weather-card-rain,
+.weather-rain-face {
+  --rain-streak: light-dark(rgb(48 82 120 / 0.56), rgb(180 212 246 / 0.34));
+  --rain-streak-far: light-dark(
+    rgb(74 108 146 / 0.38),
+    rgb(152 186 224 / 0.24)
+  );
+  --rain-ripple: light-dark(rgb(52 86 124 / 0.62), rgb(170 204 240 / 0.46));
+  --impact-strength: 0.78;
+  --card-rain-alpha: 0.88;
+  --card-intensity-alpha: 1;
+  --card-wet-light: light-dark(
+    rgb(255 255 255 / 0.56),
+    rgb(214 234 255 / 0.22)
+  );
+  opacity: 1;
+}
+
+.weather-card-rain {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: none;
+  height: 20px;
+  max-height: 20px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.weather-card-rain-wetness {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--rain-ripple) 14%,
+    var(--card-wet-light) 32%,
+    var(--rain-streak) 58%,
+    var(--card-wet-light) 82%,
+    transparent 100%
+  );
+  opacity: calc(var(--card-rain-alpha, 0.88) * var(--card-intensity-alpha, 1));
+  pointer-events: none;
+}
+
+.weather-card-rain-impacts,
+.weather-card-rain-runoffs,
+.weather-card-rain-strikers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.weather-card-rain-impact,
+.weather-card-rain .weather-card-rain-impact {
+  top: var(--rim-y, 10px);
+  left: var(--x, 50%);
+  width: clamp(12px, calc(var(--size, 12px) * 1.25), 18px);
+  height: calc(clamp(12px, calc(var(--size, 12px) * 1.25), 18px) * 0.32);
+  border-color: var(--rain-ripple);
+  opacity: 0;
+}
+
+.weather-card-rain-impact::after,
+.weather-card-rain .weather-card-rain-impact::after {
+  bottom: 42%;
+  height: calc(clamp(12px, calc(var(--size, 12px) * 1.25), 18px) * 0.48);
+}
+
+.weather-card-rain-impact::before {
+  background-size:
+    8px 8px,
+    6px 6px;
+}
+
+/* 顶缘短水痕：从顶缘向下 8–16px，向下位移最多 3px，始终裁在 20px 顶带内。 */
+.weather-card-rain-runoff {
+  position: absolute;
+  top: 1px;
+  left: var(--x, 50%);
+  display: block;
+  width: 1.5px;
+  height: clamp(8px, var(--length, 12px), 16px);
+  border-radius: 999px;
+  background-image: linear-gradient(
+    180deg,
+    var(--rain-ripple) 0%,
+    var(--rain-streak) 52%,
+    transparent 100%
+  );
+  opacity: 0;
+  transform: translateX(-50%) scaleY(0.4);
+  transform-origin: 50% 0;
+  pointer-events: none;
+}
+
+/* incoming 雨滴与水花分开渲染，避免被撞击环自身的 opacity/scale 吞掉。 */
+.weather-rain-striker {
+  position: absolute;
+  left: var(--x, 50%);
+  width: 2px;
+  height: 7px;
+  border-radius: 999px;
+  background-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--rain-streak-far) 36%,
+    var(--rain-streak) 100%
+  );
+  opacity: 0;
+  /* 来滴沿自身轴线落下：以落点（底边中点）为原点按 --rain-angle 倾斜，与天空雨向一致。 */
+  transform-origin: 50% 100%;
+  transform: translate(-50%, -100%) rotate(var(--rain-angle, 0deg));
+  pointer-events: none;
+}
+
+.weather-card-rain-striker {
+  --striker-fall: 12px;
+  top: var(--rim-y, 10px);
+}
+
+.weather-ground-striker {
+  --striker-fall: 72px;
+  top: var(--y, 90%);
+  height: 9px;
+}
+
+/*
+ * 打在卡片面上的雨滴：根铺满壳（整张卡片），每滴一个 0×0 的落点包装，里面依次是来滴（复用 .weather-rain-striker）、
+ * 水花（复用 .weather-rain-impact 的环/溅点/水柱）和带着水痕滑落的水珠；时序全部在 keyframes 里。
+ */
+.weather-rain-face {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.weather-rain-face-drop {
+  position: absolute;
+  top: var(--y, 30%);
+  left: var(--x, 50%);
+  width: 0;
+  height: 0;
+}
+
+/* 来滴从落点上方 180px 处垂直落到卡片面上，进入卡片前的部分由壳裁掉。 */
+.weather-rain-face-striker {
+  --striker-fall: 180px;
+  top: 0;
+  height: 10px;
+}
+
+.weather-rain-face-impact {
+  top: 0;
+  left: 0;
+  width: clamp(10px, var(--size, 12px), 16px);
+  height: calc(clamp(10px, var(--size, 12px), 16px) * 0.42);
+}
+
+/* 水珠：带高光的小水滴，滑落时拉长；::before 是拖在身后的细水痕。 */
+.weather-rain-face-bead {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3.5px;
+  height: 6px;
+  border-radius: 50% 50% 50% 50% / 44% 44% 56% 56%;
+  background-image: radial-gradient(
+    circle at 32% 28%,
+    var(--card-wet-light) 0 28%,
+    var(--rain-streak) 72%,
+    var(--rain-ripple) 100%
+  );
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.weather-rain-face-bead::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: 1px;
+  height: var(--slide, 100px);
+  border-radius: 999px;
+  background-image: linear-gradient(
+    0deg,
+    var(--rain-streak-far) 0%,
+    transparent 100%
+  );
+  opacity: 0;
+  transform: translateX(-50%) scaleY(0.2);
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+@media screen {
+  .weather-card-rain-shell[data-animated="true"]:not([data-weather-force="0"])
+    .weather-card-rain {
+    display: block;
+  }
+
+  .weather-card-rain-shell[data-animated="true"]:not([data-weather-force="0"])
+    .weather-rain-face {
+    display: block;
+  }
+}
+
+/* 卡片 force/day/intensity 门控挂在自身壳 data-* 上；force 对 striker 与 impact 对称删减。 */
+.weather-card-rain-shell[data-weather-force="1"] .weather-card-rain,
+.weather-card-rain-shell[data-weather-force="1"] .weather-rain-face {
+  --impact-strength: 0.45;
+}
+
+.weather-card-rain-shell[data-weather-force="2"] .weather-card-rain,
+.weather-card-rain-shell[data-weather-force="2"] .weather-rain-face {
+  --impact-strength: 0.78;
+}
+
+.weather-card-rain-shell[data-weather-force="3"] .weather-card-rain,
+.weather-card-rain-shell[data-weather-force="3"] .weather-rain-face {
+  --impact-strength: 1.1;
+}
+
+.weather-card-rain-shell[data-weather-force="1"]
+  .weather-card-rain-impact:nth-child(n + 3),
+.weather-card-rain-shell[data-weather-force="1"]
+  .weather-card-rain-striker:nth-child(n + 3),
+.weather-card-rain-shell[data-weather-force="2"]
+  .weather-card-rain-impact:nth-child(n + 6),
+.weather-card-rain-shell[data-weather-force="2"]
+  .weather-card-rain-striker:nth-child(n + 6),
+.weather-card-rain-shell[data-weather-force="0"] .weather-card-rain-impact,
+.weather-card-rain-shell[data-weather-force="0"] .weather-card-rain-striker,
+.weather-card-rain-shell[data-weather-force="0"] .weather-card-rain-runoff,
+.weather-card-rain-shell[data-weather-force="1"]
+  .weather-rain-face-drop:nth-child(n + 2),
+.weather-card-rain-shell[data-weather-force="2"]
+  .weather-rain-face-drop:nth-child(n + 3),
+.weather-card-rain-shell[data-weather-force="0"] .weather-rain-face-drop {
+  display: none;
+}
+
+.weather-card-rain-shell[data-day="false"] .weather-card-rain,
+.weather-card-rain-shell[data-day="false"] .weather-rain-face {
+  --card-rain-alpha: 0.54;
+  --rain-streak: light-dark(rgb(62 94 130 / 0.46), rgb(164 198 232 / 0.28));
+  --rain-ripple: light-dark(rgb(66 100 138 / 0.52), rgb(156 190 226 / 0.38));
+  --card-wet-light: light-dark(
+    rgb(240 246 255 / 0.42),
+    rgb(188 214 244 / 0.16)
+  );
+  opacity: 0.78;
+}
+
+.weather-card-rain-shell[data-intensity="subtle"] .weather-card-rain,
+.weather-card-rain-shell[data-intensity="subtle"] .weather-rain-face {
+  --card-intensity-alpha: 0.85;
+}
+
+.weather-card-rain-shell[data-intensity="standard"] .weather-card-rain,
+.weather-card-rain-shell[data-intensity="standard"] .weather-rain-face {
+  --card-intensity-alpha: 1;
+}
+
+/* 所有循环动画都包在 no-preference 且显式带 data-animated="true" 条件。 */
+@media (prefers-reduced-motion: no-preference) {
+  .weather-ground-impacts[data-animated="true"] .weather-ground-impact {
+    animation: weather-rain-impact-ring var(--duration, 1.6s) linear
+      var(--delay, 0s) infinite;
+  }
+
+  .weather-ground-impacts[data-animated="true"] .weather-ground-impact::before {
+    animation: weather-rain-impact-spray var(--duration, 1.6s) linear
+      var(--delay, 0s) infinite;
+  }
+
+  .weather-ground-impacts[data-animated="true"] .weather-ground-impact::after {
+    animation: weather-rain-impact-jet var(--duration, 1.6s) linear
+      var(--delay, 0s) infinite;
+  }
+
+  .weather-card-rain-shell[data-animated="true"]:not([data-weather-force="0"])
+    .weather-card-rain
+    .weather-card-rain-impact {
+    animation: weather-card-impact-ring var(--duration, 1.6s) linear
+      var(--delay, 0s) infinite;
+  }
+
+  .weather-card-rain-shell[data-animated="true"]:not([data-weather-force="0"])
+    .weather-card-rain
+    .weather-card-rain-impact::before {
+    animation: weather-rain-impact-spray var(--duration, 1.6s) linear
+      var(--delay, 0s) infinite;
+  }
+
+  .weather-card-rain-shell[data-animated="true"]:not([data-weather-force="0"])
+    .weather-card-rain
+    .weather-card-rain-impact::after {
+    animation: weather-rain-impact-jet var(--duration, 1.6s) linear
+      var(--delay, 0s) infinite;
+  }
+
+  .weather-card-rain-shell[data-animated="true"]:not([data-weather-force="0"])
+    .weather-card-rain
+    .weather-card-rain-runoff {
+    animation: weather-card-runoff var(--duration, 5.6s) linear var(--delay, 0s)
+      infinite;
+  }
+
+  .weather-ground-impacts[data-animated="true"] .weather-ground-striker {
+    animation: weather-rain-striker-fall var(--duration, 1.6s) linear
+      var(--delay, 0s) infinite;
+  }
+
+  .weather-card-rain-shell[data-animated="true"]:not([data-weather-force="0"])
+    .weather-card-rain
+    .weather-card-rain-striker {
+    animation: weather-rain-striker-fall var(--duration, 1.6s) linear
+      var(--delay, 0s) infinite;
+  }
+
+  /* 面上雨滴与顶缘撞击共用同一套周期：来滴在周期末 80–98% 落到落点，下一周期开头水花绽开、水珠滑落。 */
+  .weather-card-rain-shell[data-animated="true"]:not([data-weather-force="0"])
+    .weather-rain-face
+    .weather-rain-face-striker {
+    animation: weather-rain-face-fall var(--duration, 3.4s) linear
+      var(--delay, 0s) infinite;
+  }
+
+  .weather-card-rain-shell[data-animated="true"]:not([data-weather-force="0"])
+    .weather-rain-face
+    .weather-rain-face-impact {
+    animation: weather-rain-face-ring var(--duration, 3.4s) linear
+      var(--delay, 0s) infinite;
+  }
+
+  .weather-card-rain-shell[data-animated="true"]:not([data-weather-force="0"])
+    .weather-rain-face
+    .weather-rain-face-impact::before {
+    animation: weather-rain-impact-spray var(--duration, 3.4s) linear
+      var(--delay, 0s) infinite;
+  }
+
+  .weather-card-rain-shell[data-animated="true"]:not([data-weather-force="0"])
+    .weather-rain-face
+    .weather-rain-face-impact::after {
+    animation: weather-rain-impact-jet var(--duration, 3.4s) linear
+      var(--delay, 0s) infinite;
+  }
+
+  .weather-card-rain-shell[data-animated="true"]:not([data-weather-force="0"])
+    .weather-rain-face
+    .weather-rain-face-bead {
+    animation: weather-rain-face-bead var(--duration, 3.4s) linear
+      var(--delay, 0s) infinite;
+  }
+
+  .weather-card-rain-shell[data-animated="true"]:not([data-weather-force="0"])
+    .weather-rain-face
+    .weather-rain-face-bead::before {
+    animation: weather-rain-face-trail var(--duration, 3.4s) linear
+      var(--delay, 0s) infinite;
+  }
+
+  /* 悬停 / 聚焦（仅精确指针，见 CardRainShell）：顶缘带展开到整卡，顶缘水痕与面上水珠切到快速滑落。 */
+  .weather-card-rain-shell[data-animated="true"][data-hovered="true"]:not(
+      [data-weather-force="0"]
+    )
+    .weather-card-rain {
+    height: 100%;
+    max-height: none;
+  }
+
+  .weather-card-rain-shell[data-animated="true"][data-hovered="true"]:not(
+      [data-weather-force="0"]
+    )
+    .weather-card-rain
+    .weather-card-rain-runoff {
+    animation-name: weather-card-runoff-slide;
+    animation-duration: calc(var(--duration, 5.6s) * 0.45);
+  }
+
+  /*
+   * 面上水珠的加速逐滴切换（.weather-rain-face-drop[data-fast]，见 CardRainShell）：
+   * 每滴只在自己的 animationiteration 边界切换，并把旧动画 currentTime 写回新动画，所以不瞬移、不错位。
+   */
+  .weather-card-rain-shell[data-animated="true"]:not([data-weather-force="0"])
+    .weather-rain-face-drop[data-fast="true"]
+    .weather-rain-face-bead {
+    animation-name: weather-rain-face-bead-fast;
+  }
+
+  .weather-card-rain-shell[data-animated="true"]:not([data-weather-force="0"])
+    .weather-rain-face-drop[data-fast="true"]
+    .weather-rain-face-bead::before {
+    animation-name: weather-rain-face-trail-fast;
+  }
+}
+
+/* 短水痕只在前 36% 周期内向下渗落淡出，其余周期保持透明；只用 transform/opacity。 */
+@keyframes weather-card-runoff {
+  0% {
+    transform: translateX(-50%) translate3d(0, -1px, 0) scaleY(0.35);
+    opacity: 0;
+  }
+  6% {
+    transform: translateX(-50%) translate3d(0, 0, 0) scaleY(0.8);
+    opacity: calc(var(--opacity, 0.4) * var(--card-rain-alpha, 0.88));
+  }
+  22% {
+    transform: translateX(-50%) translate3d(0, 2px, 0) scaleY(1);
+    opacity: calc(var(--opacity, 0.4) * var(--card-rain-alpha, 0.88) * 0.72);
+  }
+  36%,
+  100% {
+    transform: translateX(-50%) translate3d(0, 3px, 0) scaleY(0.88);
+    opacity: 0;
+  }
+}
+
+@keyframes weather-card-impact-ring {
+  0% {
+    transform: translate(-50%, -50%) scale(0.35, 0.4);
+    opacity: 0;
+  }
+  6% {
+    transform: translate(-50%, -50%) scale(0.72, 0.74);
+    opacity: calc(var(--opacity, 0.5) * var(--impact-strength, 0.78));
+  }
+  22% {
+    transform: translate(-50%, -50%) scale(1.1, 1.02);
+    opacity: calc(var(--opacity, 0.5) * var(--impact-strength, 0.78) * 0.72);
+  }
+  36%,
+  100% {
+    transform: translate(-50%, -50%) scale(1.5, 1.28);
+    opacity: 0;
+  }
+}
+
+/*
+ * 来滴（地面 / 卡片顶缘）：沿雨向倾斜着从上风侧落到落点。下落段压在周期末 90–98%（1.6s 周期约 0.13s），
+ * 速度接近雨丝而不是慢慢飘落的滴水；落点在 98% 与撞击环的 0% 首尾相接。
+ */
+@keyframes weather-rain-striker-fall {
+  0%,
+  90% {
+    transform: translate(-50%, -100%) rotate(var(--rain-angle, 0deg))
+      translate3d(0, calc(-1 * var(--striker-fall, 16px)), 0);
+    opacity: 0;
+  }
+  93% {
+    opacity: calc(var(--opacity, 0.5) * var(--impact-strength, 0.78));
+  }
+  98% {
+    transform: translate(-50%, -100%) rotate(var(--rain-angle, 0deg));
+    opacity: calc(var(--opacity, 0.5) * var(--impact-strength, 0.78));
+  }
+  100% {
+    transform: translate(-50%, -100%) rotate(var(--rain-angle, 0deg));
+    opacity: 0;
+  }
+}
+
+/* 卡片面上来滴：行程 180px，下落段 92–98%（3–4s 周期约 0.2–0.25s，700–900px/s）。 */
+@keyframes weather-rain-face-fall {
+  0%,
+  92% {
+    transform: translate(-50%, -100%) rotate(var(--rain-angle, 0deg))
+      translate3d(0, calc(-1 * var(--striker-fall, 180px)), 0);
+    opacity: 0;
+  }
+  94.5% {
+    opacity: calc(var(--opacity, 0.5) * var(--impact-strength, 0.78));
+  }
+  98% {
+    transform: translate(-50%, -100%) rotate(var(--rain-angle, 0deg));
+    opacity: calc(var(--opacity, 0.5) * var(--impact-strength, 0.78));
+  }
+  100% {
+    transform: translate(-50%, -100%) rotate(var(--rain-angle, 0deg));
+    opacity: 0;
+  }
+}
+
+/*
+ * 顶缘水痕的快速滑落（悬停）：停顿一小段后顺着卡片面向下加速，拖长、淡出；位移 --slide 默认 120px，超出卡片的部分被裁掉。
+ */
+@keyframes weather-card-runoff-slide {
+  0% {
+    transform: translateX(-50%) translate3d(0, -1px, 0) scale(1, 0.35);
+    opacity: 0;
+  }
+  6% {
+    transform: translateX(-50%) translate3d(0, 0, 0) scale(1.3, 0.8);
+    opacity: calc(var(--opacity, 0.4) * var(--card-rain-alpha, 0.88) * 1.4);
+  }
+  18% {
+    transform: translateX(-50%) translate3d(0, 1px, 0) scale(1.3, 1);
+  }
+  60% {
+    transform: translateX(-50%)
+      translate3d(0, calc(var(--slide, 120px) * 0.8), 0) scale(1.3, 2.4);
+    opacity: calc(var(--opacity, 0.4) * var(--card-rain-alpha, 0.88) * 1.1);
+  }
+  72%,
+  100% {
+    transform: translateX(-50%) translate3d(0, var(--slide, 120px), 0)
+      scale(1.3, 1.4);
+    opacity: 0;
+  }
+}
+
+/* 面上水花：与顶缘撞击环同形，略扁、略大。 */
+@keyframes weather-rain-face-ring {
+  0% {
+    transform: translate(-50%, -50%) scale(0.3, 0.36);
+    opacity: 0;
+  }
+  6% {
+    transform: translate(-50%, -50%) scale(0.85, 0.8);
+    opacity: calc(var(--opacity, 0.5) * var(--impact-strength, 0.78) * 1.15);
+  }
+  22% {
+    transform: translate(-50%, -50%) scale(1.35, 1.15);
+    opacity: calc(var(--opacity, 0.5) * var(--impact-strength, 0.78) * 0.7);
+  }
+  34%,
+  100% {
+    transform: translate(-50%, -50%) scale(1.8, 1.5);
+    opacity: 0;
+  }
+}
+
+/* 面上水珠（常态）：落在落点聚水、停顿，第一次打滑后短暂粘住，再加速滑落 --slide，边滑边拉长、淡出；横向上左右微摆不到 1px。 */
+@keyframes weather-rain-face-bead {
+  0% {
+    transform: translate(-50%, -50%) scale(0.5);
+    opacity: 0;
+  }
+  6% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: calc(var(--opacity, 0.5) * var(--card-rain-alpha, 0.88));
+  }
+  20% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  30% {
+    transform: translate(-50%, -50%)
+      translate3d(0.3px, calc(var(--slide, 100px) * 0.08), 0) scale(1.02, 1.06);
+  }
+  42% {
+    transform: translate(-50%, -50%)
+      translate3d(0.6px, calc(var(--slide, 100px) * 0.22), 0) scale(1.03, 1.1);
+  }
+  48% {
+    transform: translate(-50%, -50%)
+      translate3d(0.6px, calc(var(--slide, 100px) * 0.24), 0) scale(1.03, 1.1);
+  }
+  60% {
+    transform: translate(-50%, -50%)
+      translate3d(0px, calc(var(--slide, 100px) * 0.6), 0) scale(0.98, 1.24);
+  }
+  74% {
+    transform: translate(-50%, -50%) translate3d(-0.4px, var(--slide, 100px), 0)
+      scale(0.82, 1.3);
+    opacity: calc(var(--opacity, 0.5) * var(--card-rain-alpha, 0.88) * 0.45);
+  }
+  84%,
+  100% {
+    transform: translate(-50%, -50%)
+      translate3d(-0.5px, calc(var(--slide, 100px) * 1.12), 0) scale(0.6, 1.2);
+    opacity: 0;
+  }
+}
+
+/* 面上水珠（悬停）：同样的周期与落点，滑落段从 20–74% 压缩到 10–64%，粘滞更短、滑得更快。 */
+@keyframes weather-rain-face-bead-fast {
+  0% {
+    transform: translate(-50%, -50%) scale(0.5);
+    opacity: 0;
+  }
+  6% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: calc(var(--opacity, 0.5) * var(--card-rain-alpha, 0.88));
+  }
+  10% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  30% {
+    transform: translate(-50%, -50%)
+      translate3d(0.3px, calc(var(--slide, 100px) * 0.3), 0) scale(1.02, 1.15);
+  }
+  40% {
+    transform: translate(-50%, -50%)
+      translate3d(0.5px, calc(var(--slide, 100px) * 0.5), 0) scale(1, 1.2);
+  }
+  52% {
+    transform: translate(-50%, -50%)
+      translate3d(0.2px, calc(var(--slide, 100px) * 0.74), 0) scale(0.9, 1.3);
+  }
+  64% {
+    transform: translate(-50%, -50%) translate3d(-0.3px, var(--slide, 100px), 0)
+      scale(0.8, 1.3);
+    opacity: calc(var(--opacity, 0.5) * var(--card-rain-alpha, 0.88) * 0.4);
+  }
+  74%,
+  100% {
+    transform: translate(-50%, -50%)
+      translate3d(-0.4px, calc(var(--slide, 100px) * 1.1), 0) scale(0.6, 1.2);
+    opacity: 0;
+  }
+}
+
+/*
+ * 水珠身后的细水痕：长度 = 水珠已经走过的距离（scaleY 与水珠位移同比例），所以水痕的上端始终停在落点，
+ * 像一条从落点画到水珠的湿迹；渐变让上端更干、靠近水珠更湿。
+ */
+@keyframes weather-rain-face-trail {
+  0%,
+  20% {
+    transform: translateX(-50%) scaleY(0.02);
+    opacity: 0;
+  }
+  30% {
+    transform: translateX(-50%) scaleY(0.08);
+    opacity: calc(var(--opacity, 0.5) * 0.9);
+  }
+  42% {
+    transform: translateX(-50%) scaleY(0.22);
+  }
+  48% {
+    transform: translateX(-50%) scaleY(0.24);
+  }
+  60% {
+    transform: translateX(-50%) scaleY(0.6);
+    opacity: calc(var(--opacity, 0.5) * 0.7);
+  }
+  74% {
+    transform: translateX(-50%) scaleY(1);
+    opacity: calc(var(--opacity, 0.5) * 0.45);
+  }
+  84%,
+  100% {
+    transform: translateX(-50%) scaleY(1);
+    opacity: 0;
+  }
+}
+
+@keyframes weather-rain-face-trail-fast {
+  0%,
+  10% {
+    transform: translateX(-50%) scaleY(0.02);
+    opacity: 0;
+  }
+  30% {
+    transform: translateX(-50%) scaleY(0.3);
+    opacity: calc(var(--opacity, 0.5) * 0.9);
+  }
+  52% {
+    transform: translateX(-50%) scaleY(0.74);
+    opacity: calc(var(--opacity, 0.5) * 0.7);
+  }
+  64% {
+    transform: translateX(-50%) scaleY(1);
+    opacity: calc(var(--opacity, 0.5) * 0.4);
+  }
+  74%,
+  100% {
+    transform: translateX(-50%) scaleY(1);
+    opacity: 0;
+  }
+}
+
+/* 触控端只用 display:none 减量，从不反向 display:block：撞击最多 3 处、水痕最多 1 道，与地面力分档取交集。 */
+@media (pointer: coarse) {
+  .weather-card-rain .weather-card-rain-impact:nth-child(n + 4),
+  .weather-card-rain .weather-card-rain-striker:nth-child(n + 4),
+  .weather-ground-impacts .weather-ground-impact:nth-child(n + 4),
+  .weather-ground-impacts .weather-ground-striker:nth-child(n + 4) {
+    display: none;
+  }
+
+  .weather-card-rain .weather-card-rain-runoff:nth-child(n + 2) {
+    display: none;
+  }
+
+  .weather-rain-face .weather-rain-face-drop:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+@media (max-width: 47.999rem) {
+  .weather-card-rain .weather-card-rain-runoff:nth-child(n + 2) {
+    display: none;
+  }
+
+  .weather-rain-face .weather-rain-face-drop:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+/* 地面与卡片壳各自随自身 data-paused 暂停；卡片壳暂停内层根/子/伪元素，不改 DOM、display 或相位。 */
+.weather-ground-impacts[data-paused="true"],
+.weather-ground-impacts[data-paused="true"]::before,
+.weather-ground-impacts[data-paused="true"]::after,
+.weather-ground-impacts[data-paused="true"] *,
+.weather-ground-impacts[data-paused="true"] *::before,
+.weather-ground-impacts[data-paused="true"] *::after {
+  animation-play-state: paused !important;
+}
+
+.weather-card-rain-shell[data-paused="true"] .weather-card-rain,
+.weather-card-rain-shell[data-paused="true"] .weather-card-rain::before,
+.weather-card-rain-shell[data-paused="true"] .weather-card-rain::after,
+.weather-card-rain-shell[data-paused="true"] .weather-card-rain *,
+.weather-card-rain-shell[data-paused="true"] .weather-card-rain *::before,
+.weather-card-rain-shell[data-paused="true"] .weather-card-rain *::after,
+.weather-card-rain-shell[data-paused="true"] .weather-rain-face,
+.weather-card-rain-shell[data-paused="true"] .weather-rain-face::before,
+.weather-card-rain-shell[data-paused="true"] .weather-rain-face::after,
+.weather-card-rain-shell[data-paused="true"] .weather-rain-face *,
+.weather-card-rain-shell[data-paused="true"] .weather-rain-face *::before,
+.weather-card-rain-shell[data-paused="true"] .weather-rain-face *::after {
+  animation-play-state: paused !important;
+}
+
+/* modal/drawer/lightbox 打开时地面已被 .weather-backdrop 旧规则覆盖，这里给卡片顶缘层补齐同组暂停。 */
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-card-rain,
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-card-rain::before,
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-card-rain::after,
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-card-rain
+  *,
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-card-rain
+  *::before,
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-card-rain
+  *::after,
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-rain-face,
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-rain-face::before,
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-rain-face::after,
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-rain-face
+  *,
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-rain-face
+  *::before,
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-rain-face
+  *::after {
+  animation-play-state: paused !important;
+}
+
+body {
+  --weather-tint: #8bbce8;
+  --weather-veil-glow: light-dark(
+    rgb(255 236 188 / 0.26),
+    rgb(150 194 255 / 0.05)
+  );
+  --weather-veil-top: light-dark(rgb(255 253 251 / 0.38), rgb(12 20 36 / 0.5));
+  --weather-veil-mid: light-dark(rgb(255 253 251 / 0.46), rgb(12 20 36 / 0.54));
+  --weather-veil-bottom: light-dark(
+    rgb(255 253 251 / 0.66),
+    rgb(12 20 36 / 0.64)
+  );
+  --weather-force-veil: linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / 0));
+  --weather-card-alpha: 83%;
+  --weather-card-tint-alpha: 10%;
+  --weather-surface-alpha: 85%;
+  --weather-nav-alpha: 80%;
+  --weather-mobile-nav-alpha: 91%;
+  --weather-sidebar-alpha: 84%;
+  --weather-hero-alpha: 44%;
+  --weather-hero-bottom-alpha: 68%;
+  --weather-shell-alpha: 48%;
+  --weather-paper-alpha: 95%;
+  --weather-paper-bg: color-mix(
+    in srgb,
+    var(--paper) var(--weather-paper-alpha),
+    transparent
+  );
+  --weather-input-bg: light-dark(var(--background), var(--surface));
+  --weather-surface-border: color-mix(
+    in srgb,
+    var(--weather-tint) 28%,
+    var(--border)
+  );
+  --weather-surface-shadow: 0 20px 48px -30px
+    light-dark(rgb(31 54 88 / 0.3), rgb(0 0 0 / 0.56));
+  --weather-paper-shadow: 0 20px 50px -34px
+    light-dark(rgb(35 50 74 / 0.24), rgb(0 0 0 / 0.48));
+  /*
+   * 天气落到内容上的三组「表面光」，都挂成变量，由下面的 body:has 规则按天气换值，表面规则只管引用：
+   * - --weather-lightning-light：由 body 上的闪电时钟推出来的内阴影（顶缘一线 + 上半面一层冷光）。
+   *   时钟不走时两项恒为 0，所以别的天气什么都看不见。
+   * - --weather-sun-rim：晨昏来自太阳一侧、夜晚来自顶上的自然光边；默认全透明。
+   * - --weather-hero-light：首页 hero 的大面积侧光；默认全透明。
+   * 内阴影用「负 spread 把四周收掉、再往光源反方向偏移」的写法，所以光只出现在朝光的那一侧。
+   */
+  --weather-lightning-light:
+    inset 0 1px 0
+      light-dark(
+        rgb(
+          214 232 255 /
+            calc(
+              var(--weather-lightning-core) * 0.95 +
+                var(--weather-lightning-sheet) * 0.5
+            )
+        ),
+        rgb(
+          238 245 255 /
+            calc(
+              var(--weather-lightning-core) * 0.8 +
+                var(--weather-lightning-sheet) * 0.35
+            )
+        )
+      ),
+    inset 0 2rem 2rem -1.75rem
+      light-dark(
+        rgb(
+          176 206 246 /
+            calc(
+              (
+                  var(--weather-lightning-core) * 0.7 +
+                    var(--weather-lightning-sheet) * 0.3
+                ) *
+                0.6
+            )
+        ),
+        rgb(
+          186 212 250 /
+            calc(
+              (
+                  var(--weather-lightning-core) * 0.8 +
+                    var(--weather-lightning-sheet) * 0.3
+                ) *
+                0.5
+            )
+        )
+      );
+  --weather-sun-rim: inset 0 0 0 rgb(255 255 255 / 0);
+  --weather-hero-light: inset 0 0 0 rgb(255 255 255 / 0);
+  /*
+   * 玻璃质感：顶缘一条定向高光细边（静态，不占动画），让卡片像有厚度的玻璃而不是一张色块；
+   * 晨昏换成朝向太阳的暖边，夜里换成月光冷边。它在内容之下绘制，不影响文字对比度。
+   */
+  --weather-specular: inset 0 1px 0
+    light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.07));
+  /*
+   * 雪檐：卡片 / 底栏背景的最上一层。默认是一层全透明渐变（不画任何东西），下雪时换成
+   * 「雪团 + 底边 + 雪团阴影」三层瓦片，厚度 = --weather-snow-cap（0→1 的堆积进度）× --weather-snow-cap-height（按雪势）。
+   * 浅色站点的卡片本来就接近白，雪团靠底下那层蓝灰阴影才看得出来。
+   */
+  --weather-surface-top: linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / 0));
+  --weather-snow-cap: 1;
+  --weather-snow-cap-height: 7px;
+  /* 浅色站点的卡片接近白，雪团用一点冷蓝才和卡片分得开；深色站点就是雪白。 */
+  --weather-snow-cap-tone: light-dark(
+    rgb(244 250 255 / 0.98),
+    rgb(248 252 255 / 0.96)
+  );
+  --weather-snow-cap-shade: light-dark(
+    rgb(146 174 212 / 0.55),
+    rgb(8 16 32 / 0.6)
+  );
+}
+
+/* 父选择器只负责按场景换光色与 veil，不负责让场景出现：不支持 :has 时默认浅色背板同样完整可读。 */
+body:has(
+  .weather-backdrop
+    .weather-scene[data-weather-scene="clear"]:not([data-day="false"])
+) {
+  --weather-tint: #d9a052;
+  --weather-veil-glow: light-dark(
+    rgb(255 232 178 / 0.36),
+    rgb(255 214 140 / 0.08)
+  );
+  /* 浅色晴天少压一层白纱，让蓝天和日光可见；深色站点天色本身已是深蓝，面纱只留薄薄一层，太阳照得出来。 */
+  --weather-veil-top: light-dark(rgb(255 253 251 / 0.22), rgb(12 20 36 / 0.4));
+  --weather-veil-mid: light-dark(rgb(255 253 251 / 0.32), rgb(12 20 36 / 0.46));
+  --weather-veil-bottom: light-dark(
+    rgb(255 253 251 / 0.58),
+    rgb(12 20 36 / 0.6)
+  );
+}
+
+body:has(
+  .weather-backdrop
+    .weather-scene[data-weather-scene="cloudy"]:not([data-day="false"])
+) {
+  --weather-tint: #9bb4cc;
+  --weather-veil-top: light-dark(rgb(226 233 241 / 0.44), rgb(18 28 44 / 0.5));
+  --weather-veil-mid: light-dark(rgb(224 232 240 / 0.46), rgb(18 28 44 / 0.54));
+  --weather-veil-bottom: light-dark(
+    rgb(232 238 245 / 0.6),
+    rgb(18 28 44 / 0.64)
+  );
+}
+
+body:has(
+  .weather-backdrop
+    .weather-scene[data-weather-scene="rain"]:not([data-day="false"])
+) {
+  --weather-tint: #7295ba;
+  --weather-veil-glow: light-dark(
+    rgb(178 212 245 / 0.2),
+    rgb(124 168 220 / 0.05)
+  );
+  /*
+   * 浅色面纱改成「随天空明暗分布」：天顶深，就多盖一点保住文字对比；地平线本来就亮，几乎不盖，
+   * 让下半屏透出发亮的雨雾。面纱本身带一点天色的蓝灰，不再是一片白。
+   */
+  --weather-veil-top: light-dark(rgb(222 231 244 / 0.53), rgb(14 24 40 / 0.46));
+  --weather-veil-mid: light-dark(rgb(222 231 244 / 0.4), rgb(14 24 40 / 0.5));
+  --weather-veil-bottom: light-dark(
+    rgb(222 231 244 / 0.14),
+    rgb(14 24 40 / 0.6)
+  );
+}
+
+body:has(
+  .weather-backdrop
+    .weather-scene[data-weather-scene="snow"]:not([data-day="false"])
+) {
+  --weather-tint: #8cb9dc;
+  --weather-veil-glow: light-dark(
+    rgb(255 255 255 / 0.32),
+    rgb(214 234 255 / 0.06)
+  );
+  /* 深色站点：雪花、远雪点阵和云都比天亮，面纱要比别的天气厚一档才能压住整屏亮度。 */
+  --weather-veil-top: light-dark(rgb(230 238 248 / 0.28), rgb(20 32 50 / 0.8));
+  --weather-veil-mid: light-dark(rgb(230 238 248 / 0.16), rgb(20 32 50 / 0.8));
+  --weather-veil-bottom: light-dark(
+    rgb(230 238 248 / 0.1),
+    rgb(20 32 50 / 0.8)
+  );
+}
+
+/*
+ * 雪檐层声明在卡片 / 底栏自己身上，而不是 body 上：自定义属性里的 var() 在声明处就被代入（Chromium 的做法），
+ * 放在 body 的话卡片本地覆盖 --weather-snow-cap 就不起作用；放在表面自己身上，时钟靠继承驱动所有表面，
+ * 悬停碰雪时单个表面又能用自己的值。门控只认场景的类名，不写 .weather-backdrop（内容侧规则不依赖背板位置）。
+ */
+body:has(.weather-scene-snow)
+  .site-weather-content
+  :where(
+    .weather-card,
+    [data-slot="card"],
+    [class~="bg-card"]:not(
+      :where([class*="rounded-full"], [data-slot="button"])
+    ),
+    [class~="bg-card/80"]:not(:where([class*="rounded-full"])),
+    .mobile-core-nav
+  ) {
+  /*
+   * 雪檐：168px 一组、四团大小间距都不一样的雪团，底下垫一团更软的蓝灰阴影，再铺一条近半高的底边把雪团连起来。
+   * 雪团的椭圆心放在底边高度上，所以下缘是圆头鼓包而不是尖角；瓦片高度跟着 --weather-snow-cap 走，雪景出现时从 0 长到满
+   * （见 no-preference 块里的 weather-snow-cap-settle）。
+   */
+  --weather-snow-cap-tile: 168px
+    calc(var(--weather-snow-cap) * var(--weather-snow-cap-height));
+  --weather-surface-top:
+    radial-gradient(
+        ellipse 28px 7px at 24px 2px,
+        var(--weather-snow-cap-tone) 40%,
+        transparent 72%
+      )
+      0 0 / var(--weather-snow-cap-tile) repeat-x,
+    radial-gradient(
+        ellipse 15px 6px at 66px 2px,
+        var(--weather-snow-cap-tone) 40%,
+        transparent 72%
+      )
+      0 0 / var(--weather-snow-cap-tile) repeat-x,
+    radial-gradient(
+        ellipse 32px 8px at 112px 2px,
+        var(--weather-snow-cap-tone) 40%,
+        transparent 72%
+      )
+      0 0 / var(--weather-snow-cap-tile) repeat-x,
+    radial-gradient(
+        ellipse 18px 6px at 152px 2px,
+        var(--weather-snow-cap-tone) 40%,
+        transparent 72%
+      )
+      0 0 / var(--weather-snow-cap-tile) repeat-x,
+    linear-gradient(var(--weather-snow-cap-tone), var(--weather-snow-cap-tone))
+      0 0 / 100%
+      calc(var(--weather-snow-cap) * var(--weather-snow-cap-height) * 0.45)
+      no-repeat,
+    radial-gradient(
+        ellipse 30px 9px at 24px 4px,
+        var(--weather-snow-cap-shade) 10%,
+        transparent 78%
+      )
+      0 0 / var(--weather-snow-cap-tile) repeat-x,
+    radial-gradient(
+        ellipse 34px 10px at 112px 4px,
+        var(--weather-snow-cap-shade) 10%,
+        transparent 78%
+      )
+      0 0 / var(--weather-snow-cap-tile) repeat-x;
+}
+
+body:has(
+  .weather-backdrop
+    .weather-scene[data-weather-scene="fog"]:not([data-day="false"])
+) {
+  --weather-tint: #9baab8;
+  --weather-veil-glow: light-dark(
+    rgb(232 238 242 / 0.24),
+    rgb(170 188 206 / 0.06)
+  );
+  --weather-veil-top: light-dark(rgb(232 237 242 / 0.36), rgb(22 30 40 / 0.6));
+  --weather-veil-mid: light-dark(rgb(232 237 242 / 0.24), rgb(22 30 40 / 0.64));
+  --weather-veil-bottom: light-dark(
+    rgb(232 237 242 / 0.16),
+    rgb(22 30 40 / 0.74)
+  );
+}
+
+body:has(
+  .weather-backdrop
+    .weather-scene[data-weather-scene="thunderstorm"]:not([data-day="false"])
+) {
+  --weather-tint: #667fa4;
+  --weather-veil-glow: light-dark(
+    rgb(186 210 248 / 0.16),
+    rgb(140 180 245 / 0.05)
+  );
+  --weather-veil-top: light-dark(rgb(222 228 240 / 0.72), rgb(8 14 26 / 0.4));
+  --weather-veil-mid: light-dark(rgb(222 228 240 / 0.56), rgb(8 14 26 / 0.44));
+  --weather-veil-bottom: light-dark(
+    rgb(222 228 240 / 0.2),
+    rgb(8 14 26 / 0.54)
+  );
+  --weather-surface-shadow: 0 22px 54px -28px
+    light-dark(rgb(24 40 68 / 0.36), rgb(0 0 0 / 0.64));
+  /* 雷暴的天色更暗，落在天空上的小字用深一档的墨色。 */
+  --weather-ink-accent: light-dark(rgb(98 20 48), var(--pink-dark));
+  --weather-ink-muted: light-dark(rgb(56 51 64), var(--muted-foreground));
+}
+
+/* data-day 是 React 布尔属性字符串 true/false；同时兼容 frame 上的 data-scene-day。 */
+body:has(
+  .weather-backdrop .weather-scene[data-day="false"],
+  .weather-backdrop .weather-scene[data-day="night"],
+  .weather-backdrop .weather-scene-frame[data-scene-day="night"]
+) {
+  --weather-veil-glow: light-dark(
+    rgb(255 252 232 / 0.2),
+    rgb(164 198 255 / 0.06)
+  );
+  --weather-veil-top: light-dark(rgb(224 232 248 / 0.7), rgb(8 14 28 / 0.42));
+  --weather-veil-mid: light-dark(rgb(224 232 248 / 0.68), rgb(8 14 28 / 0.5));
+  --weather-veil-bottom: light-dark(
+    rgb(224 232 248 / 0.6),
+    rgb(8 14 28 / 0.62)
+  );
+  /* 夜里背板更暗，卡片再实一点，品牌粉小字（text-pink-dark）落在卡片上才保得住 4.5:1。 */
+  --weather-surface-alpha: 92%;
+  --weather-surface-shadow: 0 22px 54px -28px
+    light-dark(rgb(28 48 86 / 0.34), rgb(0 0 0 / 0.66));
+  /* 夜晚同理。 */
+  --weather-ink-accent: light-dark(rgb(98 20 48), var(--pink-dark));
+  --weather-ink-muted: light-dark(rgb(56 51 64), var(--muted-foreground));
+  /* 月光从顶上照下来：卡片、页头、底栏的顶缘一条冷白细边。 */
+  --weather-sun-rim: inset 0 1px 0
+    light-dark(rgb(176 202 240 / 0.6), rgb(198 220 255 / 0.34));
+  --weather-specular: inset 0 1px 0
+    light-dark(rgb(214 230 252 / 0.6), rgb(198 220 255 / 0.16));
+}
+
+/*
+ * 晨昏的低太阳从一侧斜照进来（frame 上 --celestial-x：dawn 16% 在左，dusk 84% 在右）：
+ * 朝向太阳的一侧给一条暖边，再加顶缘一线；首页 hero 面积大，单独给一大片柔和的侧光。
+ * 只认 frame 的 data-scene-phase，不按天气分——天色各有各的，光边是共有的。
+ */
+body:has(.weather-backdrop .weather-scene-frame[data-scene-phase="dawn"]) {
+  --weather-sun-rim:
+    inset 1.75rem 0.25rem 1.5rem -1.75rem rgb(255 184 112 / 0.7),
+    inset 0 1px 0 rgb(255 220 172 / 0.85);
+  --weather-hero-light: inset 16rem 0 12rem -10rem rgb(255 196 128 / 0.34);
+  --weather-specular: inset 0 1px 0 rgb(255 226 186 / 0.7);
+}
+
+body:has(.weather-backdrop .weather-scene-frame[data-scene-phase="dusk"]) {
+  --weather-sun-rim:
+    inset -1.75rem 0.25rem 1.5rem -1.75rem rgb(255 164 96 / 0.7),
+    inset 0 1px 0 rgb(255 206 160 / 0.85);
+  --weather-hero-light: inset -16rem 0 12rem -10rem rgb(255 180 112 / 0.34);
+  --weather-specular: inset 0 1px 0 rgb(255 216 178 / 0.7);
+}
+
+body:has(.weather-backdrop .weather-scene[data-weather-force="2"]) {
+  --weather-force-veil: linear-gradient(
+    rgb(66 96 130 / 0.03),
+    rgb(52 78 112 / 0.07)
+  );
+  --weather-card-tint-alpha: 5%;
+  /* 雨势越大天越暗，卡片越实一点：品牌粉小字（text-pink-dark）落在卡片上才保得住 4.5:1。 */
+  --weather-surface-alpha: 90%;
+  /* 雪势越大，顶缘的雪檐越厚（force 1 用默认 7px）。 */
+  --weather-snow-cap-height: 9px;
+}
+
+/*
+ * 强度越大卡片染的天色越重，但染色的浓度有上限：品牌粉小字（text-pink-dark）落在卡片左上角时，
+ * 染色超过约 7% 就会掉到 4.5:1 以下（雷暴的染料 #667fa4 更深，所以反而给得更少）。
+ */
+body:has(.weather-backdrop .weather-scene[data-weather-force="3"]) {
+  --weather-force-veil: linear-gradient(
+    rgb(52 78 114 / 0.07),
+    rgb(38 58 88 / 0.14)
+  );
+  --weather-card-tint-alpha: 6%;
+  --weather-surface-alpha: 92%;
+  --weather-surface-shadow: 0 24px 56px -26px
+    light-dark(rgb(24 42 76 / 0.4), rgb(0 0 0 / 0.7));
+  --weather-snow-cap-height: 11px;
+}
+
+.site-weather-content {
+  position: relative;
+  z-index: 1;
+}
+
+/*
+ * 天气墨色：直接落在天空上的小字换成更深的颜色。
+ * 品牌粉小标与灰色说明在天空上原本只有 3.1:1 / 3.8:1，这里统一换成两档墨色，天色越暗（雷暴、夜晚）越深。
+ * 范围是页头组件，以及不在任何带底色的纸面 / 卡片 / 控件里的 text-pink-dark / text-muted-foreground；
+ * 纸面上的文字不受影响。深色站点的面纱本身就是深底，两档都沿用原色。
+ * 变量只挂在「场景真的出现了」的 body 上；深一档写在各条件自己的 body:has 规则里（雷暴、夜晚）。
+ * 规则本身只用 .site-weather-content 限定，取不到变量时回落到原色，所以没有天气背板时什么都不变。
+ */
+@media screen {
+  body:has(.weather-backdrop .weather-scene) {
+    --weather-ink-accent: light-dark(rgb(120 28 58), var(--pink-dark));
+    --weather-ink-muted: light-dark(rgb(70 64 78), var(--muted-foreground));
+  }
+}
+
+/*
+ * 墨色规则放在 utilities 层，并用 :where() 把前缀与「纸面」判断的优先级归零：
+ * 整条规则的优先级恰好等于一个工具类，又排在 Tailwind 生成的工具类之后，
+ * 所以盖得过 text-muted-foreground 的基础色，而 hover:text-foreground 这类变体多一个伪类，仍然照常生效。
+ * 「带底色的纸面」= class 里有以 bg- 开头的工具类（hover:bg-accent 这种带前缀的不算）、底栏、天气卡、弹层和表单控件。
+ */
+@layer utilities {
+  @media screen {
+    :where(.site-weather-content) .page-kicker {
+      color: var(--weather-ink-accent, var(--pink-dark));
+    }
+
+    :where(.site-weather-content) .page-description {
+      color: var(--weather-ink-muted, var(--muted-foreground));
+    }
+
+    :where(.site-weather-content)
+      .text-pink-dark:where(
+        :not(
+          :is(
+              [class^="bg-"],
+              [class*=" bg-"],
+              .mobile-core-nav,
+              .weather-card,
+              [data-slot="dialog-content"],
+              [data-slot="drawer-content"],
+              input,
+              textarea,
+              select
+            )
+            *
+        )
+      ) {
+      color: var(--weather-ink-accent, var(--pink-dark));
+    }
+
+    :where(.site-weather-content)
+      .text-muted-foreground:where(
+        :not(
+          :is(
+              [class^="bg-"],
+              [class*=" bg-"],
+              .mobile-core-nav,
+              .weather-card,
+              [data-slot="dialog-content"],
+              [data-slot="drawer-content"],
+              input,
+              textarea,
+              select
+            )
+            *
+        )
+      ) {
+      color: var(--weather-ink-muted, var(--muted-foreground));
+    }
+  }
+}
+
+/* fixed 轻量入口：默认避开移动底栏与 Home Indicator，宽屏底栏消失后贴右下角。 */
+.weather-backdrop-controls {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.weather-nearby-exit {
+  position: fixed;
+  right: max(0.875rem, env(safe-area-inset-right));
+  bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.5rem);
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: calc(100vw - 1.75rem);
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.95rem;
+  border: 1px solid var(--weather-surface-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  box-shadow: var(--weather-surface-shadow);
+  color: var(--foreground);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.weather-nearby-exit:hover {
+  border-color: color-mix(in srgb, var(--weather-tint) 58%, var(--border));
+  background: color-mix(in srgb, var(--card) 96%, transparent);
+}
+
+@media (min-width: 80rem) {
+  .weather-nearby-exit {
+    right: max(1.25rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (pointer: coarse) {
+  .weather-backdrop .weather-raindrop:nth-child(even),
+  .weather-backdrop .weather-snowflake:nth-child(even),
+  .weather-backdrop .weather-star:nth-child(even) {
+    display: none;
+  }
+
+  .weather-backdrop .weather-ripple:nth-child(n + 4) {
+    display: none;
+  }
+
+  /* 触控设备再减量：雨丝去一半、玻璃水滴最多 3 颗且凝结更淡，容器仍无横向溢出（地面撞击减量见地面层 coarse 规则）。 */
+  .weather-backdrop .weather-rain-streak:nth-child(even),
+  .weather-backdrop
+    > .weather-rain-glass
+    .weather-glass-rain-streak:nth-child(even),
+  .weather-backdrop > .weather-rain-glass .weather-glass-drop:nth-child(n + 4) {
+    display: none;
+  }
+
+  .weather-backdrop > .weather-rain-glass .weather-rain-glass-condensation {
+    opacity: 0.28;
+  }
+
+  .weather-backdrop .weather-rain-near::after {
+    display: none;
+  }
+}
+
+/* 弹窗、抽屉、YARL 图片查看器打开时只暂停全屏天气层，不暂停弹层自己的进出场动画。 */
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-backdrop,
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-backdrop
+  *,
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-backdrop
+  *::before,
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-backdrop
+  *::after {
+  animation-play-state: paused !important;
+}
+
+/*
+ * 屏幕上的 UI 换肤只在 @media screen 生效：
+ * 打印时回到组件原本的 Tailwind 表面、边框与分页规则，年度 PDF 不被毛玻璃或半透明底改动。
+ */
+@media screen {
+  /* 首页 hero、登录外壳、照片墙主表面：实色底改成受控半透明天气 veil。 */
+  .site-weather-content .home-weather-hero {
+    background: linear-gradient(
+      180deg,
+      color-mix(
+          in srgb,
+          var(--background) var(--weather-hero-alpha),
+          transparent
+        )
+        0%,
+      color-mix(
+          in srgb,
+          var(--background) var(--weather-hero-alpha),
+          transparent
+        )
+        58%,
+      color-mix(
+          in srgb,
+          var(--background) var(--weather-hero-bottom-alpha),
+          transparent
+        )
+        100%
+    );
+    border-bottom-color: var(--weather-surface-border);
+    /* 晨昏的低太阳从一侧照进首页 hero（--weather-hero-light，平时全透明）。 */
+    box-shadow: var(--weather-hero-light);
+  }
+
+  .site-weather-content .auth-weather-shell {
+    background-color: color-mix(
+      in srgb,
+      var(--background) var(--weather-shell-alpha),
+      transparent
+    );
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--weather-tint) 8%, transparent),
+      transparent 60%
+    );
+  }
+
+  .site-weather-content .album-gallery {
+    background:
+      radial-gradient(
+        circle at 8% 0%,
+        color-mix(in srgb, var(--weather-tint) 14%, transparent),
+        transparent 32rem
+      ),
+      linear-gradient(
+        155deg,
+        color-mix(
+          in srgb,
+          var(--surface-soft) var(--weather-shell-alpha),
+          transparent
+        ),
+        color-mix(
+          in srgb,
+          var(--background) var(--weather-hero-bottom-alpha),
+          transparent
+        )
+      );
+  }
+
+  .site-weather-content .album-atmosphere {
+    opacity: 0.45;
+  }
+
+  /* 通用卡片、统计胶囊、天气卡与城市轨道：受控半透明 + 天气光色，不改文字透明度。
+     :where 压低玻璃选择器特异性，让后面的纸面规则稳定接管同一张卡片。 */
+  .weather-stage .weather-card,
+  .site-weather-content :where([data-slot="card"]),
+  .site-weather-content
+    :where([class~="bg-card"]):not(
+      :where([class*="rounded-full"], [data-slot="button"])
+    ),
+  .site-weather-content
+    :where([class~="bg-card/80"]):not(:where([class*="rounded-full"])) {
+    background:
+      /* 最上一层留给天气：默认全透明，下雪时是顶缘的雪檐（--weather-surface-top，值在 body 规则里）。 */
+      var(
+        --weather-surface-top,
+        linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / 0))
+      ),
+      linear-gradient(
+        135deg,
+        color-mix(
+          in srgb,
+          var(--weather-tint) var(--weather-card-tint-alpha),
+          transparent
+        ),
+        transparent 76%
+      ),
+      color-mix(in srgb, var(--card) var(--weather-surface-alpha), transparent);
+    border-color: var(--weather-surface-border);
+    /* 闪电与晨昏 / 月光的光边来自 body 上的变量，平时恒为透明；卡片与文字本身的不透明度都不动。 */
+    box-shadow:
+      var(--weather-lightning-light), var(--weather-sun-rim),
+      var(--weather-specular), var(--weather-surface-shadow);
+  }
+
+  .weather-stage .weather-card {
+    background:
+      var(
+        --weather-surface-top,
+        linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / 0))
+      ),
+      linear-gradient(
+        135deg,
+        color-mix(
+          in srgb,
+          var(--weather-tint) var(--weather-card-tint-alpha),
+          transparent
+        ),
+        transparent 72%
+      ),
+      color-mix(in srgb, var(--card) var(--weather-card-alpha), transparent);
+    box-shadow:
+      var(--weather-lightning-light), var(--weather-sun-rim),
+      var(--weather-specular);
+  }
+
+  .weather-city-switch {
+    border-color: var(--weather-surface-border);
+    background: color-mix(
+      in srgb,
+      var(--card) var(--weather-nav-alpha),
+      transparent
+    );
+    box-shadow: var(--weather-lightning-light), var(--weather-surface-shadow);
+    backdrop-filter: blur(12px) saturate(1.15);
+    -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  }
+
+  /* 小胶囊只接闪电（全局照明），不接晨昏的侧向光边——在 2rem 高的东西上那条光边会变成一大块色斑。 */
+  .stat-pill,
+  .site-weather-content .album-filter,
+  .site-weather-content .empty-state,
+  .site-weather-content .home-latest-link {
+    border-color: var(--weather-surface-border);
+    background-color: color-mix(
+      in srgb,
+      var(--card) var(--weather-nav-alpha),
+      transparent
+    );
+    background-image: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--weather-tint) 12%, transparent),
+      transparent 80%
+    );
+    box-shadow: var(--weather-lightning-light), var(--weather-surface-shadow);
+    backdrop-filter: blur(8px) saturate(1.12);
+    -webkit-backdrop-filter: blur(8px) saturate(1.12);
+  }
+
+  /* 顶栏、侧栏、页脚、移动底栏：保留原 position/z-index，只换受控半透明材质。 */
+  .site-weather-content header[class~="bg-background/80"] {
+    background-color: color-mix(
+      in srgb,
+      var(--background) var(--weather-nav-alpha),
+      transparent
+    );
+    background-image: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--weather-tint) 10%, transparent),
+      transparent 70%
+    );
+    border-bottom-color: var(--weather-surface-border);
+    /* 页头也接天空的光：闪电时顶缘先亮，夜晚 / 晨昏有一条细边。 */
+    box-shadow:
+      var(--weather-lightning-light), var(--weather-sun-rim),
+      var(--weather-specular);
+    backdrop-filter: blur(12px) saturate(1.12);
+    -webkit-backdrop-filter: blur(12px) saturate(1.12);
+  }
+
+  .site-weather-content header [class~="bg-background/70"] {
+    background: color-mix(
+      in srgb,
+      var(--background) var(--weather-nav-alpha),
+      transparent
+    );
+    border-color: var(--weather-surface-border);
+  }
+
+  .site-weather-content aside[class~="bg-surface-soft"] {
+    background: color-mix(
+      in srgb,
+      var(--surface-soft) var(--weather-sidebar-alpha),
+      transparent
+    );
+    border-right-color: var(--weather-surface-border);
+  }
+
+  .site-weather-content footer[class~="bg-surface-soft"] {
+    /* 页脚小号文字不压在动态场景上；天气氛围由边框光色保留。 */
+    background: var(--surface-soft);
+    border-top-color: var(--weather-surface-border);
+  }
+
+  .site-weather-content .mobile-core-nav {
+    border-color: var(--weather-surface-border);
+    background-color: color-mix(
+      in srgb,
+      var(--card) var(--weather-mobile-nav-alpha),
+      transparent
+    );
+    background-image:
+      var(
+        --weather-surface-top,
+        linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / 0))
+      ),
+      linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--weather-tint) 12%, transparent),
+        transparent 82%
+      );
+    box-shadow:
+      var(--weather-lightning-light), var(--weather-sun-rim),
+      var(--weather-specular), var(--weather-surface-shadow);
+  }
+
+  .site-weather-content .album-filter {
+    background-color: color-mix(
+      in srgb,
+      var(--card) var(--weather-nav-alpha),
+      transparent
+    );
+  }
+
+  /* 桌面才给卡片挂一层轻 blur；手机用更高不透明度换零 backdrop-filter 采样成本。 */
+  @media (min-width: 48rem) {
+    .weather-stage .weather-card,
+    .site-weather-content :where([data-slot="card"]),
+    .site-weather-content
+      :where([class~="bg-card"]):not(
+        :where([class*="rounded-full"], [data-slot="button"])
+      ) {
+      backdrop-filter: blur(10px) saturate(1.14);
+      -webkit-backdrop-filter: blur(10px) saturate(1.14);
+    }
+
+    .site-weather-content .mobile-core-nav {
+      backdrop-filter: blur(10px) saturate(1.12);
+      -webkit-backdrop-filter: blur(10px) saturate(1.12);
+    }
+  }
+
+  @media (max-width: 47.999rem) {
+    body {
+      --weather-card-alpha: 92%;
+      --weather-surface-alpha: 92%;
+      --weather-nav-alpha: 90%;
+    }
+
+    .weather-stage .weather-card,
+    .stat-pill,
+    .site-weather-content .album-filter,
+    .site-weather-content .empty-state,
+    .site-weather-content .home-latest-link,
+    .weather-city-switch {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+
+  @supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+  ) {
+    .weather-stage .weather-card,
+    .site-weather-content :where([data-slot="card"]),
+    .site-weather-content
+      :where([class~="bg-card"]):not(:where([class*="rounded-full"])),
+    .site-weather-content header[class~="bg-background/80"] {
+      background-color: color-mix(in srgb, var(--card) 96%, transparent);
+      background-image: none;
+    }
+  }
+
+  /*
+   * 稳定纸面放在玻璃规则之后：用 background 简写清掉上层渐变，
+   * 并关掉 backdrop-filter，避免纸面里再套一层毛玻璃。
+   */
+  .site-weather-content main > article:has(> .article-body),
+  .site-weather-content section[aria-labelledby="login-title"],
+  .site-weather-content .settings-form,
+  .site-weather-content [data-slot="tabs"][class~="bg-card"],
+  .site-weather-content
+    form[data-js-only]:not([class~="bg-card"]):not([class~="bg-background"]),
+  .admin-weather-shell
+    main
+    form:not([class~="bg-card"]):not([class*="bg-surface"]):not(
+      [role="search"]
+    ),
+  .site-weather-content [data-slot="tabs-content"] > .article-body {
+    background: var(--weather-paper-bg);
+    border: 1px solid var(--weather-surface-border);
+    border-radius: 1.5rem;
+    box-shadow: var(--weather-paper-shadow);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .site-weather-content main > article:has(> .article-body) {
+    padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+  }
+
+  .site-weather-content
+    form[data-js-only]:not([class~="bg-card"]):not([class~="bg-background"]),
+  .admin-weather-shell
+    main
+    form:not([class~="bg-card"]):not([class*="bg-surface"]):not(
+      [role="search"]
+    ) {
+    padding: clamp(1.15rem, 3vw, 1.75rem);
+  }
+
+  .site-weather-content [data-slot="tabs-content"] > .article-body {
+    padding: 1rem;
+    border-radius: 1rem;
+  }
+
+  .site-weather-content #comments li[class~="bg-card"],
+  .site-weather-content #comments li[class~="bg-surface-soft"] {
+    background: var(--weather-paper-bg);
+    border-color: var(--weather-surface-border);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* 输入区（含 Markdown editor 的 borderless textarea）保持高不透明纸面与稳定文字色。
+     未分层的规则本来就高于 utilities 层，:where 不再额外堆叠 input:not(...) 的特异性。 */
+  .site-weather-content
+    :where(
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+          [type="hidden"]
+        ):not([type="file"]):not([type="submit"]):not([type="button"]):not(
+          [type="color"]
+        ),
+      textarea,
+      select,
+      [contenteditable="true"],
+      [data-slot="input"],
+      [data-slot="textarea"],
+      [data-slot="select-trigger"]
+    ) {
+    background-color: var(--weather-input-bg);
+    background-image: none;
+    color: var(--foreground);
+    border-color: color-mix(in srgb, var(--weather-tint) 24%, var(--input));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/*
+ * ---------- 天气落到内容上：页头下沿滴水、底栏上沿淌水、晴天眩光 ----------
+ * 标记在 site-shell.tsx（.weather-ledge 容器，aria-hidden）。静态盒子放在 @media screen；
+ * display 与 animation 只写在下面的 no-preference + [data-animated="true"] 块里，
+ * 所以 reduce、关掉氛围动效、无 JS、打印时它们根本不出现。
+ * 门控写 body:has(.weather-scene…)：内容侧规则不引用 .weather-backdrop，不依赖背板在 DOM 里的位置。
+ * 每个窗口是「外层裁切 + 内层平移」：内层高两个周期、先上移一个周期，再向下平移恰好一个周期，
+ * 窗口始终被盖住、首尾图案相同，循环无缝（与雨幕 / 近景水滴同一套手法）。
+ */
+@media screen {
+  .weather-ledge {
+    --ledge-drop: light-dark(rgb(92 126 170 / 0.62), rgb(198 220 248 / 0.52));
+    --ledge-drop-soft: light-dark(
+      rgb(92 126 170 / 0.36),
+      rgb(198 220 248 / 0.3)
+    );
+    display: none;
+    position: absolute;
+    right: 0;
+    left: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* 页头下沿：挂在页头底边之下、1.5rem 高的一条，水珠从边沿冒出来，坠出遮罩就消失。 */
+  .weather-ledge-header {
+    top: 100%;
+    height: 1.5rem;
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      rgb(0 0 0 / 1) 0%,
+      rgb(0 0 0 / 0.55) 45%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      rgb(0 0 0 / 1) 0%,
+      rgb(0 0 0 / 0.55) 45%,
+      transparent 100%
+    );
+  }
+
+  /* 底栏上沿：贴着 1.25rem 圆角顶边内侧、0.875rem 高的一条，雨水打在顶边后顺着面向下淌。 */
+  .weather-ledge-nav {
+    top: 0;
+    height: 0.875rem;
+    border-radius: 1.25rem 1.25rem 0 0;
+    -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 1), transparent);
+    mask-image: linear-gradient(to bottom, rgb(0 0 0 / 1), transparent);
+  }
+
+  .weather-ledge-flow {
+    position: absolute;
+    top: calc(-1 * var(--ledge-period));
+    right: 0;
+    left: 0;
+    height: calc(2 * var(--ledge-period));
+    background-repeat: repeat;
+  }
+
+  /* 大水珠：周期 1.25rem、1.6s 一趟；9rem 宽的瓦片里 4 颗大小不一的坠珠。 */
+  .weather-ledge-drip {
+    --ledge-period: 1.25rem;
+    --ledge-speed: 1.6s;
+    background-image:
+      radial-gradient(
+        ellipse 1.5px 5px at 14px 4px,
+        var(--ledge-drop) 58%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 1.1px 3.5px at 61px 12px,
+        var(--ledge-drop) 58%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 1.8px 6.5px at 97px 7px,
+        var(--ledge-drop) 58%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 1px 3px at 131px 15px,
+        var(--ledge-drop-soft) 58%,
+        transparent 70%
+      );
+    background-size: 9rem 1.25rem;
+  }
+
+  /* 细水流：周期 0.75rem、0.9s 一趟，更快更碎，和大水珠错出层次。 */
+  .weather-ledge-sheet {
+    --ledge-period: 0.75rem;
+    --ledge-speed: 0.9s;
+    background-image:
+      radial-gradient(
+        ellipse 0.8px 3px at 9px 2px,
+        var(--ledge-drop-soft) 58%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 1px 4px at 37px 6px,
+        var(--ledge-drop) 58%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 0.7px 2.5px at 74px 9px,
+        var(--ledge-drop-soft) 58%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 1.1px 4.5px at 105px 3px,
+        var(--ledge-drop) 58%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 0.8px 3px at 133px 11px,
+        var(--ledge-drop) 58%,
+        transparent 70%
+      );
+    background-size: 9.5rem 0.75rem;
+  }
+
+  /* 底栏上沿的淌水：周期 0.75rem、0.7s 一趟，瓦片更窄更密。 */
+  .weather-ledge-runoff {
+    --ledge-period: 0.75rem;
+    --ledge-speed: 0.7s;
+    background-image:
+      radial-gradient(
+        ellipse 0.9px 3.5px at 8px 2px,
+        var(--ledge-drop) 58%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 0.7px 2.5px at 29px 7px,
+        var(--ledge-drop-soft) 58%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 1px 4px at 52px 4px,
+        var(--ledge-drop) 58%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 0.8px 3px at 70px 9px,
+        var(--ledge-drop-soft) 58%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 0.9px 3.5px at 81px 1px,
+        var(--ledge-drop) 58%,
+        transparent 70%
+      );
+    background-size: 5.5rem 0.75rem;
+  }
+}
+
+/*
+ * 全局时钟只在「精确指针」设备上跑：继承的自定义属性每帧变化时，浏览器要重算整棵文档的样式，
+ * 桌面约 1.2ms/帧可以接受，手机布局上要 1.6ms/帧（真机再放大几倍），所以触控设备不跑——
+ * 那里天空的远光自己用合成器动画闪（见场景块里的 weather-lightning-*-flash），表面不闪，雪檐直接是积满的静态状态。
+ */
+@media screen and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  /*
+   * 两个全局时钟都挂在 body 上（文件顶部 @property 注册的数字属性）：
+   * - 闪电：只在「雷暴 + 允许动效」时走，12s / 17s 两条周期错开 -6s，每一下的组合都不重复。
+   *   天空的远光伪元素与全站表面（--weather-lightning-light）读同一组值，所以永远同帧。
+   * - 雪檐：雪景出现时 --weather-snow-cap 从 0 堆到略超过 1 再压实，卡片与底栏顶缘同步变厚。
+   */
+  body:has(
+    .weather-backdrop
+      .weather-scene[data-weather-scene="thunderstorm"][data-animated="true"]
+  ) {
+    animation:
+      weather-lightning-sheet 12s linear infinite,
+      weather-lightning-core 17s linear -6s infinite;
+  }
+
+  body:has(
+    .weather-backdrop
+      .weather-scene[data-weather-scene="snow"][data-animated="true"]
+  ) {
+    animation: weather-snow-cap-settle 3.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /*
+   * 晴天白天：一道暖白眩光每 13s 从左扫过首页 hero 与天气卡。开关挂在 body 的变量上，
+   * 舞台规则自己不引用场景；两处共用同一条页面时间线，所以永远同步。
+   */
+  body:has(.weather-scene-clear[data-day="true"][data-animated="true"]) {
+    --weather-glare-content: "";
+  }
+
+  .site-weather-content .home-weather-hero::after,
+  .weather-stage .weather-card::after {
+    content: var(--weather-glare-content, none);
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    background: linear-gradient(
+      105deg,
+      transparent 38%,
+      light-dark(rgb(255 236 196 / 0.22), rgb(255 244 214 / 0.08)) 46%,
+      light-dark(rgb(255 242 210 / 0.52), rgb(255 244 214 / 0.2)) 50%,
+      light-dark(rgb(255 236 196 / 0.22), rgb(255 244 214 / 0.08)) 54%,
+      transparent 62%
+    );
+    /* 眩光贴在 hero / 天气卡的「表面」上，压在文字与卡片之下（两者都是独立的层叠上下文），不会从文字上方扫过。 */
+    z-index: -1;
+    transform: translate3d(-120%, 0, 0);
+    pointer-events: none;
+    animation: weather-glare-sweep 13s ease-in-out 2s infinite;
+  }
+
+  /*
+   * 雪天里鼠标碰到卡片（或键盘聚焦进去），顶缘的雪就被碰掉，离开后再慢慢积回来。
+   * 只在下雪 + 允许动效 + 精确指针时挂；只碰通用卡与天气卡，不碰胶囊、表单与正文。
+   */
+  @media (hover: hover) and (pointer: fine) {
+    body:has(.weather-scene-snow[data-animated="true"])
+      .site-weather-content
+      :where(
+        .weather-card,
+        [data-slot="card"],
+        [class~="bg-card"]:not(
+          :where([class*="rounded-full"], [data-slot="button"])
+        ),
+        [class~="bg-card/80"]:not(:where([class*="rounded-full"]))
+      ):is(:hover, :focus-within) {
+      animation: weather-snow-cap-off 0.45s ease-in forwards;
+    }
+
+    body:has(.weather-scene-snow[data-animated="true"])
+      .site-weather-content
+      :where(
+        .weather-card,
+        [data-slot="card"],
+        [class~="bg-card"]:not(
+          :where([class*="rounded-full"], [data-slot="button"])
+        ),
+        [class~="bg-card/80"]:not(:where([class*="rounded-full"]))
+      ):not(:hover, :focus-within) {
+      animation: weather-snow-cap-on 2.4s ease-out both;
+    }
+  }
+
+  /* 雨 / 雷暴才打开页头下沿与底栏上沿的水流；每层按自己的周期匀速循环。 */
+  body:has(
+      .weather-scene:is(
+          .weather-scene-rain,
+          .weather-scene-thunderstorm
+        )[data-animated="true"]
+    )
+    .weather-ledge {
+    display: block;
+  }
+
+  body:has(
+      .weather-scene:is(
+          .weather-scene-rain,
+          .weather-scene-thunderstorm
+        )[data-animated="true"]
+    )
+    .weather-ledge-flow {
+    animation: weather-ledge-flow var(--ledge-speed) linear infinite;
+  }
+}
+
+/*
+ * 阴天云影：铺满视口、不拦截交互的 fixed 层，与背板同处 z-index 0、在 DOM 里排在背板之后，
+ * 所以云影压在天空与地面之上、站点内容之下：页面底色与半透明 hero 纱会被云影扫过，卡片表面与表面上的文字不受影响
+ * （粉色强调文字在卡片上只有 4.70:1，任何盖在文字之上的阴影——哪怕 6%——都会把它压到 4.5 以下；
+ * 落在底色上的文字颜色不变、只压暗底色，所以云影峰值受限于它们当中最接近 4.5:1 的那几条）。
+ * 两条云影带各由几团椭圆「云影」组成一个瓦片横向平铺，远带瓦片大、走得慢，近带瓦片小、走得快；
+ * 带子比视口左右各宽出一个瓦片，动画只做 transform，每周期恰好平移一个瓦片宽度，循环无缝。
+ * 周期 = 基准秒数 × 1rem / 风档 --cloud-drift（风大云影走得快）。阴影取冷蓝灰并经 light-dark() 分主题：
+ * 浅色主题是偏蓝的压暗云影（两带峰值相加 ≤ 0.16，直接落在底色上的粉色/灰色文字最差仍 ≥ 4.5:1），
+ * 深色主题底色本就很暗，改为压向蓝灰的薄纱（相加 ≤ 0.2）。
+ * 静态盒子放在 @media screen；动画只在 no-preference + [data-animated="true"] 下运行，
+ * 所以 reduce、关掉氛围动效、无 JS、打印时都不会出现云影。
+ */
+@media screen {
+  .weather-cloud-shadow {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    --cloud-shadow-far: light-dark(
+      rgb(38 66 118 / 0.075),
+      rgb(70 92 140 / 0.09)
+    );
+    --cloud-shadow-near: light-dark(
+      rgb(38 66 118 / 0.085),
+      rgb(70 92 140 / 0.11)
+    );
+  }
+
+  .weather-cloud-shadow-belt {
+    position: absolute;
+    top: -20%;
+    bottom: -20%;
+    left: calc(-1 * var(--belt-tile));
+    width: calc(100% + 2 * var(--belt-tile));
+    background-repeat: repeat-x;
+    background-size: var(--belt-tile) 100%;
+  }
+
+  /* 每团云影的可见半径（70% 处已透明）都收在瓦片内，瓦片拼接处不会被切断。 */
+  .weather-cloud-shadow-far {
+    --belt-tile: 72rem;
+    --belt-speed: calc(130s * 1rem / var(--cloud-drift, 2rem));
+    background-image:
+      radial-gradient(
+        ellipse 30rem 18rem at 30% 46%,
+        var(--cloud-shadow-far) 0%,
+        var(--cloud-shadow-far) 48%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 24rem 14rem at 66% 22%,
+        var(--cloud-shadow-far) 0%,
+        var(--cloud-shadow-far) 48%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 20rem 12rem at 72% 78%,
+        var(--cloud-shadow-far) 0%,
+        var(--cloud-shadow-far) 48%,
+        transparent 70%
+      );
+  }
+
+  .weather-cloud-shadow-near {
+    --belt-tile: 52rem;
+    --belt-speed: calc(72s * 1rem / var(--cloud-drift, 2rem));
+    background-image:
+      radial-gradient(
+        ellipse 22rem 13rem at 36% 60%,
+        var(--cloud-shadow-near) 0%,
+        var(--cloud-shadow-near) 48%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 16rem 10rem at 70% 32%,
+        var(--cloud-shadow-near) 0%,
+        var(--cloud-shadow-near) 48%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 12rem 8rem at 24% 14%,
+        var(--cloud-shadow-near) 0%,
+        var(--cloud-shadow-near) 48%,
+        transparent 70%
+      );
+  }
+
+  /* 阴天力度 3（最阴）：远带再深一点、近带收一点，两带峰值相加保持 ≤ 0.16（深色 0.2）。 */
+  .weather-cloud-shadow[data-weather-force="3"] {
+    --cloud-shadow-far: light-dark(rgb(38 66 118 / 0.08), rgb(70 92 140 / 0.1));
+    --cloud-shadow-near: light-dark(
+      rgb(38 66 118 / 0.08),
+      rgb(70 92 140 / 0.1)
+    );
+  }
+
+  /* 云影只在允许动态效果时移动；两条带用不同的负延迟错开相位，挂载时不会同时从瓦片起点出发。
+     远带在 1440 宽视口下约 18px/s，与远处云车道（160s 走完一个视口宽）同速；近带更快，保留视差。 */
+  @media (prefers-reduced-motion: no-preference) {
+    .weather-cloud-shadow[data-animated="true"] .weather-cloud-shadow-belt {
+      animation: weather-cloud-shadow-drift var(--belt-speed) linear infinite;
+    }
+
+    .weather-cloud-shadow[data-animated="true"] .weather-cloud-shadow-far {
+      animation-delay: -61s;
+    }
+
+    .weather-cloud-shadow[data-animated="true"] .weather-cloud-shadow-near {
+      animation-delay: -19s;
+    }
+  }
+
+  /* 页面不可见 / 供应商暂停时停表，不卸载、不改变相位。 */
+  .weather-cloud-shadow[data-paused="true"] .weather-cloud-shadow-belt {
+    animation-play-state: paused !important;
+  }
+
+  /* 云影与云同向：都往左走（雨往左下落、雪花往左飘）。 */
+  @keyframes weather-cloud-shadow-drift {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(calc(var(--belt-tile) * -1), 0, 0);
+    }
+  }
+}
+
+/* 弹窗 / 抽屉 / 图片查看器打开时：body 上的闪电与雪檐时钟、页头滴水、底栏淌水、晴天眩光一并暂停。 */
+body:has(
+  [data-slot="dialog-content"],
+  [data-slot="drawer-content"],
+  .yarl__portal
+),
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-ledge-flow,
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .site-weather-content
+  .home-weather-hero::after,
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-stage
+  .weather-card::after {
+  animation-play-state: paused !important;
+}
+
+/* 云影层在背景容器之外，单独并入同一套弹层暂停。 */
+body:has(
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    .yarl__portal
+  )
+  .weather-cloud-shadow
+  .weather-cloud-shadow-belt {
+  animation-play-state: paused !important;
+}
+
+/* 打印完全不渲染 fixed 天气层，恢复白底与组件原生的年度 PDF 样式。 */
+@media print {
+  html,
+  body {
+    background-color: #ffffff !important;
+    background-image: none !important;
+  }
+
+  .weather-backdrop,
+  .weather-backdrop::before,
+  .weather-backdrop::after,
+  .weather-backdrop-controls,
+  .weather-nearby-exit,
+  .weather-cloud-shadow {
+    display: none !important;
+  }
+
+  .site-weather-content,
+  .site-weather-shell,
+  .admin-weather-shell,
+  .auth-weather-shell {
+    position: static !important;
+    z-index: auto !important;
+  }
+
+  /* 壳层与 hero 的半透明 veil 只在屏幕规则里；打印也显式清掉，防止浏览器开「背景图形」时印出灰底。 */
+  .site-weather-content .home-weather-hero,
+  .site-weather-content .auth-weather-shell,
+  .site-weather-content .album-gallery {
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  /* 首页切城轨道与附近定位按钮是屏幕交互控件（.weather-nearby 在 .weather-card 内），print 只隐控件不隐卡片正文。 */
+  .weather-city-switch,
+  .weather-nearby {
+    display: none !important;
+  }
+
+  /* 卡片顶缘层在正文卡片内，print 显式隐藏；地面撞击层在背板内随 .weather-backdrop 隐藏。 */
+  .weather-card-rain-shell,
+  .weather-card-rain,
+  .weather-rain-face {
+    display: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -851,5 +7554,160 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .weather-backdrop,
+  .weather-backdrop::before,
+  .weather-backdrop::after,
+  .weather-backdrop *,
+  .weather-backdrop *::before,
+  .weather-backdrop *::after,
+  .weather-stage,
+  .weather-stage::before,
+  .weather-stage::after,
+  .weather-stage *,
+  .weather-stage *::before,
+  .weather-stage *::after,
+  .weather-scene,
+  .weather-scene::before,
+  .weather-scene::after,
+  .weather-scene *,
+  .weather-scene *::before,
+  .weather-scene *::after,
+  .weather-scene-content,
+  .weather-scene-content *,
+  .weather-scene-content *::before,
+  .weather-scene-content *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .weather-backdrop > .weather-rain-glass,
+  .weather-rain-glass {
+    display: none !important;
+  }
+
+  .weather-rain-streak,
+  .weather-rain-impact,
+  .weather-rain-impact::before,
+  .weather-rain-impact::after,
+  .weather-glass-drop,
+  .weather-glass-drop::before,
+  .weather-glass-drop::after {
+    animation: none !important;
+  }
+
+  /* 地面与卡片顶缘撞击：reduce 下两层整体隐藏，并禁用根/子/伪元素上的全部新旧动画与过渡。 */
+  .weather-card-rain-shell,
+  .weather-card-rain,
+  .weather-rain-face,
+  .weather-ground-impacts,
+  .weather-backdrop > .weather-ground-impacts,
+  .weather-cloud-shadow {
+    display: none !important;
+  }
+
+  .weather-card-rain,
+  .weather-card-rain::before,
+  .weather-card-rain::after,
+  .weather-card-rain *,
+  .weather-card-rain *::before,
+  .weather-card-rain *::after,
+  .weather-rain-face,
+  .weather-rain-face *,
+  .weather-rain-face *::before,
+  .weather-rain-face *::after,
+  .weather-ground-impacts,
+  .weather-ground-impacts::before,
+  .weather-ground-impacts::after,
+  .weather-ground-impacts *,
+  .weather-ground-impacts *::before,
+  .weather-ground-impacts *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/*
+ * ---------- 材质与微交互（天气之外的质感） ----------
+ * 与天气层无关：卡片的高光边缘 + 分层投影、记录卡片的悬停呼吸。
+ * 写在 @layer components / no-preference 里，天气表面规则（非分层）仍然覆盖它们，reduce 下完全不动。
+ */
+@layer components {
+  /* 卡片：顶缘一条高光 + 近处接触影 + 远处环境影，比单条扁影更有厚度；文字颜色与不透明度都不动。 */
+  [data-slot="card"] {
+    box-shadow:
+      light-dark(
+        inset 0 1px 0 rgb(255 255 255 / 0.55),
+        inset 0 1px 0 rgb(255 255 255 / 0.06)
+      ),
+      light-dark(0 1px 2px rgb(23 20 30 / 0.04), 0 1px 2px rgb(0 0 0 / 0.3)),
+      light-dark(
+        0 12px 28px -16px rgb(45 33 49 / 0.16),
+        0 12px 28px -16px rgb(0 0 0 / 0.55)
+      );
+  }
+}
+
+/* 记录卡片：悬停轻轻抬起 2px，封面用 0.6s 的 expo 缓动放大到 1.04，键盘聚焦同样生效；离开慢慢收回。 */
+@media (prefers-reduced-motion: no-preference) {
+  .moment-tile {
+    transition:
+      transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1),
+      box-shadow 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  .moment-tile:hover {
+    transform: translateY(-2px);
+  }
+
+  .moment-tile img {
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .moment-tile:hover img,
+  .moment-tile:focus-visible img {
+    transform: scale(1.04);
+  }
+}
+
+/* 滚动条：细、圆角、半透明，悬停时略深；不抢占内容注意力，也不改变布局宽度。 */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(
+        in srgb,
+        var(--muted-foreground) 32%,
+        transparent
+      )
+      transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+    background-color: color-mix(
+      in srgb,
+      var(--muted-foreground) 30%,
+      transparent
+    );
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(
+      in srgb,
+      var(--muted-foreground) 48%,
+      transparent
+    );
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
   }
 }

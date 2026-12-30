@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowUp,
   Camera,
   CalendarDays,
   CalendarHeart,
@@ -27,7 +28,6 @@ import {
   DrawerDescription,
   DrawerFooter,
   DrawerHeader,
-  DrawerOverlay,
   DrawerPortal,
   DrawerTitle,
   DrawerTrigger,
@@ -36,6 +36,7 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { NOSCRIPT_STYLES } from "@/lib/noscript-style";
 import { useBootstrap } from "@/lib/providers";
+import { PendingIcon } from "./pending-icon";
 
 export function SiteShell({
   children,
@@ -64,6 +65,15 @@ export function SiteShell({
     ...(couple ? [{ href: "/shop", label: "心意商城", icon: Store }] : []),
     { href: "/review", label: "年度回顾", icon: History },
   ];
+  const coreItems = items.filter(({ href }) =>
+    ["/", "/moments", "/album", "/anniversaries"].includes(href),
+  );
+  const coreLabels: Record<string, string> = {
+    "/": "首页",
+    "/moments": "点滴",
+    "/album": "照片",
+    "/anniversaries": "纪念日",
+  };
 
   const isActive = (href: string) =>
     href === "/"
@@ -74,12 +84,12 @@ export function SiteShell({
     : { href: "/login", label: "登录", drawerLabel: "登录" };
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="site-weather-shell flex min-h-dvh flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] xl:pb-0">
       <a href="#content" className="skip-link">
         跳到主要内容
       </a>
       {/* 打印（比如年度回顾存成 PDF）时页头不要：导航、主题、登录入口印在纸上没有意义。 */}
-      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl print:hidden">
+      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl print:hidden">
         {/* 左中右三栏：导航在窄屏下隐藏，这时只剩两栏；宽屏下中间一栏自动居中，不随两侧宽度差偏移。 */}
         <div className="mx-auto grid h-18 max-w-7xl grid-cols-[1fr_auto] items-center gap-3 px-4 sm:px-6 xl:grid-cols-[1fr_auto_1fr]">
           <Brand title={bootstrap.site.title} />
@@ -94,9 +104,9 @@ export function SiteShell({
                 href={href}
                 prefetch={false}
                 aria-current={isActive(href) ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-xs transition-colors hover:bg-accent hover:text-accent-foreground ${isActive(href) ? "bg-accent text-accent-foreground" : "text-muted-foreground"}`}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-[0.8125rem] transition-[background-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,0.61,0.36,1)] hover:bg-accent hover:text-accent-foreground ${isActive(href) ? "bg-accent text-accent-foreground" : "text-muted-foreground"}`}
               >
-                <Icon className="size-4" aria-hidden="true" />
+                <PendingIcon icon={Icon} className="size-4" />
                 <span>{label}</span>
               </Link>
             ))}
@@ -132,7 +142,6 @@ export function SiteShell({
                 <Menu className="size-5" aria-hidden="true" />
               </DrawerTrigger>
               <DrawerPortal>
-                <DrawerOverlay className="bg-black/40" />
                 <DrawerContent className="data-[swipe-axis=x]:[--drawer-content-width:min(85vw,20rem)] data-[swipe-axis=x]:sm:[--drawer-content-width:20rem]">
                   <DrawerHeader className="relative">
                     <DrawerTitle>{bootstrap.site.title}</DrawerTitle>
@@ -161,27 +170,32 @@ export function SiteShell({
                         aria-current={isActive(href) ? "page" : undefined}
                         className={`flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm ${isActive(href) ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted"}`}
                       >
-                        <Icon className="size-5" aria-hidden="true" />
+                        <PendingIcon icon={Icon} className="size-5" />
                         {label}
                       </Link>
                     ))}
                   </nav>
-                  <DrawerFooter className="flex-row">
+                  <DrawerFooter className="grid grid-cols-2">
                     <ButtonLink
                       href="/search"
                       variant="outline"
                       className="flex-1"
+                      onClick={() => setOpen(false)}
                     >
                       <Search className="size-4" aria-hidden="true" />
                       搜索
                     </ButtonLink>
-                    <ButtonLink href={entry.href} className="flex-1">
+                    <ButtonLink
+                      href={entry.href}
+                      className="flex-1"
+                      onClick={() => setOpen(false)}
+                    >
                       <LogIn className="size-4" aria-hidden="true" />
                       {entry.drawerLabel}
                     </ButtonLink>
-                    {/* 宽屏的退出入口在后台里；窄屏的人未必会进后台，所以抽屉里也给一个。 */}
+                    {/* 窄屏的退出入口在后台里；窄屏的人未必会进后台，所以抽屉里也给一个。 */}
                     {bootstrap.authenticated && (
-                      <LogoutButton variant="outline" className="flex-1">
+                      <LogoutButton variant="outline" className="col-span-2">
                         退出
                       </LogoutButton>
                     )}
@@ -213,25 +227,73 @@ export function SiteShell({
             JavaScript。
           </p>
         </noscript>
+
+        {/* 天气落到页头下沿：雨 / 雷暴且允许动效时，这里挂出两层往下坠的水珠（纯装饰，样式与门控见 globals.css 的 .weather-ledge）。 */}
+        <span className="weather-ledge weather-ledge-header" aria-hidden="true">
+          <span className="weather-ledge-flow weather-ledge-drip" />
+          <span className="weather-ledge-flow weather-ledge-sheet" />
+        </span>
       </header>
 
       {/* tabIndex=-1 让「跳到主要内容」落地后能把焦点交给正文，键盘用户不必再从页头开始 Tab。 */}
-      <main id="content" tabIndex={-1} className="flex-1">
+      <main id="content" tabIndex={-1} className="flex-1 pb-20 xl:pb-0">
         {children}
       </main>
 
       <footer className="border-t border-border bg-surface-soft">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-8 text-center text-xs text-muted-foreground sm:px-6">
+          {/* 页脚这句不再重复首页的那句：首页说的是「日子慢慢过」，这里收个尾就好。 */}
           <p className="font-serif italic">
             {couple
-              ? "把日子慢慢过，把故事慢慢写。"
-              : "把日常留在照片里，也留在时间里。"}
+              ? "这里的每一页，都是我们一起写的。"
+              : "记下来的日子，都不会丢。"}
           </p>
           <p>
             © {year} {bootstrap.site.title}
           </p>
+          {/* 手机上底栏没有回顶，长页面（列表、照片墙）滚到底只能一路滑回去。
+              #top 是 HTML 规定的特殊锚点，没有脚本也能用。 */}
+          <a
+            href="#top"
+            className="mx-auto inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-pink-dark transition-[background-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,0.61,0.36,1)] hover:bg-accent hover:text-accent-foreground"
+          >
+            <ArrowUp className="size-4" aria-hidden="true" />
+            回到顶部
+          </a>
         </div>
       </footer>
+
+      <nav
+        aria-label="核心导航"
+        data-js-only=""
+        className="mobile-core-nav print:hidden"
+      >
+        {/* 天气落到上沿：雨 / 雷暴且允许动效时，顶边内侧有一层往下淌的水（纯装饰，不拦截点击）。 */}
+        <span className="weather-ledge weather-ledge-nav" aria-hidden="true">
+          <span className="weather-ledge-flow weather-ledge-runoff" />
+        </span>
+        {coreItems.map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            prefetch={false}
+            aria-current={isActive(href) ? "page" : undefined}
+            aria-label={coreLabels[href] ?? label}
+            onClick={() => setOpen(false)}
+          >
+            <Icon aria-hidden="true" />
+            <span>{coreLabels[href] ?? label}</span>
+          </Link>
+        ))}
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="更多栏目"
+        >
+          <Menu aria-hidden="true" />
+          <span>更多</span>
+        </button>
+      </nav>
     </div>
   );
 }

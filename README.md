@@ -25,7 +25,7 @@
 
 ## ✨ 功能
 
-- 首页：展示彼此的信息、相伴时间和最近留下的回忆
+- 首页：展示彼此的信息、相伴时间、最近留下的回忆，以及默认城市或主动授权后的附近天气氛围
 - 心动：男女主记录「想你」，路过的访客送上祝福
 - 点点滴滴：用图片和文字，按时间轴收藏相恋中的每个瞬间
 - 全文搜索：按关键词搜索点点滴滴和纪念日，多关键词取交集，命中片段高亮，权限规则与列表一致
@@ -54,11 +54,11 @@
 
 只有三种身份：
 
-| 身份 | 有账号 | 能做什么 |
-| --- | --- | --- |
-| 男主 | ✅ | 后台全部功能，看得到草稿和上锁的记录 |
-| 女主 | ✅ | 后台全部功能，看得到草稿和上锁的记录 |
-| 访客 | ❌ | 已发布的内容、留言、点爱心送祝福等 |
+| 身份 | 有账号 | 能做什么                             |
+| ---- | ------ | ------------------------------------ |
+| 男主 | ✅     | 后台全部功能，看得到草稿和上锁的记录 |
+| 女主 | ✅     | 后台全部功能，看得到草稿和上锁的记录 |
+| 访客 | ❌     | 已发布的内容、留言、点爱心送祝福等   |
 
 数据库里永远只有两行用户。访客没有账号，靠一串指纹（IP + UA + 站点密钥的哈希）区分，不存原始 IP
 
@@ -92,6 +92,55 @@
 
 已有记录和设置都不会删除，关闭这个开关即可恢复。默认关闭，保持原来的双人空间行为。
 
+## 🌦️ 全站天气与氛围
+
+Next.js 前台、登录页和后台共享同一片天气背景与界面光色。双人模式可到「后台 → 站点设置 → 天气与氛围」分别填写男生城市、女生城市；首页用双方姓名/城市切换同一张天气卡，当前城市、附近天气与全站背景同步变化。个人模式仍只填写默认城市。旧配置只有 `DefaultCity` 时双方暂时回退到它，升级不会丢城市。天气默认关闭且不预填城市，不会猜测站点使用者的位置。
+
+天气状态由根级 Provider 统一持有，全站只有一个固定场景：Next 软导航、查询参数和前进后退不会重置城市或重复创建定时器。正文、留言、编辑器和后台表单使用稳定纸面；系统减少动态效果、页面进入后台、弹层打开和打印都有对应的静态、暂停或隐藏规则。
+
+- 双方城市由 .NET 服务端并发调用 Open-Meteo，无需浏览器定位权限；天气卡保留 Open-Meteo 来源链接，使用时需遵守其许可与调用额度。
+- 附近天气只在访客点击「使用附近天气」后申请权限，生产环境需要 HTTPS。浏览器先把坐标保留到约 10 公里级的一位小数，再POST到本站；服务端会再次粗化，第三方只收到粗化坐标。
+- 精确坐标不写入数据库、日志、缓存键或页面响应；附近结果显示为「附近」，不做反向地理编码。定位拒绝、超时或第三方故障都保留默认天气和当前页面内容。
+- 天气在服务端缓存 15 分钟，失败时最多回退到 6 小时内的缓存并明确标记；单次上游调用约 5 秒超时，失败后有 30 秒退避，附近接口另有按访客地址的限流。浏览器与 Service Worker 不缓存天气响应。
+- 晴、云、雨、雪、雾和雷暴使用克制的 CSS/Motion 景深场景；天气与昼夜切换整帧交叉淡化，雨雪有远近层次，雷暴不做频闪。系统设置「减少动态效果」时显示对应天气的静态剪影，不运行循环粒子。
+- 无 JavaScript 时仍能看到服务端天气背景、首页双方城市静态摘要、当前天气文字和来源链接，城市切换及定位按钮会隐藏。旧 Razor 回退页不额外复制这套功能。
+
+访客地址与协议只接受 `Site:TrustedProxyNetworks` 中受信代理传来的 `X-Forwarded-For` / `X-Forwarded-Proto`，默认信任回环、`10/8`、`172.16/12` 和 `192.168/16`，不再信任任意来源。公网 TLS 代理必须把自己的出口 IP 加进去，例如 `203.0.113.7/32`；该列表是整组替换，修改后需重启：
+
+```json
+{
+  "Site": {
+    "TrustedProxyNetworks": [
+      "127.0.0.0/8",
+      "::1/128",
+      "10.0.0.0/8",
+      "172.16.0.0/12",
+      "192.168.0.0/16",
+      "203.0.113.7/32"
+    ]
+  }
+}
+```
+
+最外层代理还要覆盖客户端伪造的 `X-Forwarded-For` 和 `X-Forwarded-Proto`，不能把用户提交的这些头原样传给站点；`.NET` 后端端口不要直接暴露到公网。没有正确配置公网代理时，站点会安全地忽略转发头，但多个访客可能共享代理地址的限流分区。
+
+### Docker 配置入口（容器部署）
+
+- **存在哪里、怎么生效**：天气配置保存在数据卷 `ourstory_data` 里的 `/data/ourstory.json` 的 `Weather` 节点（如 `Enabled`、`DefaultCity`、`BoyCity`、`GirlCity`），不读取 `Weather__*` 环境变量——在 `.env` 或 Compose 里写 `Weather__Enabled=true` 之类不会生效。
+- **优先在后台保存**：Next 的天气表单在「站点设置 → 天气与氛围」（路径 `/admin/settings`），保存后立即写入配置并生效，不用重启容器。也可以直接编辑数据卷中的 `/data/ourstory.json` 的 `Weather` 节点，但手工改文件后要执行 `docker compose restart web` 才会重新读取。
+- **各迁移阶段怎么用 Next 天气设置页**：
+  - **G2、G3、G4**：G2/G3 的 `NEXT_ROUTES` 已显式包含 `/admin/settings`，G4 的 `/admin` 已覆盖它，可直接用 Next 站点设置页保存天气。
+  - **G1**：默认不含任何 `/admin` 后台路由，保留原有安全边界；如需使用 Next 天气设置页，在 G1 的 `NEXT_ROUTES` 末尾显式追加 `|/admin/settings`（接在原值后面，不要另起一行覆盖前半段）。
+  - **G0 / 未设置 `NEXT_ROUTES`**：页面全部走旧版，天气配置仍读写同一个 `/data/ourstory.json` 的 `Weather` 节点，可手工改文件后重启 `web`。
+
+  改完 `.env` 里的 `NEXT_ROUTES` 后，用 `docker compose up -d --force-recreate gateway` 强制重建网关（`restart` 不会应用新的环境变量；下文「迁移到 Next.js 的前端」章节原有的 `docker compose up -d --force-recreate --wait gateway` 也继续可用）：
+
+  ```bash
+  docker compose up -d --force-recreate gateway
+  ```
+
+- **上游服务地址保持官方默认**：实时天气服务 `ForecastBaseUrl` 默认是 `https://api.open-meteo.com`，城市搜索 `GeocodingBaseUrl` 默认是 `https://geocoding-api.open-meteo.com`，官方 URL 默认即可。**只有省略（不写）或从 `ourstory.json` 中删除这两个 JSON 键时才会保留官方默认值**；不要写空字符串（`""`）或 `null`，二者都会覆盖默认地址并导致天气请求报错、失败（空字符串拼出的请求地址无效，`null` 也无法作为字符串地址使用）。这两个键仅供服务端配置与隔离测试使用，生产环境不要改成测试假服务地址或本机回环地址。
+
 ## 💾 数据导出与备份
 
 「后台 → 导出备份」提供两种 ZIP 下载，作用不一样：
@@ -119,6 +168,33 @@ docker compose exec web dotnet OurStory.Web.dll --backup /data/backups/ourstory-
 2. 新建空的数据目录，把 ZIP 中的 `ourstory.db`、`ourstory.json`、`keys/` 和 `uploads/` 解压到里面。
 3. 启动站点，确认记录、图片和两个账号的登录状态都正常。
 4. 验证无误之前不要删除改名后的旧数据目录。
+
+## 📥 微信官方导出照片导入
+
+`frontend/scripts/wechat-import.mjs` 把**微信官方导出的原图**补入点点滴滴，并让图片进入照片墙。工具需要 Node.js 24 和本机可用的 Playwright 浏览器通道（默认 Edge）。它不读取或破解微信数据库，只处理你另行导出的目录；源文件始终只读，也不直接复制进 `uploads` 或写 SQLite。
+
+```bash
+cd frontend
+
+# 1. 只读扫描：真实解码、格式校验、SHA-256 去重和分组预览
+npm run wechat:import -- scan --dir "D:\A_project\wechat-export"
+
+# 2. 仍然只是 dry-run：预览前 3 张会如何分组
+npm run wechat:import -- import --dir "D:\A_project\wechat-export" --limit 3
+
+# 3. smoke：正常登录，逐张上传前 3 张并创建草稿
+npm run wechat:import -- import --dir "D:\A_project\wechat-export" --limit 3 --publish-draft
+
+# 4. 确认草稿后全量续跑；同一命令再执行一次不应新增重复对象或记录
+npm run wechat:import -- import --dir "D:\A_project\wechat-export" --publish-draft
+```
+
+- `--publish-draft` 的意思是**实际写入草稿，不是公开发布**。创建和续跑都显式保持 `status: "draft"`、`allowComment: false`，不会触发发布通知或 AI 评论。已发布或后来开启评论的组会被跳过，不会被工具擅自改回草稿。
+- 只有实际导入才需要管理员登录。登录名和口令在执行时交互输入，不接受命令行凭据参数，也不会写入清单。默认连接 `http://127.0.0.1:5080`，复用正在运行的本地后端。
+- 支持可真实解码的 JPG/JPEG/PNG/GIF/WebP/AVIF；扩展名与内容不符、视频、缩略图、空文件和加密 `.dat` 不会进入上传。HEIC/HEIF 只在本机浏览器原生支持解码时转换为独立临时 JPG，否则明确列入失败报告；官方导出时优先选择 JPG。
+- 日期使用导入日期（默认中国时区当天），可用 `--moment-date YYYY-MM-DD` 指定；不会把文件修改时间冒充拍摄时间。默认按第一级导出目录分组，每组最多 50 张，可用 `--group` 覆盖组名、`--limit N` 限制本次候选数量。
+- 清单默认在仓库外的 `.tmp/wechat-import/local.json`，包含文件哈希、URL、分组和 Moment 关联，不包含登录凭据。原子写入与单实例锁用于断点续跑；本地还会只读索引现有 `uploads`，远端则通过媒体列表和实际下载字节的 SHA-256 对账。上传超时或 5xx 后不会直接盲目重传。
+- 扫描或导入结束会清理 HEIC 临时文件。线上与本地清单分开；生产实际导入还必须先验证完整备份、建立 SSH 隧道，使用回环 `--base-url` 并传 `--confirm-production-backup`。工具不接受生产公网地址。
 
 ## 📂 目录结构
 
@@ -232,9 +308,54 @@ npm run build         # 生产构建（standalone）
 npm run test:e2e      # Playwright 端到端测试
 ```
 
-端到端测试**不需要先手动启动任何服务**，也不会碰本机站点和真实数据：它会在 `frontend/.e2e/` 下另建隔离环境（独立的数据库、附件、密钥和编译产物），自己把后端和前端拉起来，跑完再收掉。第一次运行要完整编译一遍后端，会慢一些。
+端到端测试**不需要先手动启动任何服务**，也不会碰本机站点和真实数据：它会在 `frontend/.e2e/` 下另建隔离环境（独立的数据库、附件、密钥和编译产物），自己把后端和前端拉起来，跑完再收掉。第一次运行要完整编译一遍后端，会慢一些。Playwright 还会在 `127.0.0.1:6190` 自动管理无状态的假 Open-Meteo 服务，晴雨雪与故障场景只由测试坐标决定，完整回归不访问真实天气服务。
 
-有两套环境，只差站点模式：双人模式用 5180 和 3100 端口，个人模式用 5181 和 3101。文件名以 `.personal.spec.ts` 结尾的测试只跑在个人模式那套里，其余测试跑在双人模式那套里。两套环境启动时都会写入上面那组演示内容。
+手动启动沙箱、需要在浏览器里看天气时，另开一个终端运行 `node e2e/fake-weather.mjs`；它只用于隔离测试，不要指向真实数据目录。
+
+默认有 `couple`、`writer`、`personal` 三套环境，端口分别是 5180/3100、5182/3102、5181/3101。`couple` 只读，`writer` 跑会写数据的用例，`personal` 只跑文件名以 `.personal.spec.ts` 结尾的测试。
+
+- **自动跑 E2E**：直接执行 `npm run test:e2e`，不需要手动先启动任何服务。`playwright.config.ts` 的 `webServer` 会自动托管假天气服务以及 `node e2e/start-backend.mjs <profile>`、`node e2e/start-frontend.mjs <profile>`（按所选 `--project` 决定是否加起 writer / personal），测试结束后统一回收。
+- **手动在浏览器里看沙箱**：使用已入库的 `e2e/start-backend.mjs` 和 `e2e/start-frontend.mjs`（都在 `frontend/` 目录下运行），**分终端前台启动**——每条 `node` 服务命令占一个终端，要停止就到对应终端按 `Ctrl+C`（脚本会跟随子进程一起退出）。注意只有 `couple` 的 `start-frontend.mjs` 会执行 `npm run build` 生成 `.next/standalone` 产物；`writer`、`personal`（以及下面的 `rehearsal`）都复用 `couple` 的产物，并会**等 `couple` 前端已经可以访问后**才监听端口，所以必须先起好 `couple`：
+
+```bash
+# 以下每条 node 服务命令分别在独立终端运行（都在 frontend/ 目录下）：
+
+# 1. 先启动 couple：后端（终端 1）与前端（终端 2，负责构建并启动 standalone 服务）
+node e2e/start-backend.mjs couple
+node e2e/start-frontend.mjs couple
+
+# 2. 确认 couple 前端已可访问后，按需启动 writer / personal（各用独立终端）
+node e2e/start-backend.mjs writer
+node e2e/start-frontend.mjs writer
+node e2e/start-backend.mjs personal
+node e2e/start-frontend.mjs personal
+```
+
+三个后端的数据目录互相独立，普通 profile 每次启动会重置自己的沙箱数据；后端编译产物共用 `.e2e/artifacts`，启动脚本内自带编译文件锁，不会互相写冲突。改了前端源码后，重启 `couple` 前端让它重新 `npm run build`，再重启 `writer` / `personal` 前端即可用上新产物。
+
+另有一套 `rehearsal`（5183/3103）保留复制来的数据，可用于测试公开源、数据副本和完整备份恢复；它是 `resetData: false`，启动脚本不会清空它的副本，但目录里必须已有准备好的 `ourstory.db`，且同样依赖 `couple` 前端产物。恢复演练只在 `.e2e/` 里操作，不能拿本机真实数据做。以下假设第 1 步的 `couple` 后端与前端两个终端保持运行（`check.mjs` 会同时访问 `3100` 的 `couple` 与 `3103` 的 `rehearsal`）：
+
+```bash
+# 1. 另开一个终端，从 couple 数据目录在线备份准备一致性副本
+python -I e2e/rehearsal/prepare.py .e2e/data .e2e/data-rehearsal
+
+# 2. 各开一个终端启动 rehearsal 后端与前端（前端带上要验证的自定义公开源）
+node e2e/start-backend.mjs rehearsal
+NEXT_PUBLIC_SITE_ORIGIN=https://love.example.test node e2e/start-frontend.mjs rehearsal
+
+# 3. 再开一个终端检查登录/图片/公开源与写入隔离，并下载完整 ZIP 到 .e2e/rehearsal-backup.zip
+node e2e/rehearsal/check.mjs
+
+# 4. 在 rehearsal 的前、后端两个终端按 Ctrl+C 停掉它们（couple 两个终端保持运行），再解压 ZIP 到新目录
+python -I e2e/rehearsal/restore.py .e2e/rehearsal-backup.zip .e2e/data-rehearsal
+
+# 5. 在 rehearsal 的两个原终端分别重跑后端与前端（同第 2 步），再执行恢复后检查
+node e2e/start-backend.mjs rehearsal
+NEXT_PUBLIC_SITE_ORIGIN=https://love.example.test node e2e/start-frontend.mjs rehearsal
+node e2e/rehearsal/check.mjs --restored
+```
+
+`cookie.mjs --save` 和 `cookie.mjs` 还可以在恢复环境重启前后验证登录 Cookie 是否继续有效。所有 ZIP、数据库副本和 Cookie 文件都只留在被忽略的 `.e2e/` 下。
 
 没装 Playwright 自带的 Chromium、又不想再下载一份时，可以让它复用系统里已装的浏览器：
 
@@ -242,15 +363,36 @@ npm run test:e2e      # Playwright 端到端测试
 PLAYWRIGHT_CHANNEL=msedge npm run test:e2e    # 或 chrome
 ```
 
-容器部署时，在 `.env` 里设置 `NEXT_ROUTES`（一段正则）决定哪些地址走新前端，不设就是全部走旧版：
+容器部署时，在 `.env` 里设置 `NEXT_ROUTES`（一段正则）决定哪些地址走新前端，不设时页面全部走旧版。`NEXT_PUBLIC_SITE_ORIGIN` 同时设成真实的公开 HTTPS 源，供 canonical、robots.txt 和 sitemap.xml 使用。
 
-```bash
-# 首页、点点滴滴及其详情、照片墙
-NEXT_ROUTES=/|/moments(/[^/]+)?|/album
-docker compose up -d gateway
+G0 是回退基线（新前端出问题时退回这里），首次迁移按 G1–G4 四步推进，每步验证通过后再进下一步：
+
+```dotenv
+# G0：回退基线，页面全部走旧 Razor（robots.txt 和 sitemap.xml 仍由 Next 提供）
+NEXT_ROUTES=
+
+# G1：登录、公开阅读与 SEO
+NEXT_ROUTES=/|/login|/moments|/album|/search|/review|/anniversaries|/robots\.txt|/sitemap\.xml
+
+# G2：再接管记录、图片、纪念日和留言后台（含站点/天气设置）
+NEXT_ROUTES=/|/login|/moments|/album|/search|/review|/anniversaries|/robots\.txt|/sitemap\.xml|/admin/moments|/admin/media|/admin/anniversaries|/admin/comments|/admin/settings
+
+# G3：再接管情侣模块及其后台（含站点/天气设置）
+NEXT_ROUTES=/|/login|/moments|/album|/search|/review|/anniversaries|/robots\.txt|/sitemap\.xml|/admin/moments|/admin/media|/admin/anniversaries|/admin/comments|/admin/settings|/affinity|/cycles|/shop|/admin/affinity|/admin/cycles|/admin/shop|/admin/atmosphere
+
+# G4：全部已迁移页面（含其余后台）
+NEXT_ROUTES=/|/login|/moments|/album|/search|/review|/anniversaries|/robots\.txt|/sitemap\.xml|/affinity|/cycles|/shop|/admin
 ```
 
-新前端出了问题，把 `NEXT_ROUTES` 清掉再重启网关，即可整体切回旧版，数据库不需要动。
+其中 `/admin/settings` 是 Next 的「站点设置」页（内含「天气与氛围」表单）：G2/G3 已显式包含，G4 由 `/admin` 覆盖；G1 保持只接管公开页与登录页的安全边界，不默认切走任何后台地址。
+
+每次改完**重建**网关配置，而不是只重启进程：
+
+```bash
+docker compose up -d --force-recreate --wait gateway
+```
+
+新前端出了问题，恢复上一组写好的 `NEXT_ROUTES` 再执行同一条命令；系统性故障就恢复 G0。回滚只改路由，不需要回滚数据库。`/logout`、`/error/*`、API、媒体、健康检查和共享静态资源仍由后端负责。
 
 ## 🚀 远端部署
 
@@ -343,7 +485,7 @@ server {
 }
 ```
 
-`X-Forwarded-For` 一定要转发：访客指纹靠它区分不同的人，缺了这个头，所有访客会被算成同一个
+`X-Forwarded-For` 一定要转发：访客指纹靠它区分不同的人，缺了这个头，所有访客会被算成同一个。外层 TLS 代理和站点网关组成的两级链路已显式支持；不要把后端端口直接暴露给公网，转发头只能来自受控代理链。
 
 ## 🔔 通知
 
@@ -386,13 +528,13 @@ SMTP 发送基于 MailKit，支持不加密、STARTTLS 与 SSL/TLS，可用于 Q
 
 进入「后台 → 氛围组 → 添加角色」：
 
-| 配置项 | 说明 |
-| --- | --- |
-| 名字、头像、人设 | 定义角色是谁、什么性格 |
-| 服务地址 | 例如 `https://api.openai.com/v1` |
-| 模型、API Key | 配置实际使用的模型服务 |
-| 会看图 | 支持时会结合动态图片一起理解 |
-| 概率与延迟 | 控制留言、回复概率和随机等待时间 |
+| 配置项           | 说明                             |
+| ---------------- | -------------------------------- |
+| 名字、头像、人设 | 定义角色是谁、什么性格           |
+| 服务地址         | 例如 `https://api.openai.com/v1` |
+| 模型、API Key    | 配置实际使用的模型服务           |
+| 会看图           | 支持时会结合动态图片一起理解     |
+| 概率与延迟       | 控制留言、回复概率和随机等待时间 |
 
 可以添加多个角色，每个角色使用不同的模型、服务和人设
 
@@ -411,13 +553,13 @@ SMTP 发送基于 MailKit，支持不加密、STARTTLS 与 SSL/TLS，可用于 Q
 先看看有哪些账号：
 
 ```bash
-# 本地 
-dotnet run --project src/OurStory.Web -- --list-accounts 
+# 本地
+dotnet run --project src/OurStory.Web -- --list-accounts
 
-# 容器 
-docker compose exec web dotnet OurStory.Web.dll --list-accounts 
+# 容器
+docker compose exec web dotnet OurStory.Web.dll --list-accounts
 
-# 服务器 
+# 服务器
 cd /srv/ourstory && ./OurStory.Web --list-accounts
 ```
 
@@ -447,35 +589,35 @@ dotnet dotnet-ef migrations add 迁移名 --project src/OurStory.Data
 
 ## 😃 git commit emoji
 
-| emoji | emoji代码 | commit 说明 |
-| ----- | ----- | ----- |
-| 🎉 | `:tada:` | 初次提交 |
-| ✨ | `:sparkles:` | 新功能 |
-| ⚡️ | `:zap:` | 性能改善 |
-| 🐛 | `:bug:` | 修复 Bug |
-| 🚑️ | `:ambulance:` | 紧急修复 Bug |
-| 🎨 | `:art:` | 改进代码结构/代码格式 |
-| 🚚 | `:truck:` | 移动或重命名文件、目录、命名空间等 |
-| 💄 | `:lipstick:` | 更新 UI 和样式文件 |
-| 🔥 | `:fire:` | 移除代码或文件 |
-| 📝 | `:memo:` | 撰写文档 |
-| 🚀 | `:rocket:` | 部署功能 |
-| ✅ | `:white_check_mark:` | 添加或更新测试 |
-| 🔒️ | `:lock:` | 更新安全相关代码 |
-| ⬆️ | `:arrow_up:` | 升级依赖 |
-| ⬇️ | `:arrow_down:` | 降级依赖 |
-| 🔀 | `:twisted_rightwards_arrows:` | 合并分支 |
-| ⏪️ | `:rewind:` | 回退到上一个版本 |
-| 🔧 | `:wrench:` | 修改配置文件 |
-| 🗑️ | `:wastebasket:` | 删除不再需要的代码或文件 |
-| ✏️ | `:pencil2:` | 修正拼写或语法错误 |
-| ♻️ | `:recycle:` | 重构代码 |
-| 💩 | `:poop:` | 改进的(屎)坏(山)代码 |
-| 👻 | `:ghost:` | 添加或更新 GIF |
-| 👷 | `:construction_worker:` | 添加或更新 CI 构建系统 |
-| 🥚 | `:egg:` | 添加或更新彩蛋 |
-| 🏗️ | `:building_construction:` | 进行体系结构更改/重大重构 |
-| 💡 | `:bulb:` | 在源代码中添加或更新注释 |
+| emoji | emoji代码                     | commit 说明                        |
+| ----- | ----------------------------- | ---------------------------------- |
+| 🎉    | `:tada:`                      | 初次提交                           |
+| ✨    | `:sparkles:`                  | 新功能                             |
+| ⚡️    | `:zap:`                       | 性能改善                           |
+| 🐛    | `:bug:`                       | 修复 Bug                           |
+| 🚑️    | `:ambulance:`                 | 紧急修复 Bug                       |
+| 🎨    | `:art:`                       | 改进代码结构/代码格式              |
+| 🚚    | `:truck:`                     | 移动或重命名文件、目录、命名空间等 |
+| 💄    | `:lipstick:`                  | 更新 UI 和样式文件                 |
+| 🔥    | `:fire:`                      | 移除代码或文件                     |
+| 📝    | `:memo:`                      | 撰写文档                           |
+| 🚀    | `:rocket:`                    | 部署功能                           |
+| ✅    | `:white_check_mark:`          | 添加或更新测试                     |
+| 🔒️    | `:lock:`                      | 更新安全相关代码                   |
+| ⬆️    | `:arrow_up:`                  | 升级依赖                           |
+| ⬇️    | `:arrow_down:`                | 降级依赖                           |
+| 🔀    | `:twisted_rightwards_arrows:` | 合并分支                           |
+| ⏪️    | `:rewind:`                    | 回退到上一个版本                   |
+| 🔧    | `:wrench:`                    | 修改配置文件                       |
+| 🗑️    | `:wastebasket:`               | 删除不再需要的代码或文件           |
+| ✏️    | `:pencil2:`                   | 修正拼写或语法错误                 |
+| ♻️    | `:recycle:`                   | 重构代码                           |
+| 💩    | `:poop:`                      | 改进的(屎)坏(山)代码               |
+| 👻    | `:ghost:`                     | 添加或更新 GIF                     |
+| 👷    | `:construction_worker:`       | 添加或更新 CI 构建系统             |
+| 🥚    | `:egg:`                       | 添加或更新彩蛋                     |
+| 🏗️    | `:building_construction:`     | 进行体系结构更改/重大重构          |
+| 💡    | `:bulb:`                      | 在源代码中添加或更新注释           |
 
 ## 📄 许可证
 

@@ -213,11 +213,11 @@ describe("SiteShell 导航", () => {
       links.map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual([...shared, ["登录", "/login"]]);
 
-    // 靠脚本工作的控件（配色切换、抽屉按钮）在无脚本时要收起来，并附上提示。
+    // 配色切换、抽屉按钮和移动核心导航都要收起来，并附上提示。
     expect(doc.querySelector("noscript style")?.textContent).toBe(
       "[data-js-only]{display:none!important}",
     );
-    expect(doc.querySelectorAll("[data-js-only]")).toHaveLength(2);
+    expect(doc.querySelectorAll("[data-js-only]")).toHaveLength(3);
     expect(doc.querySelector("noscript .noscript-note")?.textContent).toContain(
       "需要启用 JavaScript",
     );
@@ -245,6 +245,40 @@ describe("SiteShell 导航", () => {
     expect(skip).toHaveAttribute("href", "#content");
     expect(skip?.nextElementSibling?.tagName.toLowerCase()).toBe("header");
     expect(document.querySelector("main#content")).not.toBeNull();
+  });
+
+  it("最外层承载容器带天气外壳类且不铺不透明全屏底色", () => {
+    const { container } = renderShell(bootstrap());
+    const root = container.firstElementChild;
+
+    expect(root).toHaveClass("site-weather-shell");
+    expect(root).not.toHaveClass("bg-background");
+    expect(root).not.toHaveClass("bg-surface-soft");
+  });
+
+  it("移动底栏和安全区有对应的页头及页面末端留白", () => {
+    const { container } = renderShell(bootstrap());
+
+    expect(container.firstElementChild).toHaveClass(
+      "pb-[calc(5rem+env(safe-area-inset-bottom))]",
+    );
+    expect(container.firstElementChild).toHaveClass("xl:pb-0");
+    expect(container.querySelector("header")).toHaveClass(
+      "pt-[env(safe-area-inset-top)]",
+    );
+  });
+
+  it("抽屉页头和底部操作区都避开设备安全区", async () => {
+    renderShell(bootstrap());
+    await userEvent.click(screen.getByRole("button", { name: "打开导航菜单" }));
+    const dialog = await screen.findByRole("dialog");
+
+    expect(dialog.querySelector('[data-slot="drawer-header"]')).toHaveClass(
+      "pt-[max(1rem,env(safe-area-inset-top))]",
+    );
+    expect(dialog.querySelector('[data-slot="drawer-footer"]')).toHaveClass(
+      "pb-[max(1rem,env(safe-area-inset-bottom))]",
+    );
   });
 
   it("页面内容和页脚都在", () => {

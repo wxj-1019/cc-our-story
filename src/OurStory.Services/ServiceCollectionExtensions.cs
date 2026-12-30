@@ -26,6 +26,7 @@ using OurStory.Services.Search;
 using OurStory.Services.Settings;
 using OurStory.Services.Shop;
 using OurStory.Services.Storage;
+using OurStory.Services.Weather;
 
 namespace OurStory.Services;
 
@@ -76,6 +77,11 @@ public static class ServiceCollectionExtensions {
             client.Timeout = TimeSpan.FromMinutes(5);
         });
 
+        // 默认 HttpClient 日志会带完整查询串；天气查询含粗化位置，因此只保留应用自己的消毒日志。
+        _ = services.AddHttpClient(OpenMeteoWeatherProvider.HttpClientName, client => {
+            client.Timeout = TimeSpan.FromSeconds(5);
+        }).RemoveAllLoggers();
+
         // 同时注册两种存储驱动，由 FileStorageRouter 根据当前配置选择
         _ = services.AddSingleton<LocalFileStorage>();
         _ = services.AddSingleton<AliyunOssFileStorage>();
@@ -120,6 +126,9 @@ public static class ServiceCollectionExtensions {
         _ = services.AddScoped<IAttachmentService, AttachmentService>();
         _ = services.AddScoped<IMediaLibraryService, MediaLibraryService>();
         _ = services.AddSingleton<IThumbnailService, ThumbnailService>();
+
+        _ = services.AddSingleton<IWeatherProvider, OpenMeteoWeatherProvider>();
+        _ = services.AddSingleton<IWeatherService, WeatherService>();
 
         return services;
     }

@@ -85,6 +85,7 @@ export function MomentDetailPageView({
   comments,
   member = null,
   replyTo = null,
+  returnTo,
 }: {
   data: MomentDetailResponse;
   comments?: CommentsTree | null;
@@ -92,20 +93,23 @@ export function MomentDetailPageView({
   member?: { displayName: string } | null;
   /** 地址里带的回复对象（?replyTo=3）。 */
   replyTo?: { id: number; name: string } | null;
+  /** 从照片墙带来的筛选和页码来源。 */
+  returnTo?: string;
 }) {
   const { detail } = data;
   // 留言数在列表和详情里都是原样给的（上锁也一样），解锁前后不会突然变多。
   const commentsCount = detail.commentCount;
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+    // 卡片由样式层画出来（见 globals.css 里 main > article 的规则），顶上得自己留出和页头的距离。
+    <article className="mx-auto mt-6 max-w-3xl px-4 py-10 sm:mt-10 sm:px-6 sm:py-14">
       <Link
-        href="/moments"
+        href={returnTo ?? "/moments"}
         prefetch={false}
         className="inline-flex min-h-11 items-center gap-1.5 rounded-full text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        返回点点滴滴
+        {returnTo ? "返回照片墙" : "返回点点滴滴"}
       </Link>
 
       <header className="mt-8 text-center sm:mt-10">
@@ -170,22 +174,25 @@ export function MomentDetailPageView({
         </>
       )}
 
-      <nav
-        aria-label="更早和更新的记录"
-        className="mt-16 grid gap-3 sm:grid-cols-2"
-      >
-        <Neighbour
-          label="更早的一篇"
-          link={detail.previous}
-          emptyText="已经是最早的记录了"
-        />
-        <Neighbour
-          label="更新的一篇"
-          link={detail.next}
-          emptyText="已经是最新的记录了"
-          next
-        />
-      </nav>
+      {/* 两头都没有可去的记录（比如全站只有这一篇）时，两个「已经到头了」的占位没有信息量，整块不渲染。 */}
+      {(detail.previous || detail.next) && (
+        <nav
+          aria-label="更早和更新的记录"
+          className="mt-16 grid gap-3 sm:grid-cols-2"
+        >
+          <Neighbour
+            label="更早的一篇"
+            link={detail.previous}
+            emptyText="已经是最早的记录了"
+          />
+          <Neighbour
+            label="更新的一篇"
+            link={detail.next}
+            emptyText="已经是最新的记录了"
+            next
+          />
+        </nav>
+      )}
     </article>
   );
 }

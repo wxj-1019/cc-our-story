@@ -103,12 +103,45 @@ describe("ReviewPageView", () => {
     expect(rows[1]).toHaveTextContent("日常2 篇");
   });
 
-  it("最常被翻开的一条链到那篇记录", () => {
+  it("最常被翻开的一条链到那篇记录；顺序是数字 → 它 → 图表，宽屏时它落在右列", () => {
     renderReview();
 
-    const link = screen.getByRole("link", { name: "海边的下午" });
+    const story = screen.getByRole("region", {
+      name: "这一年最常被翻开的一条",
+    });
+    const link = within(story).getByRole("link", { name: "海边的下午" });
     expect(link).toHaveAttribute("href", "/moments/seaside");
     expect(screen.getByText(/建站以来被翻开 18 次/)).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("heading", { name: "这一年最常被翻开的一条" }),
+    ).toHaveLength(1);
+
+    const stats = screen.getByText("点点滴滴").closest("dl");
+    const chart = screen.getByRole("region", { name: "哪个月写得最勤" });
+    expect(stats).not.toBeNull();
+    // 先看数字，再看这一条，再看图表：手机上 DOM 顺序就是阅读顺序。
+    expect(
+      (stats as HTMLElement).compareDocumentPosition(story) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      story.compareDocumentPosition(chart) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // 宽屏不改 DOM，只靠 order / col-start 把它摆到右列、柱状图独占左列并跨两行。
+    expect(story).toHaveClass("lg:order-2", "lg:col-start-2");
+    expect(chart.parentElement).toHaveClass("lg:order-1", "lg:row-span-2");
+  });
+
+  it("没有代表故事时不留空卡片，数字和图表仍然出现", () => {
+    renderReview({ mostViewed: null });
+
+    expect(
+      screen.queryByRole("region", { name: "这一年最常被翻开的一条" }),
+    ).toBeNull();
+    expect(screen.getByText("点点滴滴")).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "哪个月写得最勤" }),
+    ).toBeInTheDocument();
   });
 
   it("这一年没有记录：说明，并能回到最近的一年", () => {

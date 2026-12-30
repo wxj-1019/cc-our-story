@@ -23,6 +23,17 @@ import type {
   ShopPage,
   WarehousePage,
   AdminShopPage,
+  AtmospherePage,
+  AdminAnniversariesPage,
+  AnniversaryEditData,
+  LunarMonthList,
+  MediaPage,
+  AdminAccountPage,
+  AdminCommentsPage,
+  NotificationsPage,
+  AdminSettingsData,
+  HomeWeatherData,
+  WeatherSettingsData,
 } from "./api-types";
 
 export { ApiError };
@@ -108,6 +119,17 @@ export const getBootstrap = cache((): Promise<Bootstrap> =>
 // cache 的作用范围是「这一次服务端渲染」，访客之间不共用，私密内容不会串。
 export const getHome = cache((): Promise<Home> =>
   apiFetch<Home>("/api/v1/home"),
+);
+
+// 天气独立于首页聚合；204 表示管理员尚未启用或配置默认城市。
+export const getDefaultWeather = cache(
+  async (): Promise<HomeWeatherData | null> => {
+    const weather = await apiFetch<HomeWeatherData | undefined>(
+      "/api/v1/weather",
+      { signal: AbortSignal.timeout(6000) },
+    );
+    return weather ?? null;
+  },
 );
 
 export const getMoments = cache((page: number): Promise<MomentsPage> => {
@@ -217,4 +239,51 @@ export const getWarehouse = cache((page: string): Promise<WarehousePage> =>
 
 export const getAdminShop = cache((query: string): Promise<AdminShopPage> =>
   apiFetch<AdminShopPage>(`/api/v1/admin/shop${query ? `?${query}` : ""}`),
+);
+
+export const getAtmosphere = cache((): Promise<AtmospherePage> =>
+  apiFetch<AtmospherePage>("/api/v1/admin/atmosphere"),
+);
+
+export const getAdminAnniversaries = cache(
+  (page: string): Promise<AdminAnniversariesPage> =>
+    apiFetch<AdminAnniversariesPage>(
+      `/api/v1/admin/anniversaries?page=${page}`,
+    ),
+);
+
+export const getAdminAnniversary = cache(
+  (id: number): Promise<AnniversaryEditData> =>
+    apiFetch<AnniversaryEditData>(`/api/v1/admin/anniversaries/${id}`),
+);
+
+export const getLunarMonths = cache((year: number): Promise<LunarMonthList> =>
+  apiFetch<LunarMonthList>(
+    `/api/v1/admin/anniversaries/lunar-months?year=${year}`,
+  ),
+);
+
+export const getAdminMedia = cache((page: string): Promise<MediaPage> =>
+  apiFetch<MediaPage>(`/api/v1/admin/media?page=${page}`),
+);
+
+export const getAdminAccount = cache((): Promise<AdminAccountPage> =>
+  apiFetch<AdminAccountPage>("/api/v1/admin/account"),
+);
+
+export const getAdminComments = cache(
+  (page: string): Promise<AdminCommentsPage> =>
+    apiFetch<AdminCommentsPage>(`/api/v1/admin/comments?page=${page}`),
+);
+
+export const getNotifications = cache((): Promise<NotificationsPage> =>
+  apiFetch<NotificationsPage>("/api/v1/admin/notifications"),
+);
+
+export const getAdminSettings = cache((): Promise<AdminSettingsData> =>
+  apiFetch<AdminSettingsData>("/api/v1/admin/settings"),
+);
+
+export const getWeatherSettings = cache((): Promise<WeatherSettingsData> =>
+  apiFetch<WeatherSettingsData>("/api/v1/admin/weather"),
 );

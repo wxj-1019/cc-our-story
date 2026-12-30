@@ -15,7 +15,6 @@ import {
   DrawerDescription,
   DrawerFooter,
   DrawerHeader,
-  DrawerOverlay,
   DrawerPortal,
   DrawerTitle,
   DrawerTrigger,
@@ -28,6 +27,7 @@ import {
 } from "@/lib/admin-nav";
 import type { BootstrapUser, SitePublic } from "@/lib/api-types";
 import { NOSCRIPT_STYLES } from "@/lib/noscript-style";
+import { PendingIcon } from "./pending-icon";
 
 const row = (active: boolean) =>
   `flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors ${
@@ -50,7 +50,7 @@ function SectionRow({
   const active = isAdminActive(pathname, href);
   const content = (
     <>
-      <Icon className="size-4.5 shrink-0" aria-hidden="true" />
+      <PendingIcon icon={Icon} className="size-4.5 shrink-0" />
       <span className="flex-1 truncate">{label}</span>
       {!ready && (
         <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[0.68rem] text-muted-foreground">
@@ -131,13 +131,13 @@ export function AdminShell({
   const name = user.displayName || user.userName;
 
   return (
-    <div className="flex min-h-dvh">
+    <div className="admin-weather-shell flex min-h-dvh">
       <a href="#content" className="skip-link">
         跳到主要内容
       </a>
 
       {/* 宽屏：左侧一栏，自己在原地不动。 */}
-      <aside className="sticky top-0 hidden h-dvh w-62 shrink-0 flex-col border-r border-border bg-surface-soft lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border bg-surface-soft lg:flex">
         <div className="flex items-center gap-2 px-4 pt-4">
           <Brand title={site.title} />
           <span className="rounded-full bg-pink-softer px-2 py-0.5 text-[0.68rem] font-semibold text-accent-foreground">
@@ -176,8 +176,8 @@ export function AdminShell({
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* 窄屏：顶栏 + 抽屉。 */}
-        <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl lg:hidden">
-          <div className="flex h-16 items-center gap-2 px-4">
+        <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:hidden">
+          <div className="flex h-18 items-center gap-2 px-4">
             <Brand title={site.title} />
             <span className="ml-auto flex items-center gap-1">
               <span data-js-only="">
@@ -196,7 +196,6 @@ export function AdminShell({
                   <Menu className="size-5" aria-hidden="true" />
                 </DrawerTrigger>
                 <DrawerPortal>
-                  <DrawerOverlay className="bg-black/40" />
                   <DrawerContent className="data-[swipe-axis=x]:[--drawer-content-width:min(85vw,20rem)] data-[swipe-axis=x]:sm:[--drawer-content-width:20rem]">
                     <DrawerHeader className="relative">
                       <DrawerTitle>后台</DrawerTitle>

@@ -111,29 +111,7 @@ public class EditModel(IAnniversaryService anniversaries) : PageModel {
             return new JsonResult(new { months = Array.Empty<LunarMonthOption>() });
         }
 
-        return new JsonResult(new { months = LunarMonths(year) });
-    }
-
-    /// <summary>
-    /// 获取一个农历年的可选月份
-    /// </summary>
-    public static IReadOnlyList<LunarMonthOption> LunarMonths(int year) {
-        var leapMonth = ChineseLunarCalendar.LeapMonth(year);
-        var result = new List<LunarMonthOption>(13);
-        for (var month = 1; month <= 12; month++) {
-            result.Add(new LunarMonthOption(
-                month.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                ChineseLunarCalendar.MonthName(month),
-                ChineseLunarCalendar.DaysInMonth(year, month)));
-            if (leapMonth == month) {
-                result.Add(new LunarMonthOption(
-                    $"{month}-leap",
-                    ChineseLunarCalendar.MonthName(month, true),
-                    ChineseLunarCalendar.DaysInMonth(year, month, true)));
-            }
-        }
-
-        return result;
+        return new JsonResult(new { months = AnniversaryLunarMonths.ForYear(year) });
     }
 
     private static bool TryReadLunarDate(InputModel input, out DateOnly date, out string error) {
@@ -155,11 +133,6 @@ public class EditModel(IAnniversaryService anniversaries) : PageModel {
     }
 
     private static string LunarMonthKey(ChineseLunarDate date) => $"{date.Month}{(date.IsLeapMonth ? "-leap" : string.Empty)}";
-
-    /// <summary>
-    /// 农历月份下拉框选项
-    /// </summary>
-    public sealed record LunarMonthOption(string Value, string Label, int Days);
 
     /// <summary>
     /// 纪念日表单模型

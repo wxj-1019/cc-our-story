@@ -32,17 +32,8 @@
     }
   ],
   "shortcuts": [
-    {
-      "name": "点点滴滴",
-      "url": "/moments"
-    },
-    {
-      "name": "纪念日",
-      "url": "/anniversaries"
-    },
-    {
-      "name": "心意商城",
-      "url": "/shop"
-    }
+    { "name": "点点滴滴", "url": "/moments" },
+    { "name": "纪念日", "url": "/anniversaries" },
+    { "name": "心意商城", "url": "/shop" }
   ]
 }

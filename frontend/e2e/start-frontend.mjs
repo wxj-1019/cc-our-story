@@ -22,7 +22,7 @@ if (profile.sharesBuild) {
   // 这一套复用 couple 那套的构建产物：后端地址是启动时才读的（src/proxy.ts）。
   // 要等那边的服务真的起来，不能只等产物文件出现：构建过程中产物目录会被整个重写，
   // 而上一轮留下的旧产物一直都在，照它启动的话，构建一收尾这个服务就找不到自己的代码块了。
-  const built = `http://127.0.0.1:${profiles.couple.frontendPort}/healthz`;
+  const built = `http://127.0.0.1:${profiles.couple.frontendPort}/`;
   const deadline = Date.now() + 300_000;
   while (!(await isUp(built))) {
     if (Date.now() > deadline)
@@ -65,7 +65,7 @@ const server = spawn(process.execPath, ["server.js"], {
     PORT: String(profile.frontendPort),
     HOSTNAME: "127.0.0.1",
     BACKEND_ORIGIN: backendOrigin,
-    NEXT_PUBLIC_SITE_ORIGIN: baseURL,
+    NEXT_PUBLIC_SITE_ORIGIN: process.env.NEXT_PUBLIC_SITE_ORIGIN ?? baseURL,
   },
 });
 

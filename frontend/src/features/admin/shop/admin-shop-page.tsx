@@ -25,7 +25,7 @@ export function AdminShopPageView({
           <h1 className="mt-3 font-serif text-3xl tracking-tight sm:text-4xl">
             心意商城
           </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-2 text-sm text-foreground/80">
             一共 {data.totalCount}{" "}
             件心愿。发布之后不能改也不能删，只能等它走完。
           </p>
@@ -42,7 +42,7 @@ export function AdminShopPageView({
             className="rounded-2xl border border-border bg-card px-4 py-2"
           >
             {balance.name}：{balance.balance} 心意
-            <span className="ml-2 text-xs text-muted-foreground">
+            <span className="ml-2 text-xs text-foreground/80">
               累计 {balance.earned} / 已花 {balance.spent}
             </span>
           </span>
@@ -63,10 +63,7 @@ export function AdminShopPageView({
                   {action.hint}
                 </Link>
               ) : (
-                <span
-                  className="text-xs text-muted-foreground"
-                  title={action.tip}
-                >
+                <span className="text-xs text-foreground/80" title={action.tip}>
                   {action.hint}
                 </span>
               )}
@@ -75,7 +72,7 @@ export function AdminShopPageView({
         })}
       </div>
       {data.items.length === 0 && (
-        <p className="mt-8 rounded-3xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
+        <p className="mt-8 rounded-3xl border border-dashed border-border px-6 py-12 text-center text-sm text-foreground/80">
           还没有心愿。
         </p>
       )}
@@ -106,12 +103,12 @@ export function AdminShopPageView({
                   <strong className="min-w-0 font-medium">
                     {preset.title}
                   </strong>
-                  <span className="shrink-0 text-xs text-muted-foreground">
+                  <span className="shrink-0 text-xs text-foreground/80">
                     {preset.isActive ? "启用中" : "已停用"}
                   </span>
                 </div>
                 {preset.description && (
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  <p className="mt-1 text-xs leading-relaxed text-foreground/80">
                     {preset.description}
                   </p>
                 )}

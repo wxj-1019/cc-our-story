@@ -301,9 +301,19 @@ export function MarkdownComposer({
           </p>
         )}
         {preview?.status === "failed" && (
-          <p role="alert" className="text-sm text-destructive">
-            预览暂时生成不了，请稍后重试。
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p role="alert" className="text-sm text-destructive">
+              预览暂时生成不了，请稍后重试。
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void showPreview()}
+            >
+              重试
+            </Button>
+          </div>
         )}
         {preview?.status === "ready" &&
           (preview.html.trim() === "" ? (

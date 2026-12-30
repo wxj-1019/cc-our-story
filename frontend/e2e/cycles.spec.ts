@@ -17,16 +17,32 @@ async function createRecord(
   note = "",
 ): Promise<number> {
   const me = await (await request.get("/api/v1/me")).json();
-  const response = await request.post("/api/v1/cycles/records", {
+  const requestKey = crypto.randomUUID();
+  let response = await request.post("/api/v1/cycles/records", {
     headers: { "x-csrf-token": me.csrfToken },
     data: {
       startDate: start,
       endDate: end,
       note,
-      requestKey: crypto.randomUUID(),
+      requestKey,
       confirmSuspicious: false,
     },
   });
+  if (response.status() === 409) {
+    // 上一次全量运行可能已经留下同一时段；用同一个幂等键确认后继续。
+    const conflict = (await response.json()) as { status?: string };
+    expect(conflict.status).toBe("requiresConfirmation");
+    response = await request.post("/api/v1/cycles/records", {
+      headers: { "x-csrf-token": me.csrfToken },
+      data: {
+        startDate: start,
+        endDate: end,
+        note,
+        requestKey,
+        confirmSuspicious: true,
+      },
+    });
+  }
   expect(response.status(), "补记一条记录应当成功").toBe(200);
   const result = (await response.json()) as {
     status: string;
@@ -42,6 +58,7 @@ async function cyclesApi(request: APIRequestContext) {
   return response.json() as Promise<{
     current: { isActive: boolean; activeDay: number };
     totalCount: number;
+    totalPages: number;
   }>;
 }
 
@@ -87,19 +104,74 @@ test.describe("花信", () => {
     await page.getByLabel("开始日期").fill("2020-01-01");
     await page.getByLabel("结束日期（可留空）").fill("2020-01-05");
     await page.getByLabel("备注").fill(note);
+    const savedResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        new URL(response.url()).pathname === "/api/v1/cycles/records",
+    );
     await page.getByRole("button", { name: "保存这次记录" }).click();
+    let saved = await savedResponse;
 
-    // 上一次跑留下的同一时段记录会让后端先问一句：确认后继续；之后这条卡片就在历史里
-    const confirmButton = page.getByRole("button", { name: "确认并保存" });
-    const card = page.locator("li", { hasText: note });
-    await expect(confirmButton.or(card).first()).toBeVisible();
-    if (await confirmButton.isVisible()) {
+    // 上一次跑留下的同一时段记录会让后端先问一句：确认后继续。
+    if (saved.status() === 409) {
+      const confirmButton = page.getByRole("button", { name: "确认并保存" });
+      await expect(confirmButton).toBeVisible();
+      const confirmedResponse = page.waitForResponse(
+        (response) =>
+          response.request().method() === "POST" &&
+          new URL(response.url()).pathname === "/api/v1/cycles/records",
+      );
       await confirmButton.click();
+      saved = await confirmedResponse;
     }
+    expect(saved.status()).toBe(200);
+
+    // 历史按开始日期倒序；这条记录在哪一页会随已有数据变化，按备注找到它。
+    const data = await cyclesApi(page.request);
+    let card = page.locator("li", { hasText: note });
+    for (let number = data.totalPages; number >= 1; number--) {
+      await page.goto(`/cycles?page=${number}`);
+      card = page.locator("li", { hasText: note });
+      if (await card.count()) break;
+    }
+    await expect(card).toBeVisible();
     await expect(card.getByText("1 月 1 日 – 1 月 5 日")).toBeVisible();
     await expect(card.getByText("5 天", { exact: true })).toBeVisible();
     // 平均时长也跟着算出来了
     await expect(page.getByText("平均时长")).toBeVisible();
+  });
+
+  test("小高度横屏下补记弹窗内部滚动，保存按钮和表单仍可到达", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 667, height: 375 });
+    await page.goto("/cycles");
+    await page.getByRole("button", { name: "补记一次" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    const metrics = await dialog.evaluate((element) => ({
+      top: element.getBoundingClientRect().top,
+      bottom: element.getBoundingClientRect().bottom,
+      clientHeight: element.clientHeight,
+      scrollHeight: element.scrollHeight,
+      overflowY: getComputedStyle(element).overflowY,
+    }));
+    expect(metrics.top).toBeGreaterThanOrEqual(0);
+    expect(metrics.bottom).toBeLessThanOrEqual(375);
+    expect(metrics.overflowY).toBe("auto");
+    expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight);
+
+    const start = page.getByLabel("开始日期");
+    expect(
+      await start.evaluate((element) => getComputedStyle(element).fontSize),
+    ).toBe("16px");
+    const save = page.getByRole("button", { name: "保存这次记录" });
+    await save.scrollIntoViewIfNeeded();
+    await expect(save).toBeInViewport();
+    await expectNoHorizontalOverflow(page, "横屏花信弹窗");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
   });
 
   test("今天开始、今天结束：状态在三种之间换；开始日期要确认时先问一句", async ({
@@ -146,7 +218,9 @@ test.describe("花信", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("所填日期与已有记录重叠");
     await page.getByRole("button", { name: "确认并保存" }).click();
-    await expect(page.getByText(note)).toBeVisible();
+    await expect(
+      page.locator("#history").getByText(note, { exact: true }),
+    ).toBeVisible();
 
     // 幂等：同一个 requestKey 再发一次，后端告诉已经写过了
     const me = await (await page.request.get("/api/v1/me")).json();
@@ -158,10 +232,18 @@ test.describe("花信", () => {
       requestKey: key,
       confirmSuspicious: false,
     };
-    const first = await page.request.post("/api/v1/cycles/records", {
+    let first = await page.request.post("/api/v1/cycles/records", {
       headers: { "x-csrf-token": me.csrfToken },
       data: body,
     });
+    if (first.status() === 409) {
+      const conflict = (await first.json()) as { status?: string };
+      expect(conflict.status).toBe("requiresConfirmation");
+      first = await page.request.post("/api/v1/cycles/records", {
+        headers: { "x-csrf-token": me.csrfToken },
+        data: { ...body, confirmSuspicious: true },
+      });
+    }
     const second = await page.request.post("/api/v1/cycles/records", {
       headers: { "x-csrf-token": me.csrfToken },
       data: body,

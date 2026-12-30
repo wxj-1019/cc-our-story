@@ -41,6 +41,16 @@ export const profiles = {
     backendPort: ports.personalBackendPort,
     frontendPort: ports.personalFrontendPort,
   },
+  // 数据副本演练：只启动一次，不能清掉复制来的数据库、配置和密钥。
+  rehearsal: {
+    name: "rehearsal",
+    personal: false,
+    sharesBuild: true,
+    resetData: false,
+    dataDir: path.join(sandboxDir, "data-rehearsal"),
+    backendPort: ports.rehearsalBackendPort,
+    frontendPort: ports.rehearsalFrontendPort,
+  },
 };
 
 /** 启动脚本的第一个参数是环境名，不传就是双人模式。 */

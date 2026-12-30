@@ -12,11 +12,11 @@ export function AuthShell({ children }: { children: ReactNode }) {
   const { site } = useBootstrap();
 
   return (
-    <div className="flex min-h-dvh flex-col bg-surface-soft">
+    <div className="auth-weather-shell flex min-h-dvh flex-col">
       <a href="#content" className="skip-link">
         跳到主要内容
       </a>
-      <header className="mx-auto flex h-18 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+      <header className="mx-auto flex h-[calc(4.5rem+env(safe-area-inset-top))] w-full max-w-7xl items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)] sm:px-6">
         <Brand title={site.title} />
         <ThemeToggle />
       </header>

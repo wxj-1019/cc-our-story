@@ -79,6 +79,15 @@ test("首页是个人版：标题是站名，没有双人区块、情侣栏目�
   await expect(page.getByText("— 今日小记")).toBeAttached();
   await expect(page.getByText("今日恋爱小记")).toHaveCount(0);
 
+  // 个人模式也有最近记录直达入口，点击后焦点落到同一个目标区块。
+  const latest = page.getByRole("link", { name: /阅读最近记录/ });
+  await expect(latest).toBeVisible();
+  await latest.click();
+  await expect(page).toHaveURL(/#recent-moments$/);
+  await expect(
+    page.getByRole("region", { name: "最近的点点滴滴" }),
+  ).toBeFocused();
+
   expect(consoleErrors).toEqual([]);
 });
 

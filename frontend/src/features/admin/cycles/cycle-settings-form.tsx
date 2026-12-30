@@ -9,7 +9,7 @@ import { apiSend } from "@/lib/client-api";
 import type { Ack, CycleProbeData, CycleSettingsData } from "@/lib/api-types";
 
 const fieldClass =
-  "mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-pink focus-visible:ring-2 focus-visible:ring-pink/30";
+  "mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-base outline-none focus-visible:border-pink focus-visible:ring-2 focus-visible:ring-pink md:text-sm";
 
 type Values = {
   enabled: boolean;
@@ -108,7 +108,7 @@ export function CycleSettingsForm({
 
   return (
     <form onSubmit={save} className="mt-8 grid gap-5" data-js-only="">
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex min-h-11 flex-wrap items-center gap-2 text-sm">
         <input
           type="checkbox"
           checked={values.enabled}

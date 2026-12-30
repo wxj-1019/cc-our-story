@@ -63,6 +63,15 @@ describe("ConfirmDialog", () => {
     ).toBeInTheDocument();
   });
 
+  it("小高度设备上弹窗限制在视口内，由弹窗自己纵向滚动", async () => {
+    render(<Harness confirm={async () => {}} />);
+    await userEvent.click(screen.getByRole("button", { name: "删除这篇记录" }));
+
+    expect(dialog()).toHaveClass("max-h-[calc(100dvh-2rem)]");
+    expect(dialog()).toHaveClass("overflow-y-auto");
+    expect(dialog()).toHaveClass("overscroll-contain");
+  });
+
   it("「取消」关掉对话框，什么也不做，焦点回到刚才点的那个按钮上", async () => {
     const confirm = vi.fn(async () => {});
     render(<Harness confirm={confirm} />);

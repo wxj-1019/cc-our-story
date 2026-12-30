@@ -78,12 +78,27 @@ describe("BuyButton", () => {
     render(<BuyButton item={card({ id: 7 })} myRole="girl" balance={50} />);
 
     await userEvent.click(screen.getByRole("button", { name: "立即兑换" }));
+    await userEvent.click(screen.getByRole("button", { name: "确认兑换" }));
 
     expect(refresh).toHaveBeenCalled();
     expect(seen.some((call) => call.path === "/api/v1/shop/7/purchase")).toBe(
       true,
     );
     expect(toast.success).toHaveBeenCalledWith("已放入心愿仓库");
+  });
+
+  it("取消兑换：不发请求，焦点回到立即兑换", async () => {
+    const seen = stubBackend();
+    render(<BuyButton item={card({ id: 7 })} myRole="girl" balance={50} />);
+    const trigger = screen.getByRole("button", { name: "立即兑换" });
+
+    await userEvent.click(trigger);
+    await userEvent.click(screen.getByRole("button", { name: "取消" }));
+
+    expect(seen.some((call) => call.path === "/api/v1/shop/7/purchase")).toBe(
+      false,
+    );
+    expect(trigger).toHaveFocus();
   });
 
   it("兑换失败：把后端的话说出来", async () => {
@@ -94,6 +109,7 @@ describe("BuyButton", () => {
     render(<BuyButton item={card({ id: 7 })} myRole="girl" balance={50} />);
 
     await userEvent.click(screen.getByRole("button", { name: "立即兑换" }));
+    await userEvent.click(screen.getByRole("button", { name: "确认兑换" }));
 
     expect(toast.error).toHaveBeenCalledWith("这件心愿已经不在货架上了");
     expect(refresh).not.toHaveBeenCalled();

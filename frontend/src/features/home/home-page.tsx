@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Cover } from "@/components/ui/cover";
 import { CoverFallback } from "@/components/ui/cover-fallback";
 import { Kicker } from "@/components/ui/kicker";
@@ -29,6 +30,7 @@ import {
   type HeartKind,
 } from "./heartbeat/heartbeat-context";
 import { LoveTimer } from "./love-timer";
+import { LatestMomentsLink } from "./latest-moments-link";
 import { VisitRecorder } from "./visit-recorder";
 
 /** 头像：有图显示图，没图或图挂了就退回名字的第一个字，页面上不会出现空框。 */
@@ -145,22 +147,22 @@ function PersonCard({
   );
 }
 
-function CoupleHero({ home }: { home: Home }) {
+function CoupleHero({ home, weather }: { home: Home; weather?: ReactNode }) {
   // 没拿到心动令牌时（接口没给），爱心只当装饰，点了也记不上，也就不必包一层状态。
   const interactive = home.heartbeatToken !== "";
 
   return (
-    <section className="border-b border-border bg-linear-to-b from-pink-softer/80 via-background to-background">
+    <section className="home-weather-hero relative isolate overflow-hidden border-b border-border">
       <div className="mx-auto max-w-7xl px-4 pt-14 pb-12 text-center sm:px-6 sm:pt-20 sm:pb-16">
         {interactive ? (
           <HeartbeatProvider
             heartbeat={home.heartbeat}
             token={home.heartbeatToken}
           >
-            <HeroContent home={home} />
+            <HeroContent home={home} weather={weather} />
           </HeartbeatProvider>
         ) : (
-          <HeroContent home={home} />
+          <HeroContent home={home} weather={weather} />
         )}
       </div>
     </section>
@@ -171,7 +173,7 @@ function CoupleHero({ home }: { home: Home }) {
  * 主视觉区的内容。中间那颗心在 HeartbeatProvider 里面时能点（见 HeartbeatButton），
  * 不在里面（没拿到令牌，或者单独渲染的测试）时只是装饰。
  */
-function HeroContent({ home }: { home: Home }) {
+function HeroContent({ home, weather }: { home: Home; weather?: ReactNode }) {
   const { site, heartbeat } = home;
   const mine = (role: string) => heartbeat.role === role;
   // 没填相恋起始时间时没有计时可走，那一块整段不渲染。
@@ -189,6 +191,13 @@ function HeroContent({ home }: { home: Home }) {
           {site.homeSentence}
         </p>
       )}
+      {home.latestMoments.length > 0 && (
+        <p className="mt-5">
+          <LatestMomentsLink title={home.latestMoments[0].title} />
+        </p>
+      )}
+
+      {weather}
 
       <div className="mt-10 grid grid-cols-1 items-center gap-4 md:mt-14 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-6">
         <PersonCard
@@ -310,13 +319,17 @@ function PersonalHero({
   site,
   momentsCount,
   anniversariesCount,
+  latestTitle,
+  weather,
 }: {
   site: HomeSite;
   momentsCount: number;
   anniversariesCount: number;
+  latestTitle?: string;
+  weather?: ReactNode;
 }) {
   return (
-    <section className="border-b border-border bg-linear-to-b from-pink-softer/80 via-background to-background">
+    <section className="home-weather-hero relative isolate overflow-hidden border-b border-border">
       <div className="mx-auto max-w-7xl px-4 pt-14 pb-12 text-center sm:px-6 sm:pt-20 sm:pb-16">
         <Kicker>A PLACE FOR EVERYDAY MOMENTS</Kicker>
         <h1 className="mt-5 font-serif text-4xl leading-tight tracking-tight sm:text-5xl lg:text-6xl">
@@ -327,6 +340,12 @@ function PersonalHero({
             {site.homeSentence}
           </p>
         )}
+        {latestTitle && (
+          <p className="mt-5">
+            <LatestMomentsLink title={latestTitle} />
+          </p>
+        )}
+        {weather}
         <p className="mt-8 flex items-center justify-center gap-2 text-sm text-muted-foreground">
           <Camera className="size-4" aria-hidden="true" />
           把日常留在照片里，也留在时间里。
@@ -575,10 +594,13 @@ function WishTile({ item }: { item: ShopItem }) {
 export function HomePage({
   home,
   member = null,
+  weather = null,
 }: {
   home: Home;
   /** 已登录的成员；匿名访客为 null，这时不需要报每日来访。 */
   member?: { today: string; userId: number } | null;
+  /** 同一个服务端天气槽位传入两种 Hero，未配置时为 null。 */
+  weather?: ReactNode;
 }) {
   const personal = home.site.personalMode;
 
@@ -589,31 +611,29 @@ export function HomePage({
           site={home.site}
           momentsCount={home.momentsCount}
           anniversariesCount={home.anniversariesCount}
+          latestTitle={home.latestMoments[0]?.title}
+          weather={weather}
         />
       ) : (
-        <CoupleHero home={home} />
+        <CoupleHero home={home} weather={weather} />
       )}
 
       {member && <VisitRecorder today={member.today} userId={member.userId} />}
 
       <div className="mx-auto max-w-7xl space-y-16 px-4 py-14 sm:px-6 sm:py-20">
-        <section aria-labelledby="space-title">
-          <SectionHeading
-            id="space-title"
-            kicker="OUR SPACE"
-            title={personal ? "专属空间" : "我们的专属空间"}
-            note="生活不止今天，还有很多值得期待的明天。"
-          />
-          <FeatureGrid home={home} />
-        </section>
-
         {home.latestMoments.length > 0 && (
-          <section aria-labelledby="recent-moments-title">
+          <section
+            id="recent-moments"
+            aria-labelledby="recent-moments-title"
+            tabIndex={-1}
+            className="scroll-mt-24 outline-none"
+          >
             <SectionHeading
               id="recent-moments-title"
               kicker="LATEST MOMENTS"
               title="最近的点点滴滴"
               more={{ href: "/moments", label: "全部记录" }}
+              tabIndex={-1}
             />
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {home.latestMoments.map((moment, index) => (
@@ -626,6 +646,16 @@ export function HomePage({
             </div>
           </section>
         )}
+
+        <section aria-labelledby="space-title">
+          <SectionHeading
+            id="space-title"
+            kicker="OUR SPACE"
+            title={personal ? "专属空间" : "我们的专属空间"}
+            note="生活不止今天，还有很多值得期待的明天。"
+          />
+          <FeatureGrid home={home} />
+        </section>
 
         {home.onThisDay.length > 0 && (
           <section aria-labelledby="on-this-day-title">
@@ -661,14 +691,24 @@ export function HomePage({
           </section>
         )}
 
-        {home.site.dailyNote && (
+        {/* 中间的换行原样保留，但首尾的空行要去掉：不然引号和正文之间会空出好几行。 */}
+        {home.site.dailyNote?.trim() && (
           <figure className="mx-auto max-w-3xl rounded-3xl bg-pink-softer/70 px-6 py-8 text-center sm:px-10">
             <Quote
               className="mx-auto size-6 fill-current text-pink-dark"
               aria-hidden="true"
             />
-            <blockquote className="mt-4 font-serif text-lg leading-relaxed whitespace-pre-line">
-              {home.site.dailyNote}
+            {/* 按作者写的换行一行一块：块内 text-balance 把长句折成两段长度相近的行，
+                不会在手机上剩两个字孤悬一行；空白行用不换行空格占住，保留作者留的空行。 */}
+            <blockquote className="mt-4 font-serif text-lg leading-relaxed">
+              {home.site.dailyNote
+                .trim()
+                .split("\n")
+                .map((line, index) => (
+                  <span key={index} className="block text-balance">
+                    {line || "\u00A0"}
+                  </span>
+                ))}
             </blockquote>
             <figcaption className="mt-3 text-xs text-muted-foreground">
               — {personal ? "今日小记" : "今日恋爱小记"}

@@ -1,22 +1,17 @@
-import {
-  ArrowRight,
-  Camera,
-  Heart,
-  PenLine,
-  UserRound,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight, Camera, Heart, PenLine, UserRound } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { Cover } from "@/components/ui/cover";
 import { ButtonLink } from "@/components/ui/button-link";
-import { Kicker } from "@/components/ui/kicker";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
+import { StatPill } from "@/components/ui/stat-pill";
 import type {
   MomentCard,
   MomentsPage as MomentsPageData,
 } from "@/lib/api-types";
 import { dotted, monthShort, parts } from "@/lib/format";
+import { WeatherCardRainLayer } from "@/features/weather/weather-card-rain-layer";
 import { CoverPlaceholder } from "./moment-tile";
 import { MomentTags } from "./moment-tags";
 
@@ -34,21 +29,6 @@ function groupByYear(items: MomentCard[]): Group[] {
   return groups;
 }
 
-function Stat({
-  icon: Icon,
-  children,
-}: {
-  icon: LucideIcon;
-  children: ReactNode;
-}) {
-  return (
-    <span className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm text-muted-foreground shadow-card-sm">
-      <Icon className="size-4 text-pink" aria-hidden="true" />
-      {children}
-    </span>
-  );
-}
-
 function TimelineEntry({ moment }: { moment: MomentCard }) {
   const date = parts(moment.momentDate);
   return (
@@ -64,12 +44,10 @@ function TimelineEntry({ moment }: { moment: MomentCard }) {
             <strong className="font-serif text-3xl leading-none tabular-nums">
               {date.day}
             </strong>
+            {/* 年份不再写一遍：这张卡就挂在年份标题下面。读屏仍从 dateTime 拿到完整日期。 */}
             <span className="mt-1 text-[0.6875rem] font-semibold tracking-[0.1em] text-pink-dark">
               {monthShort(moment.momentDate)}
             </span>
-            <small className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-              {date.year}
-            </small>
           </time>
         )}
       </div>
@@ -77,7 +55,7 @@ function TimelineEntry({ moment }: { moment: MomentCard }) {
       <Link
         href={moment.url}
         prefetch={false}
-        className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-card-sm transition-shadow hover:shadow-card-md sm:flex-row"
+        className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-card-sm transition-shadow hover:shadow-card-md sm:flex-row"
       >
         {moment.cover ? (
           <Cover
@@ -125,6 +103,7 @@ function TimelineEntry({ moment }: { moment: MomentCard }) {
             </span>
           </span>
         </span>
+        <WeatherCardRainLayer />
       </Link>
     </li>
   );
@@ -150,32 +129,28 @@ export function MomentsPageView({
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
-      <header className="text-center">
-        <Kicker>OUR MOMENTS</Kicker>
-        <h1 className="mt-4 font-serif text-4xl leading-tight tracking-tight sm:text-5xl">
-          点点滴滴
-        </h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-          日子没有大小，和你有关的每一刻都值得收藏。
-        </p>
-        {data.totalCount > 0 && (
-          <div className="mt-5 flex flex-wrap justify-center gap-2.5">
-            <Stat icon={Camera}>{data.totalCount} 个瞬间</Stat>
-            {data.loveDays > 0 && (
-              <Stat icon={Heart}>相恋第 {data.loveDays} 天</Stat>
-            )}
-          </div>
-        )}
-        {authenticated && (
-          <div className="mt-6">
-            {/* 去新后台的「写一篇」。 */}
+      <PageHeader
+        kicker="OUR MOMENTS"
+        title="点点滴滴"
+        description="日子没有大小，和你有关的每一刻都值得收藏。"
+        actions={
+          authenticated && (
             <ButtonLink href="/admin/moments/edit" className="rounded-full">
               <PenLine className="size-4" aria-hidden="true" />
               记录这一刻
             </ButtonLink>
-          </div>
+          )
+        }
+      >
+        {data.totalCount > 0 && (
+          <>
+            <StatPill icon={Camera}>{data.totalCount} 个瞬间</StatPill>
+            {data.loveDays > 0 && (
+              <StatPill icon={Heart}>相恋第 {data.loveDays} 天</StatPill>
+            )}
+          </>
         )}
-      </header>
+      </PageHeader>
 
       {groups.length > 0 ? (
         <div className="relative mt-12 before:absolute before:top-2 before:bottom-2 before:left-[3.25rem] before:hidden before:w-px before:bg-border sm:mt-16 sm:before:block">
@@ -204,37 +179,32 @@ export function MomentsPageView({
           })}
         </div>
       ) : (
-        <section className="mt-12 rounded-3xl border border-border bg-card px-6 py-14 text-center shadow-card-sm sm:mt-16">
-          <span className="mx-auto grid size-14 place-items-center rounded-full bg-pink-softer text-pink-dark">
-            <Heart className="size-7" aria-hidden="true" />
-          </span>
-          <h2 className="mt-5 font-serif text-2xl">
-            {outOfRange ? "这一页还没有记录" : "第一段回忆，等你来写"}
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            {outOfRange
+        <EmptyState
+          icon={Heart}
+          title={outOfRange ? "这一页还没有记录" : "第一段回忆，等你来写"}
+          description={
+            outOfRange
               ? "翻得太远了，回到最前面看看吧。"
-              : "登录后台，在「点点滴滴」里写下第一条记录。"}
-          </p>
-          <div className="mt-6">
-            {outOfRange ? (
-              <ButtonLink
-                href="/moments"
-                variant="outline"
-                className="rounded-full"
-              >
-                回到第一页
+              : "登录后台，在「点点滴滴」里写下第一条记录。"
+          }
+        >
+          {outOfRange ? (
+            <ButtonLink
+              href="/moments"
+              variant="outline"
+              className="rounded-full"
+            >
+              回到第一页
+            </ButtonLink>
+          ) : (
+            authenticated && (
+              <ButtonLink href="/admin/moments/edit" className="rounded-full">
+                <PenLine className="size-4" aria-hidden="true" />
+                现在就写一条
               </ButtonLink>
-            ) : (
-              authenticated && (
-                <ButtonLink href="/admin/moments/edit" className="rounded-full">
-                  <PenLine className="size-4" aria-hidden="true" />
-                  现在就写一条
-                </ButtonLink>
-              )
-            )}
-          </div>
-        </section>
+            )
+          )}
+        </EmptyState>
       )}
 
       <Pagination

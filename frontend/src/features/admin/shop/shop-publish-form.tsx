@@ -4,12 +4,20 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ApiError, GENERIC_ERROR_MESSAGE } from "@/lib/api-error";
 import { apiSend } from "@/lib/client-api";
 import type { ShopActionData, ShopPresetData } from "@/lib/api-types";
 
 const fieldClass =
-  "mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-pink focus-visible:ring-2 focus-visible:ring-pink/30";
+  "mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-base outline-none focus-visible:border-pink focus-visible:ring-2 focus-visible:ring-pink md:text-sm";
+
+function fieldState(name: string, error?: string) {
+  return {
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": error ? `shop-${name}-error` : undefined,
+  };
+}
 
 type Values = {
   title: string;
@@ -40,6 +48,7 @@ export function ShopPublishForm({ presets }: { presets: ShopPresetData[] }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   function set<K extends keyof Values>(key: K, value: Values[K]) {
     setValues((old) => ({ ...old, [key]: value }));
@@ -64,7 +73,7 @@ export function ShopPublishForm({ presets }: { presets: ShopPresetData[] }) {
     }));
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function requestPublish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     setFailure(null);
@@ -73,7 +82,10 @@ export function ShopPublishForm({ presets }: { presets: ShopPresetData[] }) {
       setErrors({ title: "心愿得有个名字哦~" });
       return;
     }
+    setConfirming(true);
+  }
 
+  async function publish() {
     setBusy(true);
     try {
       const result = await apiSend<ShopActionData>("/api/v1/admin/shop", {
@@ -96,13 +108,14 @@ export function ShopPublishForm({ presets }: { presets: ShopPresetData[] }) {
       } else {
         setFailure(GENERIC_ERROR_MESSAGE);
       }
+      setConfirming(false);
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form onSubmit={submit} className="mt-8 grid gap-5" data-js-only="">
+    <form onSubmit={requestPublish} className="mt-8 grid gap-5" data-js-only="">
       <label className="block text-sm font-medium">
         用一个预设（可选）
         <select
@@ -122,13 +135,17 @@ export function ShopPublishForm({ presets }: { presets: ShopPresetData[] }) {
       <label className="block text-sm font-medium">
         心愿名称
         <input
+          {...fieldState("title", errors.title)}
           value={values.title}
           onChange={(event) => set("title", event.target.value)}
           maxLength={60}
           className={fieldClass}
         />
         {errors.title && (
-          <span className="mt-1 block text-xs text-destructive">
+          <span
+            id="shop-title-error"
+            className="mt-1 block text-xs text-destructive"
+          >
             {errors.title}
           </span>
         )}
@@ -137,6 +154,7 @@ export function ShopPublishForm({ presets }: { presets: ShopPresetData[] }) {
       <label className="block text-sm font-medium">
         心愿描述
         <textarea
+          {...fieldState("description", errors.description)}
           rows={3}
           maxLength={300}
           value={values.description}
@@ -144,7 +162,10 @@ export function ShopPublishForm({ presets }: { presets: ShopPresetData[] }) {
           className={fieldClass}
         />
         {errors.description && (
-          <span className="mt-1 block text-xs text-destructive">
+          <span
+            id="shop-description-error"
+            className="mt-1 block text-xs text-destructive"
+          >
             {errors.description}
           </span>
         )}
@@ -153,13 +174,17 @@ export function ShopPublishForm({ presets }: { presets: ShopPresetData[] }) {
       <label className="block text-sm font-medium">
         封面图片地址（可留空）
         <input
+          {...fieldState("coverUrl", errors.coverUrl)}
           value={values.coverUrl}
           onChange={(event) => set("coverUrl", event.target.value)}
           maxLength={500}
           className={fieldClass}
         />
         {errors.coverUrl && (
-          <span className="mt-1 block text-xs text-destructive">
+          <span
+            id="shop-coverUrl-error"
+            className="mt-1 block text-xs text-destructive"
+          >
             {errors.coverUrl}
           </span>
         )}
@@ -169,6 +194,7 @@ export function ShopPublishForm({ presets }: { presets: ShopPresetData[] }) {
         <label className="block text-sm font-medium">
           兑换需要的心意
           <input
+            {...fieldState("price", errors.price)}
             type="number"
             min={1}
             max={99999}
@@ -177,7 +203,10 @@ export function ShopPublishForm({ presets }: { presets: ShopPresetData[] }) {
             className={fieldClass}
           />
           {errors.price && (
-            <span className="mt-1 block text-xs text-destructive">
+            <span
+              id="shop-price-error"
+              className="mt-1 block text-xs text-destructive"
+            >
               {errors.price}
             </span>
           )}
@@ -185,6 +214,7 @@ export function ShopPublishForm({ presets }: { presets: ShopPresetData[] }) {
         <label className="block text-sm font-medium">
           上架天数
           <input
+            {...fieldState("listingDays", errors.listingDays)}
             type="number"
             min={1}
             max={3650}
@@ -193,7 +223,10 @@ export function ShopPublishForm({ presets }: { presets: ShopPresetData[] }) {
             className={fieldClass}
           />
           {errors.listingDays && (
-            <span className="mt-1 block text-xs text-destructive">
+            <span
+              id="shop-listingDays-error"
+              className="mt-1 block text-xs text-destructive"
+            >
               {errors.listingDays}
             </span>
           )}
@@ -201,6 +234,7 @@ export function ShopPublishForm({ presets }: { presets: ShopPresetData[] }) {
         <label className="block text-sm font-medium">
           兑换后有效天数
           <input
+            {...fieldState("validDays", errors.validDays)}
             type="number"
             min={1}
             max={3650}
@@ -209,7 +243,10 @@ export function ShopPublishForm({ presets }: { presets: ShopPresetData[] }) {
             className={fieldClass}
           />
           {errors.validDays && (
-            <span className="mt-1 block text-xs text-destructive">
+            <span
+              id="shop-validDays-error"
+              className="mt-1 block text-xs text-destructive"
+            >
               {errors.validDays}
             </span>
           )}
@@ -220,6 +257,7 @@ export function ShopPublishForm({ presets }: { presets: ShopPresetData[] }) {
         <label className="block text-sm font-medium">
           核销方式
           <select
+            {...fieldState("redeemMode", errors.redeemMode)}
             value={values.redeemMode}
             onChange={(event) => set("redeemMode", event.target.value)}
             className={fieldClass}
@@ -228,12 +266,15 @@ export function ShopPublishForm({ presets }: { presets: ShopPresetData[] }) {
             <option value="instant">立即使用</option>
           </select>
           {errors.redeemMode && (
-            <span className="mt-1 block text-xs text-destructive">
+            <span
+              id="shop-redeemMode-error"
+              className="mt-1 block text-xs text-destructive"
+            >
               {errors.redeemMode}
             </span>
           )}
         </label>
-        <label className="flex items-center gap-2 self-end text-sm">
+        <label className="flex min-h-11 items-center gap-2 self-end text-sm">
           <input
             type="checkbox"
             checked={values.isPrivate}
@@ -257,6 +298,28 @@ export function ShopPublishForm({ presets }: { presets: ShopPresetData[] }) {
           发布之后不能改，也不能删。
         </span>
       </div>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title="确认发布这件心愿？"
+        description={
+          <>
+            <p>
+              「{values.title}」需要 {values.price} 心意，上架{" "}
+              {values.listingDays} 天，兑换后 {values.validDays} 天内有效。
+            </p>
+            <p>
+              核销方式：
+              {values.redeemMode === "mutualConfirm" ? "双方确认" : "立即使用"}
+              。发布之后不能修改，也不能删除。
+            </p>
+          </>
+        }
+        confirmText="确认发布"
+        busyText="正在发布…"
+        busy={busy}
+        onConfirm={() => void publish()}
+      />
     </form>
   );
 }

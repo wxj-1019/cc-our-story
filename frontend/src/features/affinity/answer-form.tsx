@@ -82,7 +82,7 @@ export function AnswerForm({ today }: { today: AffinityToday }) {
             disabled={pending}
             aria-describedby="affinity-open-answer-hint"
             placeholder="把此刻真实的想法告诉 TA……"
-            className="mt-2 w-full rounded-2xl border border-border bg-background px-4 py-3 text-sm leading-relaxed outline-none focus-visible:border-pink focus-visible:ring-2 focus-visible:ring-pink/30 disabled:opacity-60"
+            className="mt-2 min-h-11 w-full rounded-2xl border border-border bg-background px-4 py-3 text-base leading-relaxed outline-none focus-visible:border-pink focus-visible:ring-2 focus-visible:ring-pink disabled:opacity-60 md:text-sm"
           />
           <p
             id="affinity-open-answer-hint"

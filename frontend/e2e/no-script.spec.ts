@@ -4,19 +4,184 @@ import { signIn } from "./helpers";
 // 写操作（登录、留言、保存）需要脚本；阅读内容和栏目不需要。
 test.use({ javaScriptEnabled: false });
 
+/** 无脚本 SSR（含 reducedMotion=reduce）共享天气契约：唯一静态场景、零动画、无客户端动态雨层与死按钮。 */
+async function expectStaticSsrWeatherOnly(
+  page: import("@playwright/test").Page,
+) {
+  await expect(page.locator(".weather-backdrop")).toHaveCount(1);
+  await expect(page.locator(".weather-backdrop > .weather-scene")).toHaveCount(
+    1,
+  );
+  await expect(page.locator(".weather-scene")).toHaveCount(1);
+
+  const scene = page.locator(".weather-backdrop > .weather-scene");
+  await expect(scene).toHaveAttribute("data-animated", "false");
+  await expect
+    .poll(() =>
+      scene.evaluate(
+        (element) => element.getAnimations({ subtree: true }).length,
+      ),
+    )
+    .toBe(0);
+  await expect
+    .poll(() =>
+      page
+        .locator(".weather-backdrop")
+        .evaluate((element) => element.getAnimations({ subtree: true }).length),
+    )
+    .toBe(0);
+
+  await expect(page.locator(".weather-ground-impacts")).toHaveCount(0);
+  await expect(page.locator(".weather-rain-glass")).toHaveCount(0);
+  await expect(page.locator(".weather-card-rain-shell")).toHaveCount(0);
+  await expect(page.locator(".weather-card-rain")).toHaveCount(0);
+
+  for (const name of [/阿明.*晴天市/, /小予.*雪夜城/]) {
+    await expect(
+      page.getByRole("button", { name, includeHidden: true }),
+    ).toBeHidden();
+  }
+  await expect(
+    page.getByRole("button", { name: "使用附近天气", includeHidden: true }),
+  ).toBeHidden();
+  await expect(page.locator("button.weather-nearby-exit")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /返回城市/, includeHidden: true }),
+  ).toBeHidden();
+}
+
 // Playwright 的文字选择器和无障碍快照都会跳过 <noscript> 里的内容，
 // 所以这里一律按元素和角色定位。
 
 test.describe("禁用 JavaScript", () => {
   test.use({ viewport: { width: 375, height: 800 } });
 
-  test("页面照常返回，内容是服务端渲染好的", async ({ page }) => {
+  test("页面照常返回，内容是服务端渲染好的，双城天气静态可读且无失效切换按钮", async ({
+    page,
+  }) => {
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);
 
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.locator("header a[href='/']").first()).toBeVisible();
     await expect(page.locator("footer")).toContainText("©");
+
+    // innerText 只包含真正排出来的文字（不含 display:none 的交互卡），也不受 Playwright 文本引擎跳过 <noscript> 的影响。
+    const compactMainText = (
+      await page
+        .locator("main")
+        .evaluate((element) => (element as HTMLElement).innerText)
+    ).replace(/\s+/g, "");
+    expect(compactMainText).toContain("晴天市");
+    expect(compactMainText).toContain("雪夜城");
+    expect(compactMainText).toContain("中雪");
+    expect(compactMainText).toContain("22°");
+    expect(compactMainText).toContain("-2°");
+
+    for (const name of [/阿明.*晴天市/, /小予.*雪夜城/]) {
+      await expect(
+        page.getByRole("button", { name, includeHidden: true }),
+      ).toBeHidden();
+    }
+    const visibleSwitchButtons = await page.evaluate(
+      () =>
+        [...document.querySelectorAll("button")].filter((button) => {
+          const text = button.textContent ?? "";
+          const matchesCitySwitch =
+            /阿明[\s\S]*晴天市/.test(text) || /小予[\s\S]*雪夜城/.test(text);
+          const style = getComputedStyle(button);
+          return (
+            matchesCitySwitch &&
+            style.display !== "none" &&
+            style.visibility !== "hidden" &&
+            button.getClientRects().length > 0
+          );
+        }).length,
+    );
+    expect(visibleSwitchButtons).toBe(0);
+
+    await expect(
+      page.getByRole("button", { name: "使用附近天气", includeHidden: true }),
+    ).toBeHidden();
+
+    // 全站天气提升到根级 WeatherProvider 后：没有脚本也只由全局 .weather-backdrop 渲染唯一场景，
+    // 首页天气卡与正文 main 不再内嵌场景，背板不挡点击，也不渲染点不动的「返回城市」控件。
+    await expect(page.locator(".weather-backdrop")).toHaveCount(1);
+    await expect(
+      page.locator(".weather-backdrop > .weather-scene"),
+    ).toHaveCount(1);
+    await expect(page.locator(".weather-scene")).toHaveCount(1);
+    await expect(page.locator("main .weather-scene")).toHaveCount(0);
+    await expect(
+      page.getByRole("region", { name: "当前天气" }).locator(".weather-scene"),
+    ).toHaveCount(0);
+    await expect(page.locator(".weather-backdrop")).toHaveCSS(
+      "pointer-events",
+      "none",
+    );
+    await expect(page.locator(".weather-backdrop > .weather-scene")).toHaveCSS(
+      "pointer-events",
+      "none",
+    );
+    await expect(
+      page.locator("button.weather-nearby-exit:visible"),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: /返回城市/, includeHidden: true }),
+    ).toBeHidden();
+
+    await expectStaticSsrWeatherOnly(page);
+  });
+
+  test.describe("系统减少动态效果（reducedMotion=reduce）", () => {
+    test.use({ reducedMotion: "reduce" });
+
+    test("无脚本 reduce 下 SSR 同样只输出唯一静态 scene、零动画且无 ground/glass/card-rain-shell，静态天气与正文可读、无死按钮", async ({
+      page,
+    }) => {
+      const response = await page.goto("/");
+      expect(response?.status()).toBe(200);
+
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.locator("header a[href='/']").first()).toBeVisible();
+      await expect(page.locator("footer")).toContainText("©");
+      await expect(page.locator(".weather-backdrop")).toHaveCSS(
+        "pointer-events",
+        "none",
+      );
+
+      const compactMainText = (
+        await page
+          .locator("main")
+          .evaluate((element) => (element as HTMLElement).innerText)
+      ).replace(/\s+/g, "");
+      expect(compactMainText).toContain("晴天市");
+      expect(compactMainText).toContain("雪夜城");
+      expect(compactMainText).toContain("中雪");
+      expect(compactMainText).toContain("22°");
+      expect(compactMainText).toContain("-2°");
+
+      await expect(page.locator(".weather-scene")).toHaveCSS(
+        "pointer-events",
+        "none",
+      );
+      await expect(page.locator(".weather-scene")).toHaveCSS(
+        "animation-name",
+        "none",
+      );
+      await expectStaticSsrWeatherOnly(page);
+
+      // 点点滴滴列表页（挂载卡片雨的页面之一）在无脚本 reduce 下 SSR 同样不含卡片雨壳。
+      const momentsResponse = await page.goto("/moments");
+      expect(momentsResponse?.status()).toBe(200);
+      await expect(
+        page.getByRole("heading", { level: 1, name: "点点滴滴" }),
+      ).toBeVisible();
+      await expect(
+        page.locator("main a[href^='/moments/']").first(),
+      ).toBeVisible();
+      await expectStaticSsrWeatherOnly(page);
+    });
   });
 
   test("有一份不靠脚本的栏目清单，窄屏下登录入口也在里面", async ({ page }) => {
@@ -200,7 +365,9 @@ test.describe("禁用 JavaScript", () => {
       .toBeGreaterThan(0);
 
     await first.click();
-    expect(new URL(page.url()).pathname).toBe(href);
+    expect(new URL(page.url()).pathname).toBe(
+      new URL(href, page.url()).pathname,
+    );
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 
@@ -262,26 +429,31 @@ test.describe("禁用 JavaScript", () => {
         .getByRole("link")
         .count(),
     ).toBeGreaterThanOrEqual(1);
-    const table = page.getByRole("table");
-    await expect(table).toHaveAccessibleName(/\d{4} 年 \d+ 月，公历/);
+    // 桌面是 table，手机 agenda 是有同样年月名称的 region；两种都无脚本可读。
+    const calendar = page.getByRole("table").or(
+      page.getByRole("region", {
+        name: /^\d{4} 年 .+，(?:公历|农历)$/,
+      }),
+    );
+    await expect(calendar).toHaveAccessibleName(/\d{4} 年 \d+ 月，公历/);
 
     await page.getByRole("link", { name: "下一个月" }).click();
     await expect(page).toHaveURL(/\/anniversaries\?year=\d{4}&month=\d+$/);
-    await expect(table).toHaveAccessibleName(/\d{4} 年 \d+ 月，公历/);
+    await expect(calendar).toHaveAccessibleName(/\d{4} 年 \d+ 月，公历/);
 
     await page
       .getByRole("group", { name: "按哪种历法看" })
       .getByRole("link", { name: "农历", exact: true })
       .click();
     await expect(page).toHaveURL(/calendar=lunar/);
-    await expect(table).toHaveAccessibleName(/，农历$/);
+    await expect(calendar).toHaveAccessibleName(/，农历$/);
 
     // 选月份是一张 GET 表单：年月都在地址里，历法用一个隐藏项带着
     const form = page.getByRole("form", { name: "选择月份" });
     await form.locator("select[name='month']").selectOption("1");
     await form.getByRole("button", { name: "查看" }).click();
     await expect(page).toHaveURL(/calendar=lunar&year=\d{4}&month=1$/);
-    await expect(table).toHaveAccessibleName(/\d{4} 年 .+，农历$/);
+    await expect(calendar).toHaveAccessibleName(/\d{4} 年 .+，农历$/);
   });
 
   test("心有灵犀：今天的题和答题足迹都能读，答题表单换成一句提示", async ({

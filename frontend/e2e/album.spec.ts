@@ -49,6 +49,29 @@ const tileHrefs = (page: Page) =>
     .locator("a")
     .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
 
+/** 照片仍去接口给出的故事地址，并额外带回当前筛选、页码和照片定位点。 */
+async function expectTileStoryLinks(page: Page, items: { url: string }[]) {
+  const links = tiles(page).locator("a");
+  const hrefs = await tileHrefs(page);
+  const ids = await links.evaluateAll((elements) =>
+    elements.map((link) => link.id),
+  );
+  const current = new URL(page.url());
+  expect(hrefs).toHaveLength(items.length);
+
+  hrefs.forEach((href, index) => {
+    const target = new URL(href ?? "", current);
+    const expected = new URL(items[index].url, current);
+    expect(target.searchParams.get("from")).toBe(
+      `${current.pathname}${current.search}#${ids[index]}`,
+    );
+    target.searchParams.delete("from");
+    expect(`${target.pathname}${target.search}`).toBe(
+      `${expected.pathname}${expected.search}`,
+    );
+  });
+}
+
 /** 下拉里每一项的文字。 */
 const optionsOf = (select: Locator) =>
   select
@@ -77,7 +100,7 @@ test.describe("照片墙", () => {
     ).toBeVisible();
     await expect(page.getByText(`一共 ${api.totalCount} 张`)).toBeVisible();
 
-    expect(await tileHrefs(page)).toEqual(api.items.map((item) => item.url));
+    await expectTileStoryLinks(page, api.items);
     // 墙上铺的是缩略图，点开看的是等比的大图，不是原图
     await expect(tiles(page).first().locator("img")).toHaveAttribute(
       "src",
@@ -106,12 +129,55 @@ test.describe("照片墙", () => {
     const viewer = page.getByRole("dialog", { name: "查看图片" });
     await expect(viewer).toBeVisible();
     expect(new URL(page.url()).pathname, "不应当跳走").toBe("/album");
+    expect(
+      await page.evaluate(() => window.history.state?.ourStoryLightbox),
+    ).toBe(true);
     await expect(
       viewer.locator(`img[src="${api.items[0].preview}"]`).first(),
     ).toBeVisible({ timeout: 15_000 });
 
     await page.keyboard.press("Escape");
     await expect(viewer).toHaveCount(0);
+    await expect(first).toBeFocused();
+    await expect
+      .poll(() =>
+        page.evaluate(() => window.history.state?.ourStoryLightbox === true),
+      )
+      .toBe(false);
+  });
+
+  test("浏览器返回先关灯箱；进入所属故事后按原筛选和照片位置返回", async ({
+    page,
+  }) => {
+    const api = await album(page.request, "mood=开心");
+    expect((await page.request.get(api.items[0].preview)).status()).toBe(200);
+    await page.goto("/album?mood=开心");
+    const first = tiles(page).first().locator("a");
+    const photoId = await first.getAttribute("id");
+
+    await first.click();
+    const viewer = page.getByRole("dialog", { name: "查看图片" });
+    await expect(viewer).toBeVisible();
+    await page.goBack();
+    await expect(viewer).toHaveCount(0);
+    await expect(first).toBeFocused();
+    expect(new URL(page.url()).searchParams.get("mood")).toBe("开心");
+
+    await first.click();
+    await expect(viewer).toBeVisible();
+    await viewer.locator(`a.album-story-link[href*="${photoId}"]`).click();
+    await page.waitForURL(/\/moments\//);
+
+    const back = page.getByRole("link", { name: "返回照片墙" });
+    await expect(back).toBeVisible();
+    const returnTo = await back.getAttribute("href");
+    expect(returnTo).toBe(
+      `/album?mood=${encodeURIComponent("开心")}#${photoId}`,
+    );
+    await back.click();
+
+    await page.waitForURL(/\/album\?.*#album-photo-/);
+    await expect(moodSelect(page)).toHaveValue("开心");
     await expect(first).toBeFocused();
   });
 
@@ -147,7 +213,7 @@ test.describe("照片墙", () => {
     await expect(
       page.getByText(`这个筛选下有 ${happy.totalCount} 张`),
     ).toBeVisible();
-    expect(await tileHrefs(page)).toEqual(happy.items.map((item) => item.url));
+    await expectTileStoryLinks(page, happy.items);
     await expect(moodSelect(page)).toHaveValue("开心");
 
     await page
@@ -208,10 +274,10 @@ test.describe("照片墙", () => {
 
     await page.goto("/album");
     await expect(
-      tiles(page).locator('a[href="/moments/letter-to-future"]'),
+      tiles(page).locator('a[href^="/moments/letter-to-future?from="]'),
     ).toHaveCount(1);
     await expect(
-      tiles(page).locator('a[href="/moments/new-year-fireworks"]'),
+      tiles(page).locator('a[href^="/moments/new-year-fireworks?from="]'),
     ).toHaveCount(1);
   });
 

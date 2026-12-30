@@ -46,6 +46,9 @@ describe("ShopPageView", () => {
     );
     // 私密的心愿也标出来
     expect(screen.getByText("仅双方可见")).toBeInTheDocument();
+    expect(document.getElementById("wish-1")).toHaveAccessibleName(
+      "一起看一次日出",
+    );
   });
 
   it("只有一页时不摆翻页器；没有心愿时给一句空状态", () => {

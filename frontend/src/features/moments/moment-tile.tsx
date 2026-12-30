@@ -10,6 +10,7 @@ import { Cover } from "@/components/ui/cover";
 import { CoverFallback } from "@/components/ui/cover-fallback";
 import type { MomentCard } from "@/lib/api-types";
 import { dotted } from "@/lib/format";
+import { WeatherCardRainLayer } from "@/features/weather/weather-card-rain-layer";
 
 /** 没有封面时的占位：上锁的记录显示锁，其余显示图片图标。 */
 export function CoverPlaceholder({
@@ -40,7 +41,7 @@ export function MomentTile({ moment, eager = false }: MomentTileProps) {
     <Link
       href={moment.url}
       prefetch={false}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card-sm transition-shadow hover:shadow-card-md"
+      className="moment-tile group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card-sm transition-shadow hover:shadow-card-md"
     >
       {moment.cover ? (
         <Cover
@@ -81,6 +82,7 @@ export function MomentTile({ moment, eager = false }: MomentTileProps) {
           </span>
         )}
       </span>
+      <WeatherCardRainLayer />
     </Link>
   );
 }

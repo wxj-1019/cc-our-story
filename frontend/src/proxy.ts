@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { backendUrl } from "@/lib/backend";
+import { applySecurityHeaders } from "@/lib/security-headers";
 
 // 这几类地址永远由后端提供：接口、派生图、上传目录、健康检查。
 //
@@ -15,6 +16,11 @@ function goesToBackend(pathname: string) {
   );
 }
 
+function secured(response: NextResponse): NextResponse {
+  applySecurityHeaders(response.headers);
+  return response;
+}
+
 // 服务端组件拿不到当前地址（布局里没有 searchParams），由这里通过请求头传进去，
 // 用来拼「登录后回到原来那一页」的地址。值一律以这里为准，不信任客户端自带的同名请求头。
 export default function proxy(request: NextRequest) {
@@ -22,13 +28,13 @@ export default function proxy(request: NextRequest) {
 
   if (goesToBackend(pathname)) {
     // 交给后端的请求原样带过去：Cookie、正文和查询串都不动，后端按 Cookie 判断可见性。
-    return NextResponse.rewrite(backendUrl(`${pathname}${search}`));
+    return secured(NextResponse.rewrite(backendUrl(`${pathname}${search}`)));
   }
 
   const headers = new Headers(request.headers);
   headers.set("x-url", `${pathname}${search}`);
 
-  return NextResponse.next({ request: { headers } });
+  return secured(NextResponse.next({ request: { headers } }));
 }
 
 export const config = {

@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "gen:api": "node scripts/generate-api.mjs"
+    "gen:api": "node scripts/generate-api.mjs",
+    "wechat:import": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/wechat-import.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

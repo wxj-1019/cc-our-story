@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeReturnUrl } from "./return-url";
+import { albumReturnUrl, safeReturnUrl } from "./return-url";
 
 describe("safeReturnUrl", () => {
   it("站内地址原样放行", () => {
@@ -27,5 +27,29 @@ describe("safeReturnUrl", () => {
 
   it("可以指定别的默认地址", () => {
     expect(safeReturnUrl("https://evil.example/", "/")).toBe("/");
+  });
+});
+
+describe("albumReturnUrl", () => {
+  it("只接受照片墙本身、查询参数和照片定位点", () => {
+    expect(albumReturnUrl("/album")).toBe("/album");
+    expect(albumReturnUrl("/album?year=2026&page=2")).toBe(
+      "/album?year=2026&page=2",
+    );
+    expect(albumReturnUrl("/album#album-photo-moment-1-0")).toBe(
+      "/album#album-photo-moment-1-0",
+    );
+  });
+
+  it.each([
+    undefined,
+    "https://evil.example/album",
+    "//evil.example/album",
+    "/moments",
+    "/album-evil",
+    "/albuminate",
+    "/album\\evil",
+  ])("不接受伪造或其他来源：%s", (value) => {
+    expect(albumReturnUrl(value)).toBeUndefined();
   });
 });

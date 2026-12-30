@@ -1,9 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { ThemeProvider } from "next-themes";
+import { ServiceWorkerRegistration } from "@/components/layout/service-worker-registration";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { getBootstrap } from "@/lib/api";
+import { WeatherBackdrop } from "@/features/weather/weather-backdrop";
+import { getBootstrap, getDefaultWeather } from "@/lib/api";
 import {
   THEME_ATTRIBUTE,
   THEME_STORAGE_KEY,
@@ -17,6 +19,17 @@ import "./globals.css";
 
 export const dynamic = "force-dynamic";
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fffaf8" },
+    { media: "(prefers-color-scheme: dark)", color: "#1c1720" },
+  ],
+};
+
 export async function generateMetadata(): Promise<Metadata> {
   const { site } = await getBootstrap();
 
@@ -26,6 +39,33 @@ export async function generateMetadata(): Promise<Metadata> {
     ),
     title: { default: site.title, template: `%s - ${site.title}` },
     description: site.description,
+    manifest: "/manifest.webmanifest",
+    icons: {
+      icon: [
+        {
+          url: "/assets/icons/icon-192.png",
+          sizes: "192x192",
+          type: "image/png",
+        },
+        {
+          url: "/assets/icons/icon-512.png",
+          sizes: "512x512",
+          type: "image/png",
+        },
+      ],
+      apple: [
+        {
+          url: "/assets/icons/icon-180.png",
+          sizes: "180x180",
+          type: "image/png",
+        },
+      ],
+    },
+    appleWebApp: {
+      capable: true,
+      title: "Our Story",
+      statusBarStyle: "black-translucent",
+    },
     robots: site.membersOnly ? { index: false, follow: false } : undefined,
   };
 }
@@ -36,6 +76,15 @@ export default async function RootLayout({
   children: ReactNode;
 }) {
   const current = await getBootstrap();
+  // 整站私密时，匿名登录页不反复请求需要身份的天气；公开页面仍由根布局统一取数。
+  // 天气故障只留下主题底色，不能拖垮记录、相册、登录或后台。
+  const weather =
+    current.site.membersOnly && !current.authenticated
+      ? { value: null, unavailable: false }
+      : await getDefaultWeather().then(
+          (value) => ({ value, unavailable: false }),
+          () => ({ value: null, unavailable: true }),
+        );
 
   return (
     // 站点明确选了浅色或深色时，服务端就把它写在 html 上：禁用 JavaScript 的访客看到的也是它。
@@ -72,13 +121,21 @@ export default async function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <Providers bootstrap={current}>
+          <Providers
+            bootstrap={current}
+            weather={weather.value}
+            weatherUnavailable={weather.unavailable}
+          >
             <TooltipProvider>
-              {/* 页面外壳分路由组：站点页面带导航和页脚（(site)/layout.tsx），登录页用简洁布局（(auth)/layout.tsx）。 */}
-              {children}
-              <Toaster richColors position="top-center" closeButton />
+              <WeatherBackdrop />
+              <div className="site-weather-content">
+                {/* 页面外壳分路由组：站点页面带导航和页脚（(site)/layout.tsx），登录页用简洁布局（(auth)/layout.tsx）。 */}
+                {children}
+                <Toaster position="top-center" closeButton />
+              </div>
             </TooltipProvider>
           </Providers>
+          <ServiceWorkerRegistration />
         </ThemeProvider>
       </body>
     </html>

@@ -135,10 +135,29 @@
     return bytes;
   };
 
+  // /api/push/* 的写操作和 /api/v1/* 一样要过防伪校验：令牌由浏览器自己去要一对
+  let csrfTokenPromise = null;
+  const csrfToken = () => {
+    if (!csrfTokenPromise) {
+      csrfTokenPromise = (async () => {
+        const response = await fetch('/api/v1/me', {
+          credentials: 'same-origin',
+          headers: { accept: 'application/json' }
+        });
+        const data = await response.json();
+        return data.csrfToken;
+      })().catch((error) => {
+        csrfTokenPromise = null;
+        throw error;
+      });
+    }
+    return csrfTokenPromise;
+  };
+
   const post = async (url, body) => {
     const response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-csrf-token': await csrfToken() },
       credentials: 'same-origin',
       body: JSON.stringify(body || {})
     });
@@ -220,14 +239,16 @@
   };
 
   /* 把手上这份订阅登记到当前账号名下 */
-  const claim = async (subscription) => {
+  const claim = async (subscription, allowTransfer) => {
     const payload = subscription.toJSON();
 
     return post('/api/push/subscribe', {
       endpoint: subscription.endpoint,
       p256dh: payload.keys.p256dh,
       auth: payload.keys.auth,
-      deviceKey: deviceKey()
+      deviceKey: deviceKey(),
+      // 页面打开时的自动恢复不能接管另一个账号；只有明确点「开启」才允许。
+      allowTransfer: allowTransfer === true
     });
   };
 
@@ -258,7 +279,7 @@
       applicationServerKey: toBytes(key.key)
     });
 
-    const result = await claim(subscription);
+    const result = await claim(subscription, true);
 
     if (!result.ok) {
       await subscription.unsubscribe().catch(() => {});

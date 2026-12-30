@@ -15,7 +15,9 @@ export function ShopItemCard({
   return (
     <article
       id={`wish-${item.id}`}
-      className={`flex flex-col rounded-3xl border border-border bg-card p-5 shadow-card-sm ${item.isFinal ? "opacity-75" : ""}`}
+      aria-labelledby={`wish-title-${item.id}`}
+      tabIndex={-1}
+      className={`flex flex-col rounded-3xl border border-border ${item.isFinal ? "bg-surface-soft" : "bg-card"} p-5 shadow-card-sm`}
     >
       {item.cover ? (
         <Cover
@@ -27,9 +29,12 @@ export function ShopItemCard({
         <CoverPlaceholder className="aspect-[4/3] rounded-2xl" />
       )}
       <div className="mt-4 flex items-start justify-between gap-2">
-        <h3 className="min-w-0 font-serif text-xl leading-snug [overflow-wrap:anywhere]">
+        <h2
+          id={`wish-title-${item.id}`}
+          className="min-w-0 font-serif text-xl leading-snug [overflow-wrap:anywhere]"
+        >
           {item.title}
-        </h3>
+        </h2>
         <span className="shrink-0 rounded-full bg-pink-softer px-2.5 py-1 text-sm font-medium text-accent-foreground">
           {item.price} 心意
         </span>
@@ -57,7 +62,7 @@ export function ShopItemCard({
         </p>
       )}
       {children && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
           {children}
         </div>
       )}

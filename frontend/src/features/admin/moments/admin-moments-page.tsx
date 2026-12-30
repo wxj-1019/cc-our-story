@@ -1,8 +1,8 @@
 import { Eye, Lock, PenLine, Plus } from "lucide-react";
 import Link from "next/link";
 import { Cover } from "@/components/ui/cover";
-import { Kicker } from "@/components/ui/kicker";
 import { ButtonLink } from "@/components/ui/button-link";
+import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { CoverPlaceholder } from "@/features/moments/moment-tile";
 import { dotted } from "@/lib/format";
@@ -14,25 +14,18 @@ import { DeleteMomentButton } from "./delete-moment-button";
 export function AdminMomentsPageView({ data }: { data: AdminMomentsPage }) {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Kicker>MOMENTS</Kicker>
-          <h1 className="mt-3 font-serif text-3xl tracking-tight sm:text-4xl">
-            点点滴滴
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            一共 {data.totalCount} 条记录。
-          </p>
-        </div>
-        <Link
-          href="/admin/moments/edit"
-          prefetch={false}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/85"
-        >
-          <Plus className="size-4" aria-hidden="true" />
-          写一篇
-        </Link>
-      </header>
+      <PageHeader
+        align="left"
+        kicker="MOMENTS"
+        title="点点滴滴"
+        description={`一共 ${data.totalCount} 条记录。`}
+        actions={
+          <ButtonLink href="/admin/moments/edit" className="rounded-full">
+            <Plus className="size-4" aria-hidden="true" />
+            写一篇
+          </ButtonLink>
+        }
+      />
 
       {data.items.length === 0 ? (
         <p className="mt-8 rounded-3xl border border-dashed border-border px-6 py-14 text-center text-sm text-muted-foreground">
@@ -63,7 +56,8 @@ export function AdminMomentsPageView({ data }: { data: AdminMomentsPage }) {
                   <Link
                     href={`/admin/moments/edit/${moment.id}`}
                     prefetch={false}
-                    className="font-serif text-lg leading-snug [overflow-wrap:anywhere] hover:text-pink-dark"
+                    // 负外边距抵消内边距：视觉位置不变，但手指能点到的范围从 21px 高扩到 29px。
+                    className="-my-1 inline-block py-1 font-serif text-lg leading-snug [overflow-wrap:anywhere] hover:text-pink-dark"
                   >
                     {moment.title}
                   </Link>

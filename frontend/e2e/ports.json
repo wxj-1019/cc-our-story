@@ -4,5 +4,8 @@
   "personalBackendPort": 5181,
   "personalFrontendPort": 3101,
   "writerBackendPort": 5182,
-  "writerFrontendPort": 3102
+  "writerFrontendPort": 3102,
+  "rehearsalBackendPort": 5183,
+  "rehearsalFrontendPort": 3103,
+  "weatherProviderPort": 6190
 }

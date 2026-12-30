@@ -83,6 +83,7 @@ builder.Services.Configure<WebEncoderOptions>(options =>
 builder.Services.AddSingleton<AssetVersionProvider>();
 builder.Services.AddSingleton<DailyVisitLedger>();
 builder.Services.AddSingleton<UnlockAttemptLimiter>();
+builder.Services.AddSingleton<NearbyWeatherLimiter>();
 builder.Services.AddSingleton<MediaUrls>();
 builder.Services.AddSingleton<ArticleMedia>();
 builder.Services.AddScoped<HeartbeatTokenService>();
@@ -99,9 +100,10 @@ builder.Services.AddHostedService<CycleInsightWorker>();
 
 builder.Services.Configure<ForwardedHeadersOptions>(options => {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    // 反向代理通常与应用位于同一主机，且网段不可预知，因此不限制代理来源。
-    options.KnownIPNetworks.Clear();
-    options.KnownProxies.Clear();
+    // 外网 TLS 代理 + 站点网关是两跳；默认的 1 会丢掉真实访客地址。
+    options.ForwardLimit = 2;
+    // 只信任配置明确的代理；公网 TLS 代理需把出口网段加入 Site:TrustedProxyNetworks。
+    ForwardedHeadersConfiguration.Configure(options, loaded.Configuration.Site.TrustedProxyNetworks);
 });
 
 var app = builder.Build();
@@ -113,6 +115,21 @@ if (maintenance is not null) {
 }
 
 app.UseForwardedHeaders();
+
+// 基础安全头由后端统一补，nginx 和直连 Next 的回归也会检查，不能只靠某一层网关。
+app.Use(async (context, next) => {
+    context.Response.OnStarting(() => {
+        var response = context.Response;
+        response.Headers.XContentTypeOptions = "nosniff";
+        response.Headers.XFrameOptions = "DENY";
+        response.Headers["Referrer-Policy"] = "same-origin";
+        response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(self), payment=(), usb=()";
+        // Next 的水合与主题引导仍有内联脚本；禁掉原始 HTML 后，这一档 CSP 仍是同源优先的兜底。
+        response.Headers.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data: blob: https:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
+        return Task.CompletedTask;
+    });
+    await next(context);
+});
 
 if (!app.Environment.IsDevelopment()) {
     _ = app.UseExceptionHandler("/error/500");
@@ -135,7 +152,10 @@ var uploadsRoot = app.Services.GetRequiredService<StoragePaths>().UploadsRoot;
 app.UseStaticFiles(new StaticFileOptions {
     FileProvider = new PhysicalFileProvider(uploadsRoot),
     RequestPath = "/uploads",
-    ServeUnknownFileTypes = false
+    ServeUnknownFileTypes = false,
+    // 上传目录可能含上锁或私密内容的原图；在逐对象公开标记出现前一律不进共享缓存。
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl =
+        "private, no-cache, no-store, max-age=0, must-revalidate"
 });
 
 app.UseRouting();

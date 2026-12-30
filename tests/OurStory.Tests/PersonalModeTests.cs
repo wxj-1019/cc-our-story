@@ -27,6 +27,7 @@ public class PersonalModeTests {
     [InlineData("/admin/atmosphere")]
     [InlineData("/api/heartbeat")]
     [InlineData("/api/atmosphere/test")]
+    [InlineData("/api/push/send")]
     [InlineData("/api/cycle-insight/test")]
     [InlineData("/api/v1/heartbeat")]
     [InlineData("/api/v1/affinity")]
@@ -58,6 +59,7 @@ public class PersonalModeTests {
     [InlineData("/admin/moments")]
     [InlineData("/admin/anniversaries")]
     [InlineData("/admin/backup")]
+    [InlineData("/admin/media")]
     public async Task 个人模式保留记录功能(string path) {
         var (pipeline, reached, services) = Build(Member());
 

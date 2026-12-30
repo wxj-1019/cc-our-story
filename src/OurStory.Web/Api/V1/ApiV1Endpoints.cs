@@ -3,7 +3,9 @@
 // See LICENSE file in the project root for full license information.
 
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Mvc;
 using OurStory.Core;
+using OurStory.Core.Abstractions;
 using OurStory.Core.Configuration;
 using OurStory.Core.Models;
 using OurStory.Core.Time;
@@ -11,16 +13,21 @@ using OurStory.Services.Accounts;
 using OurStory.Services.Affinity;
 using OurStory.Services.Albums;
 using OurStory.Services.Anniversaries;
+using OurStory.Services.Archives;
 using OurStory.Services.Comments;
 using OurStory.Services.Cycles;
+using OurStory.Data;
 using OurStory.Services.HeartPoints;
 using OurStory.Services.Heartbeats;
+using OurStory.Services.LlmAtmosphere;
+using OurStory.Services.Notifications;
 using OurStory.Services.Moments;
 using OurStory.Services.Reviews;
 using OurStory.Services.Search;
 using OurStory.Services.Settings;
 using OurStory.Services.Shop;
 using OurStory.Services.Storage;
+using OurStory.Services.Weather;
 using System.Security.Cryptography;
 using OurStory.Web.Infrastructure;
 
@@ -372,9 +379,57 @@ public static class ApiV1Endpoints {
             .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
             .AllowAnonymous();
 
+        // ---------- 首页天气 ----------
+        _ = group.MapGet("/weather", (
+            HttpContext context,
+            IWeatherService weather,
+            ActiveConfiguration configuration,
+            ISettingsService settings,
+            SiteClock clock) => ApiV1Weather.DefaultAsync(context, weather, configuration, settings, clock))
+            .Produces<ApiV1Contracts.HomeWeatherData>()
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status503ServiceUnavailable)
+            .AllowAnonymous();
+
+        _ = group.MapPost("/weather/nearby", (
+            HttpContext context,
+            IWeatherService weather,
+            ActiveConfiguration configuration,
+            IAntiforgery antiforgery,
+            NearbyWeatherLimiter limiter,
+            SiteClock clock,
+            ApiV1Weather.NearbyRequest request) => ApiV1Weather.NearbyAsync(
+                context, request, weather, configuration, antiforgery, limiter, clock))
+            .Produces<ApiV1Contracts.WeatherData>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status404NotFound)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status422UnprocessableEntity)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status429TooManyRequests)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status503ServiceUnavailable)
+            .AllowAnonymous();
+
         // 后台接口：每个处理器开头都过一遍 ApiV1Admin.Deny（没登录直接 401，不跳转登录页），
         // 写操作再过防伪校验。
         var admin = group.MapGroup("/admin");
+
+        _ = admin.MapGet("/weather", (
+            HttpContext context,
+            ActiveConfiguration configuration,
+            ISettingsService settings) => ApiV1Weather.SettingsAsync(context, configuration, settings))
+            .Produces<ApiV1Contracts.WeatherSettingsData>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized);
+
+        _ = admin.MapPost("/weather", (
+            HttpContext context,
+            ActiveConfiguration configuration,
+            ISettingsService settings,
+            IAntiforgery antiforgery,
+            ApiV1Weather.SettingsRequest request) => ApiV1Weather.SaveSettingsAsync(context, request, configuration, settings, antiforgery))
+            .Produces<ApiV1Contracts.Ack>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status422UnprocessableEntity)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status500InternalServerError);
 
         _ = admin.MapGet("/moments", async (
             HttpContext context,
@@ -716,6 +771,253 @@ public static class ApiV1Endpoints {
             HttpContext context,
             IShopService shop,
             IAntiforgery antiforgery) => ApiV1Shop.DeletePresetAsync(context, id, shop, antiforgery))
+            .Produces<ApiV1Contracts.Ack>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status404NotFound);
+
+        // ---------- 氛围组（个人模式下由 SitePrivacy 隐藏） ----------
+        _ = admin.MapGet("/atmosphere", (
+            HttpContext context,
+            ActiveConfiguration configuration,
+            OurStoryDbContext db) => ApiV1Atmosphere.PageAsync(context, configuration, db))
+            .Produces<ApiV1Contracts.AtmospherePage>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized);
+
+        _ = admin.MapPost("/atmosphere", (
+            HttpContext context,
+            ActiveConfiguration configuration,
+            IAntiforgery antiforgery,
+            ApiV1Atmosphere.SettingsRequest request) => ApiV1Atmosphere.SaveSettings(context, request, configuration, antiforgery))
+            .Produces<ApiV1Contracts.Ack>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status422UnprocessableEntity)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status500InternalServerError);
+
+        _ = admin.MapPost("/atmosphere/members", (
+            HttpContext context,
+            ActiveConfiguration configuration,
+            IAntiforgery antiforgery,
+            ApiV1Atmosphere.MemberRequest request) => ApiV1Atmosphere.SaveMember(context, request, configuration, antiforgery))
+            .Produces<ApiV1Contracts.AtmosphereMemberSaved>(StatusCodes.Status201Created)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status422UnprocessableEntity)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status500InternalServerError);
+
+        _ = admin.MapPost("/atmosphere/members/{id}/delete", (
+            string id,
+            HttpContext context,
+            ActiveConfiguration configuration,
+            IAntiforgery antiforgery) => ApiV1Atmosphere.DeleteMember(context, id, configuration, antiforgery))
+            .Produces<ApiV1Contracts.Ack>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status500InternalServerError);
+
+        _ = admin.MapPost("/atmosphere/members/{id}/duplicate", (
+            string id,
+            HttpContext context,
+            ActiveConfiguration configuration,
+            IAntiforgery antiforgery) => ApiV1Atmosphere.DuplicateMember(context, id, configuration, antiforgery))
+            .Produces<ApiV1Contracts.AtmosphereMemberSaved>(StatusCodes.Status201Created)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status404NotFound)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status500InternalServerError);
+
+        _ = admin.MapPost("/atmosphere/members/{id}/test", (
+            string id,
+            HttpContext context,
+            ILlmAtmosphereService atmosphere,
+            IAntiforgery antiforgery,
+            ApiV1Atmosphere.TestRequest request) => ApiV1Atmosphere.TestMemberAsync(context, id, request, atmosphere, antiforgery))
+            .Produces<ApiV1Contracts.AtmosphereProbeData>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized);
+
+        // ---------- 后台纪念日 ----------
+        _ = admin.MapGet("/anniversaries", (
+            HttpContext context,
+            string? page,
+            IAnniversaryService anniversaries) => ApiV1AdminAnniversaries.PageAsync(context, page, anniversaries))
+            .Produces<ApiV1Contracts.AdminAnniversariesPage>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized);
+
+        _ = admin.MapGet("/anniversaries/{id:int}", (
+            int id,
+            HttpContext context,
+            IAnniversaryService anniversaries) => ApiV1AdminAnniversaries.GetAsync(context, id, anniversaries))
+            .Produces<ApiV1Contracts.AnniversaryEditData>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status404NotFound);
+
+        _ = admin.MapPost("/anniversaries", (
+            HttpContext context,
+            IAnniversaryService anniversaries,
+            IAntiforgery antiforgery,
+            ApiV1AdminAnniversaries.SaveRequest request) => ApiV1AdminAnniversaries.SaveAsync(context, request, anniversaries, antiforgery))
+            .Produces<ApiV1Contracts.AnniversarySaved>(StatusCodes.Status201Created)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status404NotFound)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status422UnprocessableEntity);
+
+        _ = admin.MapPost("/anniversaries/{id:int}/delete", (
+            int id,
+            HttpContext context,
+            IAnniversaryService anniversaries,
+            IAntiforgery antiforgery) => ApiV1AdminAnniversaries.DeleteAsync(context, id, anniversaries, antiforgery))
+            .Produces<ApiV1Contracts.Ack>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status404NotFound);
+
+        _ = admin.MapGet("/anniversaries/lunar-months", (
+            HttpContext context,
+            string? year) => ApiV1AdminAnniversaries.LunarMonths(context, year))
+            .Produces<ApiV1Contracts.LunarMonthList>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized);
+
+        // ---------- 后台图片库 ----------
+        _ = admin.MapGet("/media", (
+            HttpContext context,
+            string? page,
+            IFileStorage storage,
+            IAttachmentService attachments,
+            MediaUrls media,
+            SiteClock clock) => ApiV1AdminMedia.PageAsync(context, page, storage, attachments, media, clock))
+            .Produces<ApiV1Contracts.MediaPage>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized);
+
+        _ = admin.MapPost("/media/delete", (
+            HttpContext context,
+            IMediaLibraryService library,
+            IAntiforgery antiforgery,
+            ApiV1AdminMedia.DeleteRequest request) => ApiV1AdminMedia.DeleteAsync(context, request, library, antiforgery))
+            .Produces<ApiV1Contracts.Ack>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.MediaDeleteFailure>(StatusCodes.Status409Conflict);
+
+        // ---------- 站点设置 ----------
+        _ = admin.MapGet("/settings", (
+            HttpContext context,
+            ISettingsService settings,
+            ActiveConfiguration configuration) => ApiV1Settings.PageAsync(context, settings, configuration))
+            .Produces<ApiV1Contracts.AdminSettingsData>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized);
+
+        _ = admin.MapPost("/settings", (
+            HttpContext context,
+            ISettingsService settings,
+            ActiveConfiguration configuration,
+            IAntiforgery antiforgery,
+            ApiV1Settings.SettingsRequest request) => ApiV1Settings.SaveAsync(context, request, settings, configuration, antiforgery))
+            .Produces<ApiV1Contracts.Ack>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status422UnprocessableEntity)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status500InternalServerError);
+
+        // ---------- 账号、留言后台、导出备份、通知 ----------
+        _ = admin.MapGet("/account", (
+            HttpContext context,
+            IUserService users,
+            ISettingsService settings,
+            SiteClock clock) => ApiV1Account.PageAsync(context, users, settings, clock))
+            .Produces<ApiV1Contracts.AdminAccountPage>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized);
+
+        _ = admin.MapPost("/account/password", (
+            HttpContext context,
+            IUserService users,
+            IAntiforgery antiforgery,
+            ApiV1Account.PasswordRequest request) => ApiV1Account.ChangePasswordAsync(context, request, users, antiforgery))
+            .Produces<ApiV1Contracts.Ack>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status422UnprocessableEntity);
+
+        _ = admin.MapGet("/comments", (
+            HttpContext context,
+            string? page,
+            ICommentService comments,
+            SiteClock clock) => ApiV1AdminComments.PageAsync(context, page, comments, clock))
+            .Produces<ApiV1Contracts.AdminCommentsPage>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized);
+
+        _ = admin.MapPost("/comments/{id:int}/toggle", (
+            int id,
+            HttpContext context,
+            ICommentService comments,
+            IAntiforgery antiforgery,
+            ApiV1AdminComments.ToggleRequest request) => ApiV1AdminComments.ToggleAsync(context, id, request, comments, antiforgery))
+            .Produces<ApiV1Contracts.Ack>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status404NotFound);
+
+        _ = admin.MapPost("/comments/{id:int}/delete", (
+            int id,
+            HttpContext context,
+            ICommentService comments,
+            IAntiforgery antiforgery) => ApiV1AdminComments.DeleteAsync(context, id, comments, antiforgery))
+            .Produces<ApiV1Contracts.Ack>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status404NotFound);
+
+        _ = admin.MapPost("/backup/export", (
+            HttpContext context,
+            IDataArchiveService archives,
+            IAntiforgery antiforgery) => ApiV1Backup.ExportAsync(context, archives, antiforgery))
+            .Produces<ApiV1Contracts.Ack>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<FileContentResult>(contentType: "application/zip");
+
+        _ = admin.MapPost("/backup/download", (
+            HttpContext context,
+            IDataArchiveService archives,
+            IAntiforgery antiforgery) => ApiV1Backup.BackupAsync(context, archives, antiforgery))
+            .Produces<ApiV1Contracts.Ack>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<FileContentResult>(contentType: "application/zip");
+
+        _ = admin.MapGet("/notifications", (
+            HttpContext context,
+            INotificationService notifications) => ApiV1Notifications.PageAsync(context, notifications))
+            .Produces<ApiV1Contracts.NotificationsPage>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized);
+
+        _ = admin.MapPost("/notifications", (
+            HttpContext context,
+            INotificationService notifications,
+            IAntiforgery antiforgery,
+            ApiV1Notifications.PreferencesRequest request) => ApiV1Notifications.SaveAsync(context, request, notifications, antiforgery))
+            .Produces<ApiV1Contracts.Ack>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status422UnprocessableEntity);
+
+        _ = admin.MapPost("/notifications/test-email", (
+            HttpContext context,
+            INotificationService notifications,
+            IAntiforgery antiforgery,
+            ApiV1Notifications.TestEmailRequest request) => ApiV1Notifications.TestEmailAsync(context, request, notifications, antiforgery))
+            .Produces<ApiV1Contracts.EmailTestData>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status422UnprocessableEntity);
+
+        _ = admin.MapPost("/notifications/devices/{id:long}/delete", (
+            long id,
+            HttpContext context,
+            INotificationService notifications,
+            IAntiforgery antiforgery) => ApiV1Notifications.RemoveDeviceAsync(context, id, notifications, antiforgery))
             .Produces<ApiV1Contracts.Ack>()
             .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
             .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)

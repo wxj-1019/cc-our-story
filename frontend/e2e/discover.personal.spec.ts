@@ -66,9 +66,10 @@ test.describe("发现与回看（个人模式）", () => {
         .getByRole("link")
         .count(),
     ).toBeGreaterThanOrEqual(3);
-    await expect(page.getByRole("table")).toHaveAccessibleName(
-      /\d{4} 年 \d+ 月，公历/,
-    );
+    const calendar = page
+      .getByRole("table")
+      .or(page.getByRole("region", { name: /^\d{4} 年 \d+ 月，公历$/ }));
+    await expect(calendar).toHaveAccessibleName(/\d{4} 年 \d+ 月，公历/);
   });
 
   test("四个页面的图片都能加载，没有横向溢出，无障碍检查没有违规项", async ({

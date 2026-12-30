@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { albumApiQuery } from "@/features/album/album-query";
 import { AlbumPageView } from "@/features/album/album-page";
 import { getAlbum, getBootstrap } from "@/lib/api";
+import { canonical } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "照片墙",
   description: "点点滴滴和纪念日里的每一张照片，按记下的日子排在一面墙上。",
+  ...canonical("/album"),
 };
 
 type AlbumRouteProps = {

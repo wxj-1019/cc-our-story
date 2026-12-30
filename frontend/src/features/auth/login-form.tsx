@@ -52,6 +52,8 @@ export function LoginForm({ returnUrl }: { returnUrl: string }) {
         returnUrl,
       });
       router.replace(result.returnUrl);
+      // 根布局里的身份、默认城市和天气也要刷新，Provider 会按新身份校准槽位。
+      router.refresh();
     } catch (error) {
       setFailure(
         error instanceof ApiError ? error.message : GENERIC_ERROR_MESSAGE,

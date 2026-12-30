@@ -7,8 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using OurStory.Core.Configuration;
 using OurStory.Services.Storage;
 using OurStory.Web.Infrastructure;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using SkiaSharp;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Xunit;
@@ -35,8 +34,9 @@ public sealed class ArticleMediaTests : IDisposable {
 
         var path = Path.Combine(uploads, Key.Replace('/', Path.DirectorySeparatorChar));
         _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        using (var image = new Image<Rgba32>(1600, 800)) {
-            image.Save(path);
+        using (var image = new SKBitmap(1600, 800)) {
+            using var output = File.Create(path);
+            image.Encode(output, SKEncodedImageFormat.Png, 90);
         }
 
         var paths = new StoragePaths(uploads, thumbs, "/uploads");

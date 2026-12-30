@@ -1,6 +1,7 @@
 @page "/admin/anniversaries/edit/{id:int?}"
 @model OurStory.Web.Areas.Admin.Pages.Anniversaries.EditModel
 @using OurStory.Core.Time
+@using OurStory.Services.Anniversaries
 @{
     ViewData["ActiveMenu"] = "anniversaries";
     ViewData["Eyebrow"] = Model.IsNew ? "NEW ANNIVERSARY" : "EDIT ANNIVERSARY";
@@ -73,7 +74,7 @@
                         <label class="field">
                             <span>农历月份</span>
                             <select asp-for="Input.LunarMonthKey" data-lunar-month>
-                                @foreach (var month in EditModel.LunarMonths(Model.Input.LunarYear))
+                                @foreach (var month in AnniversaryLunarMonths.ForYear(Model.Input.LunarYear))
                                 {
                                     <option value="@month.Value" data-days="@month.Days">@month.Label</option>
                                 }

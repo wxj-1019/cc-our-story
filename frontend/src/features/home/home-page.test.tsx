@@ -61,6 +61,26 @@ describe("HomePage 双人模式", () => {
     expect(within(hero).getByText("祝福").textContent).toBe("祝福6");
   });
 
+  it("天气位于主视觉中，没有心动令牌时也不会丢失", () => {
+    render(
+      <HomePage
+        home={home({ heartbeatToken: "" })}
+        weather={<span>测试天气卡片</span>}
+      />,
+    );
+
+    const hero = screen.getByRole("heading", { level: 1 }).closest("section");
+    expect(hero).not.toBeNull();
+    expect(within(hero!).getByText("测试天气卡片")).toBeInTheDocument();
+    expect(hero).toHaveClass(
+      "home-weather-hero",
+      "relative",
+      "isolate",
+      "overflow-hidden",
+    );
+    expect(hero).not.toHaveClass("bg-linear-to-b");
+  });
+
   it("双人模式该有的内容都在（下一组用例拿这张清单去验证个人模式一个都不出现）", () => {
     const text = pageText();
     for (const expected of coupleTexts) {
@@ -146,9 +166,13 @@ describe("HomePage 双人模式", () => {
   it("最近的点点滴滴：卡片整张是链接，另有去列表的入口", () => {
     renderPage();
 
+    const latest = screen.getByRole("link", { name: /阅读最近记录/ });
+    expect(latest).toHaveAttribute("href", "#recent-moments");
+    expect(latest).toHaveTextContent("「海边的下午」");
     const recent = screen.getByRole("region", {
       name: "最近的点点滴滴",
     });
+    expect(recent).toHaveAttribute("tabindex", "-1");
     const card = within(recent).getByRole("link", { name: /海边的下午/ });
     expect(card).toHaveAttribute("href", "/moments/seaside");
     expect(card).toHaveTextContent("2026.12.04");
@@ -198,6 +222,9 @@ describe("HomePage 双人模式", () => {
       screen.queryByRole("region", { name: "最近的点点滴滴" }),
     ).not.toBeInTheDocument();
     expect(
+      screen.queryByRole("link", { name: /阅读最近记录/ }),
+    ).not.toBeInTheDocument();
+    expect(
       screen.queryByRole("region", { name: "那年今日" }),
     ).not.toBeInTheDocument();
     expect(
@@ -215,7 +242,8 @@ describe("HomePage 双人模式", () => {
         latestMoments: [moment({ excerpt: "", mood: "", location: "" })],
       }),
     );
-    const card = screen.getByRole("link", { name: /海边的下午/ });
+    const recent = screen.getByRole("region", { name: "最近的点点滴滴" });
+    const card = within(recent).getByRole("link", { name: /海边的下午/ });
     expect(card).toHaveTextContent("2026.12.04");
     expect(card.querySelectorAll(".line-clamp-3")).toHaveLength(0);
   });
@@ -229,6 +257,9 @@ describe("HomePage 个人模式", () => {
       screen.getByRole("heading", { level: 1, name: "拾光小站" }),
     ).toBeInTheDocument();
     expect(screen.getByText("日子慢慢过，故事慢慢写。")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /阅读最近记录.*海边的下午/ }),
+    ).toHaveAttribute("href", "#recent-moments");
     expect(screen.getByRole("link", { name: "12个瞬间" })).toHaveAttribute(
       "href",
       "/moments",
@@ -237,6 +268,23 @@ describe("HomePage 个人模式", () => {
       "href",
       "/anniversaries",
     );
+  });
+
+  it("个人模式也复用同一片天气，不依赖情侣心动 Provider", () => {
+    render(
+      <HomePage home={personalPayload} weather={<span>个人模式天气</span>} />,
+    );
+
+    const hero = screen.getByRole("heading", { level: 1 }).closest("section");
+    expect(hero).not.toBeNull();
+    expect(within(hero!).getByText("个人模式天气")).toBeInTheDocument();
+    expect(hero).toHaveClass(
+      "home-weather-hero",
+      "relative",
+      "isolate",
+      "overflow-hidden",
+    );
+    expect(hero).not.toHaveClass("bg-linear-to-b");
   });
 
   it("双人信息一个字都不出现：名字、情话、计时、心动统计、商城、情侣栏目", () => {

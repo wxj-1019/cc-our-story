@@ -5,9 +5,10 @@ import { expectNoAxeViolations } from "./helpers";
 // 手机 / 平板 / 桌面三个宽度各走一遍。桌面项目和触屏项目都会跑，
 // 所以 375 宽在「鼠标＋窄屏」和「触屏」两种环境下都被量过。
 const viewports = [
-  { name: "手机", width: 375 },
-  { name: "平板", width: 768 },
-  { name: "桌面", width: 1440 },
+  { name: "超窄手机", width: 320, height: 568 },
+  { name: "手机", width: 390, height: 844 },
+  { name: "平板", width: 768, height: 1024 },
+  { name: "桌面", width: 1440, height: 900 },
 ];
 
 /** 站点名链接：页头里第一个指向首页的链接（导航里还有别的「首页」）。名称直接取自内容，所以按结构定位。 */
@@ -37,9 +38,9 @@ async function headerTargets(page: Page) {
 }
 
 test.describe("全局外壳", () => {
-  for (const { name, width } of viewports) {
+  for (const { name, width, height } of viewports) {
     test.describe(`${name} ${width}px`, () => {
-      test.use({ viewport: { width, height: 800 } });
+      test.use({ viewport: { width, height } });
 
       test("页面没有横向溢出", async ({ page }) => {
         await page.goto("/");
@@ -171,12 +172,42 @@ test.describe("全局外壳", () => {
 
         const box = await dialog.boundingBox();
         expect(box).not.toBeNull();
-        expect(box!.width).toBeGreaterThanOrEqual(Math.min(280, width));
-        expect(box!.width).toBeLessThanOrEqual(Math.min(0.85 * width, 320) + 1);
-        expect(box!.height).toBeGreaterThanOrEqual(790);
+        const expectedWidth = Math.min(0.85 * width, 320);
+        expect(Math.abs(box!.width - expectedWidth)).toBeLessThanOrEqual(1);
+        expect(box!.height).toBeGreaterThanOrEqual(height - 2);
 
         await page.mouse.click(width - 10, 400);
         await expect(dialog).toBeHidden();
+      });
+
+      test("滚到底后页脚不被移动底栏覆盖", async ({ page }) => {
+        test.skip(!usesDrawer(width), "桌面没有固定底栏");
+        await page.goto("/");
+        await page.evaluate(() =>
+          window.scrollTo(0, document.documentElement.scrollHeight),
+        );
+
+        const footer = await page.locator("footer").boundingBox();
+        const nav = await page
+          .getByRole("navigation", { name: "核心导航" })
+          .boundingBox();
+        expect(footer && nav).not.toBeNull();
+        expect(footer!.y + footer!.height).toBeLessThanOrEqual(nav!.y + 1);
+      });
+
+      test("移动底栏标签至少 12px", async ({ page }) => {
+        test.skip(!usesDrawer(width), "桌面没有固定底栏");
+        await page.goto("/");
+        const label = page
+          .getByRole("navigation", { name: "核心导航" })
+          .getByRole("link", { name: "首页", exact: true });
+        await expect(label).toBeVisible();
+
+        expect(
+          await label.evaluate((element) =>
+            Number.parseFloat(getComputedStyle(element).fontSize),
+          ),
+        ).toBeGreaterThanOrEqual(12);
       });
 
       test("从抽屉里点栏目后抽屉收起", async ({ page }) => {
@@ -195,6 +226,20 @@ test.describe("全局外壳", () => {
       });
     });
   }
+
+  test("viewport 启用安全区和键盘内容缩放，且没有禁止用户缩放", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const content = await page
+      .locator('meta[name="viewport"]')
+      .getAttribute("content");
+
+    expect(content).toContain("viewport-fit=cover");
+    expect(content).toContain("interactive-widget=resizes-content");
+    expect(content).not.toContain("user-scalable=no");
+    expect(content).not.toContain("maximum-scale");
+  });
 
   test("Tab 键第一个停在「跳到主要内容」，回车后焦点落到正文", async ({
     page,

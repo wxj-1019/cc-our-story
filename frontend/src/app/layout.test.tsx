@@ -2,8 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { Bootstrap } from "@/lib/api-types";
-import { getBootstrap } from "@/lib/api";
-import RootLayout from "./layout";
+import { getBootstrap, getDefaultWeather } from "@/lib/api";
+import RootLayout, { viewport as rootViewport } from "./layout";
 
 const themeProps: {
   defaultTheme?: string;
@@ -31,7 +31,10 @@ vi.mock("next-themes", () => ({
   },
 }));
 
-vi.mock("@/lib/api", () => ({ getBootstrap: vi.fn() }));
+vi.mock("@/lib/api", () => ({
+  getBootstrap: vi.fn(),
+  getDefaultWeather: vi.fn(),
+}));
 
 function bootstrapWith(colorMode: string): Bootstrap {
   return {
@@ -53,6 +56,7 @@ function bootstrapWith(colorMode: string): Bootstrap {
 async function renderLayout(colorMode: string) {
   themeProps.length = 0;
   vi.mocked(getBootstrap).mockResolvedValue(bootstrapWith(colorMode));
+  vi.mocked(getDefaultWeather).mockResolvedValue(null);
   return renderToStaticMarkup(await RootLayout({ children: <p>页面内容</p> }));
 }
 
@@ -115,5 +119,56 @@ describe("RootLayout 的配色", () => {
 
   it("语言标记为简体中文", async () => {
     expect(htmlTag(await renderLayout("auto"))).toContain('lang="zh-CN"');
+  });
+});
+
+describe("RootLayout 的全站天气", () => {
+  it("公开站点只在根布局取一次天气，并把内容放进统一天气层", async () => {
+    vi.mocked(getDefaultWeather).mockClear();
+    const markup = await renderLayout("light");
+
+    expect(getDefaultWeather).toHaveBeenCalledOnce();
+    expect(markup).toContain('class="site-weather-content"');
+    expect(markup).toContain("<p>页面内容</p>");
+  });
+
+  it("天气接口失败时仍渲染主题、导航承载层和页面内容", async () => {
+    vi.mocked(getBootstrap).mockResolvedValue(bootstrapWith("dark"));
+    vi.mocked(getDefaultWeather).mockRejectedValue(new Error("天气不可用"));
+
+    const markup = renderToStaticMarkup(
+      await RootLayout({ children: <p>记录仍然可读</p> }),
+    );
+
+    expect(markup).toContain('data-theme="dark"');
+    expect(markup).toContain('class="site-weather-content"');
+    expect(markup).toContain("<p>记录仍然可读</p>");
+  });
+
+  it("整站私密时匿名登录页不请求天气", async () => {
+    const bootstrap = bootstrapWith("auto");
+    bootstrap.site.membersOnly = true;
+    vi.mocked(getBootstrap).mockResolvedValue(bootstrap);
+    vi.mocked(getDefaultWeather).mockClear();
+
+    const markup = renderToStaticMarkup(
+      await RootLayout({ children: <p>登录表单</p> }),
+    );
+
+    expect(getDefaultWeather).not.toHaveBeenCalled();
+    expect(markup).toContain("<p>登录表单</p>");
+  });
+});
+
+describe("RootLayout 的移动视口", () => {
+  it("启用安全区和键盘内容缩放，同时保留用户缩放能力", () => {
+    expect(rootViewport).toMatchObject({
+      width: "device-width",
+      initialScale: 1,
+      viewportFit: "cover",
+      interactiveWidget: "resizes-content",
+    });
+    expect(rootViewport.maximumScale).toBeUndefined();
+    expect(rootViewport.userScalable).toBeUndefined();
   });
 });

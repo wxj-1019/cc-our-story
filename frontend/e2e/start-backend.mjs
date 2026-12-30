@@ -24,6 +24,7 @@ import {
   sandboxDir,
   webProject,
 } from "./sandbox.mjs";
+import ports from "./ports.json" with { type: "json" };
 
 const profile = profileFromArg(process.argv);
 const origin = `http://127.0.0.1:${profile.backendPort}`;
@@ -35,35 +36,53 @@ if (existsSync(sandboxDir) && !existsSync(marker)) {
     `${sandboxDir} 已存在但没有沙箱标记，拒绝把它当作测试数据目录。`,
   );
 }
-rmSync(profile.dataDir, { recursive: true, force: true });
-mkdirSync(profile.dataDir, { recursive: true });
+if (profile.resetData !== false) {
+  rmSync(profile.dataDir, { recursive: true, force: true });
+  mkdirSync(profile.dataDir, { recursive: true });
+
+  // 空库首次启动时按这份配置创建两个账号，口令固定，供测试登录。
+  const accounts = JSON.parse(
+    readFileSync(new URL("./accounts.json", import.meta.url), "utf8"),
+  );
+  writeFileSync(
+    path.join(profile.dataDir, "ourstory.json"),
+    JSON.stringify(
+      {
+        Site: {
+          Seed: {
+            BoyUserName: accounts.boy.userName,
+            BoyPassword: accounts.boy.password,
+            GirlUserName: accounts.girl.userName,
+            GirlPassword: accounts.girl.password,
+          },
+          // 空库启动时写入一组演示内容（只在开发环境生效）。首页、列表、详情的测试都看这批数据。
+          DemoSeed: true,
+        },
+        Weather: {
+          Enabled: true,
+          DefaultCity: profile.personal ? "雪夜城" : "",
+          BoyCity: profile.personal ? "" : "晴天市",
+          GirlCity: profile.personal ? "" : "雪夜城",
+          AmbientEnabled: true,
+          NearbyEnabled: true,
+          AnimationIntensity: "Subtle",
+          ForecastBaseUrl: `http://127.0.0.1:${ports.weatherProviderPort}`,
+          GeocodingBaseUrl: `http://127.0.0.1:${ports.weatherProviderPort}`,
+        },
+      },
+      null,
+      2,
+    ),
+  );
+} else if (!existsSync(path.join(profile.dataDir, "ourstory.db"))) {
+  throw new Error(
+    `${profile.dataDir} 里没有复制好的 ourstory.db，拒绝启动空演练环境。`,
+  );
+}
+
 writeFileSync(
   marker,
   JSON.stringify({ purpose: "playwright-e2e-sandbox" }, null, 2),
-);
-
-// 空库首次启动时按这份配置创建两个账号，口令固定，供测试登录。
-const accounts = JSON.parse(
-  readFileSync(new URL("./accounts.json", import.meta.url), "utf8"),
-);
-writeFileSync(
-  path.join(profile.dataDir, "ourstory.json"),
-  JSON.stringify(
-    {
-      Site: {
-        Seed: {
-          BoyUserName: accounts.boy.userName,
-          BoyPassword: accounts.boy.password,
-          GirlUserName: accounts.girl.userName,
-          GirlPassword: accounts.girl.password,
-        },
-        // 空库启动时写入一组演示内容（只在开发环境生效）。首页、列表、详情的测试都看这批数据。
-        DemoSeed: true,
-      },
-    },
-    null,
-    2,
-  ),
 );
 
 const dotnet = dotnetPath();

@@ -19,7 +19,7 @@ import {
 } from "./affinity-question-schema";
 
 const fieldClass =
-  "mt-2 w-full rounded-2xl border border-border bg-background px-4 py-3 text-sm leading-relaxed outline-none focus-visible:border-pink focus-visible:ring-2 focus-visible:ring-pink/30 disabled:cursor-not-allowed disabled:opacity-60";
+  "mt-2 min-h-11 w-full rounded-2xl border border-border bg-background px-4 py-3 text-base leading-relaxed outline-none focus-visible:border-pink focus-visible:ring-2 focus-visible:ring-pink disabled:cursor-not-allowed disabled:opacity-60 md:text-sm";
 
 /** 出一道心有灵犀的题。创建即封存，之后不能改也不能删，所以把这句话写在按钮旁边。 */
 export function AffinityQuestionForm({ categories }: { categories: string[] }) {

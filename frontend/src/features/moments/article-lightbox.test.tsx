@@ -1,5 +1,13 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { lightbox } = vi.hoisted(() => ({ lightbox: vi.fn() }));
@@ -22,7 +30,7 @@ type Slide = {
   src: string;
   alt?: string;
   title?: string;
-  description?: string;
+  description?: ReactNode;
 };
 type LightboxProps = {
   open: boolean;
@@ -77,16 +85,20 @@ function flushAnimationFrames() {
 }
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/");
   flushAnimationFrames();
   lightbox.mockImplementation(({ close, slides, index }) => (
     <div role="dialog" aria-label="查看图片">
       <p>第 {index + 1} 张</p>
       {slides.map((slide: Slide) => (
-        // 测试替身里就用普通 <img>：这里不走 next/image。
-        // eslint-disable-next-line @next/next/no-img-element
-        <img key={slide.src} src={slide.src} alt="" />
+        <div key={slide.src}>
+          {/* 测试替身里就用普通 <img>：这里不走 next/image。 */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={slide.src} alt="" />
+          <div>{slide.description}</div>
+        </div>
       ))}
-      <button onClick={close}>关</button>
+      <button onClick={() => close()}>关</button>
     </div>
   ));
 });
@@ -199,15 +211,47 @@ describe("ArticleLightbox", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("关闭后把焦点交还给被点的那张图", async () => {
+  it("显式关闭只后退一次，清掉灯箱历史并把焦点交还给被点的那张图", async () => {
+    window.history.replaceState({ router: "keep" }, "", "/album?mood=开心");
+    const push = vi.spyOn(window.history, "pushState");
+    const back = vi.spyOn(window.history, "back");
     renderArticle();
     const trigger = imageButtons()[0];
     await userEvent.click(trigger);
+
+    expect(push).toHaveBeenCalledWith(
+      { router: "keep", ourStoryLightbox: true },
+      "",
+      window.location.href,
+    );
+    expect(window.history.state).toMatchObject({
+      router: "keep",
+      ourStoryLightbox: true,
+    });
 
     await userEvent.click(screen.getByRole("button", { name: "关" }));
 
     await waitFor(() => expect(trigger).toHaveFocus());
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(back).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it("浏览器返回只关闭查看器，不在 popstate 里再后退一次", async () => {
+    const back = vi.spyOn(window.history, "back");
+    renderArticle();
+    const trigger = imageButtons()[0];
+    await userEvent.click(trigger);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    act(() => window.history.back());
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(back).toHaveBeenCalledTimes(1);
+    act(() => window.dispatchEvent(new PopStateEvent("popstate")));
+    expect(back).toHaveBeenCalledTimes(1);
   });
 
   it("系统开了「减少动态效果」：查看器不做淡入和滑动", async () => {
@@ -270,21 +314,48 @@ describe("ArticleLightbox", () => {
     expect(screen.getByRole("dialog", { name: "查看图片" })).toHaveTextContent(
       "第 1 张",
     );
-    expect(props().slides).toEqual([
-      // 照片没有替代文字（它是装饰性的），给读屏的名字来自 data-caption，说明只出下面那一行
-      {
-        src: "/media/preview/sea.jpg",
-        alt: "海边的下午 · 2026.12.22",
-        title: "",
-        description: "海边的下午 · 2026.12.22",
-      },
-      {
-        src: "/media/preview/feet.jpg",
-        alt: "正文配图",
-        title: "",
-        description: undefined,
-      },
-    ]);
+    const slides = props().slides;
+    expect(slides[0]).toMatchObject({
+      src: "/media/preview/sea.jpg",
+      alt: "海边的下午 · 2026.12.22",
+      title: "",
+    });
+    expect(renderToStaticMarkup(slides[0].description)).toContain(
+      "海边的下午 · 2026.12.22",
+    );
+    expect(renderToStaticMarkup(slides[0].description)).toContain(
+      'href="/moments/sea?from=%2F"',
+    );
+    expect(slides[1]).toMatchObject({
+      src: "/media/preview/feet.jpg",
+      alt: "照片墙照片",
+      title: "",
+    });
+    expect(renderToStaticMarkup(slides[1].description)).toContain(
+      'href="/moments/feet?from=%2F"',
+    );
+  });
+
+  it("照片链接已经带来源时保留筛选和定位点，不重复追加 from", async () => {
+    const source = "/album?mood=开心&page=2#album-photo-moment-1-0";
+    const sourcedWall = wall.replace(
+      'href="/moments/sea"',
+      `href="/moments/sea?from=${encodeURIComponent(source)}"`,
+    );
+    render(
+      <>
+        <div dangerouslySetInnerHTML={{ __html: sourcedWall }} />
+        <ArticleLightbox group="album" />
+      </>,
+    );
+
+    await userEvent.click(wallLinks()[0]);
+
+    const markup = renderToStaticMarkup(props().slides[0].description);
+    expect(markup).toContain(
+      `href="/moments/sea?from=${encodeURIComponent(source)}"`,
+    );
+    expect(markup.match(/from=/g)).toHaveLength(1);
   });
 
   it("想在新标签页里打开那条记录（按住了 Ctrl、或者用中键）：照常让它去", async () => {

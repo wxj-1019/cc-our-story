@@ -4,10 +4,7 @@
 
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats;
-using SixLabors.ImageSharp.Metadata.Profiles.Exif;
-using SixLabors.ImageSharp.Processing;
+using SkiaSharp;
 
 namespace OurStory.Services.Storage;
 
@@ -17,10 +14,7 @@ internal sealed class ThumbnailService(
     IMemoryCache cache,
     ILogger<ThumbnailService> logger) : IThumbnailService {
     private static readonly SemaphoreSlim Gate = new(1, 1);
-
-    private static readonly DecoderOptions Decoding = new() {
-        MaxFrames = 1
-    };
+    private static readonly SKSamplingOptions Sampling = new(SKFilterMode.Linear, SKMipmapMode.Linear);
 
     public async Task<string?> EnsureAsync(string objectKey, ImageVariant? variant = null, CancellationToken cancellationToken = default) {
         var wanted = variant ?? ImageVariant.Cover;
@@ -51,32 +45,21 @@ internal sealed class ThumbnailService(
 
             _ = Directory.CreateDirectory(Path.GetDirectoryName(cached)!);
 
-            using var image = await Image.LoadAsync(Decoding, source, cancellationToken);
+            using var decoded = LoadOriented(source);
+            using var resized = Resize(decoded, wanted);
+            using var image = SKImage.FromBitmap(resized);
+            using var data = image.Encode(SKEncodedImageFormat.Webp, 80);
+            await using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
+                data.SaveTo(output);
+                await output.FlushAsync(cancellationToken);
+            }
 
-            image.Mutate(context => {
-                _ = context.AutoOrient();
-
-                if (wanted.Crop) {
-                    _ = context.Resize(new ResizeOptions {
-                        Size = new Size(wanted.Width, wanted.Height),
-                        Mode = ResizeMode.Crop
-                    });
-                    return;
-                }
-
-                // 只压过宽的那些，本来就窄的原样留着，别放大糊了
-                if (context.GetCurrentSize().Width > wanted.Width) {
-                    _ = context.Resize(wanted.Width, 0);
-                }
-            });
-
-            await image.SaveAsWebpAsync(temporary, cancellationToken);
             File.Move(temporary, cached, overwrite: true);
             return cached;
         } catch (Exception exception) when (
-            exception is ImageFormatException
-                or ImageProcessingException
+            exception is InvalidDataException
                 or NotSupportedException
+                or ArgumentException
                 or IOException
                 or UnauthorizedAccessException) {
             logger.LogWarning(exception, "生成派生图失败：{ObjectKey}", objectKey);
@@ -103,17 +86,26 @@ internal sealed class ThumbnailService(
         ImageSize? size = null;
 
         try {
-            var info = await Image.IdentifyAsync(source, cancellationToken);
-            size = Swapped(info) ? new ImageSize(info.Height, info.Width) : new ImageSize(info.Width, info.Height);
+            using var codec = SKCodec.Create(source);
+            if (codec is null) {
+                throw new InvalidDataException("无法识别图片格式。");
+            }
+
+            var info = codec.Info;
+            size = Swapped(codec.EncodedOrigin)
+                ? new ImageSize(info.Height, info.Width)
+                : new ImageSize(info.Width, info.Height);
         } catch (Exception exception) when (
-            exception is ImageFormatException
+            exception is InvalidDataException
                 or NotSupportedException
+                or ArgumentException
                 or IOException
                 or UnauthorizedAccessException) {
             logger.LogWarning(exception, "读取图片尺寸失败：{ObjectKey}", objectKey);
         }
 
         _ = cache.Set(key, new CachedImageSize(stamp, size), TimeSpan.FromHours(12));
+        await Task.CompletedTask;
         return size;
     }
 
@@ -144,10 +136,143 @@ internal sealed class ThumbnailService(
         }
     }
 
-    private static bool Swapped(ImageInfo info) =>
-        info.Metadata.ExifProfile is { } exif
-            && exif.TryGetValue(ExifTag.Orientation, out var orientation)
-            && orientation.Value is 5 or 6 or 7 or 8;
+    private static SKBitmap LoadOriented(string source) {
+        using var codec = SKCodec.Create(source);
+        if (codec is null) {
+            throw new InvalidDataException("无法识别图片格式。");
+        }
+
+        var bitmap = SKBitmap.Decode(codec);
+        return bitmap is null
+            ? throw new InvalidDataException("无法解码图片。")
+            : AutoOrient(bitmap, codec.EncodedOrigin);
+    }
+
+    private static SKBitmap AutoOrient(SKBitmap bitmap, SKEncodedOrigin origin) {
+        if (origin == SKEncodedOrigin.TopLeft) {
+            return bitmap;
+        }
+
+        var swapped = Swapped(origin);
+        var result = new SKBitmap(
+            swapped ? bitmap.Height : bitmap.Width,
+            swapped ? bitmap.Width : bitmap.Height,
+            bitmap.Info.ColorType,
+            bitmap.Info.AlphaType);
+
+        using (var canvas = new SKCanvas(result)) {
+            canvas.Clear();
+            switch (origin) {
+                case SKEncodedOrigin.TopRight:
+                    canvas.Translate(result.Width, 0);
+                    canvas.Scale(-1, 1);
+                    break;
+                case SKEncodedOrigin.BottomRight:
+                    canvas.Translate(result.Width, result.Height);
+                    canvas.RotateDegrees(180);
+                    break;
+                case SKEncodedOrigin.BottomLeft:
+                    canvas.Translate(0, result.Height);
+                    canvas.Scale(1, -1);
+                    break;
+                case SKEncodedOrigin.RightTop:
+                    canvas.Concat(new SKMatrix {
+                        ScaleX = 0,
+                        SkewX = -1,
+                        TransX = bitmap.Height,
+                        SkewY = 1,
+                        ScaleY = 0,
+                        TransY = 0,
+                        Persp0 = 0,
+                        Persp1 = 0,
+                        Persp2 = 1
+                    });
+                    break;
+                case SKEncodedOrigin.LeftBottom:
+                    canvas.Concat(new SKMatrix {
+                        ScaleX = 0,
+                        SkewX = 1,
+                        TransX = 0,
+                        SkewY = -1,
+                        ScaleY = 0,
+                        TransY = bitmap.Width,
+                        Persp0 = 0,
+                        Persp1 = 0,
+                        Persp2 = 1
+                    });
+                    break;
+                case SKEncodedOrigin.LeftTop:
+                    canvas.Concat(new SKMatrix {
+                        ScaleX = 0,
+                        SkewX = 1,
+                        TransX = 0,
+                        SkewY = 1,
+                        ScaleY = 0,
+                        TransY = 0,
+                        Persp0 = 0,
+                        Persp1 = 0,
+                        Persp2 = 1
+                    });
+                    break;
+                case SKEncodedOrigin.RightBottom:
+                    canvas.Concat(new SKMatrix {
+                        ScaleX = 0,
+                        SkewX = -1,
+                        TransX = bitmap.Height,
+                        SkewY = -1,
+                        ScaleY = 0,
+                        TransY = bitmap.Width,
+                        Persp0 = 0,
+                        Persp1 = 0,
+                        Persp2 = 1
+                    });
+                    break;
+                default:
+                    bitmap.Dispose();
+                    return result;
+            }
+
+            canvas.DrawBitmap(bitmap, 0, 0);
+        }
+
+        bitmap.Dispose();
+        return result;
+    }
+
+    private static SKBitmap Resize(SKBitmap source, ImageVariant wanted) {
+        if (wanted.Crop) {
+            var scale = Math.Max(wanted.Width / (float)source.Width, wanted.Height / (float)source.Height);
+            var cropWidth = wanted.Width / scale;
+            var cropHeight = wanted.Height / scale;
+            var left = (source.Width - cropWidth) / 2;
+            var top = (source.Height - cropHeight) / 2;
+            return DrawScaled(
+                source,
+                new SKRect(left, top, left + cropWidth, top + cropHeight),
+                wanted.Width,
+                wanted.Height);
+        }
+
+        // 只压过宽的那些，本来就窄的原样留着，别放大糊了
+        var width = Math.Min(source.Width, wanted.Width);
+        var height = Math.Max(1, (int)Math.Round(source.Height * width / (float)source.Width));
+        return DrawScaled(source, new SKRect(0, 0, source.Width, source.Height), width, height);
+    }
+
+    private static SKBitmap DrawScaled(SKBitmap source, SKRect crop, int width, int height) {
+        var result = new SKBitmap(width, height, source.Info.ColorType, source.Info.AlphaType);
+        using var canvas = new SKCanvas(result);
+        using var image = SKImage.FromBitmap(source);
+        canvas.Clear();
+        canvas.DrawImage(image, crop, new SKRect(0, 0, width, height), Sampling);
+        return result;
+    }
+
+    private static bool Swapped(SKEncodedOrigin origin) =>
+        origin is SKEncodedOrigin.LeftTop
+            or SKEncodedOrigin.RightTop
+            or SKEncodedOrigin.RightBottom
+            or SKEncodedOrigin.LeftBottom;
 
     private string? SourcePath(string objectKey) {
         if (!ObjectKeyFactory.IsSafe(objectKey)) {

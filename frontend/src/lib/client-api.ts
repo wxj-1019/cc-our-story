@@ -99,6 +99,20 @@ function requestToken(): Promise<string> {
   return tokenRequest;
 }
 
+/** 浏览器里的同源只读请求；不需要 CSRF，也不进入缓存。 */
+export async function apiGet<T>(
+  path: string,
+  { signal }: SendOptions = {},
+): Promise<T> {
+  const response = await request(path, {
+    headers: { accept: "application/json" },
+    signal,
+  });
+  if (!response.ok) throw await failure(response);
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
 /**
  * 浏览器里给后端发写请求。同源，自动带上 Cookie；防伪令牌由这里自己向后端要，调用方不用管。
  *
@@ -130,6 +144,30 @@ export async function apiSend<T>(
 
   if (!response.ok) throw await failure(response);
   return (await response.json()) as T;
+}
+
+/**
+ * 带防伪校验下载一份私密文件，返回尚未读取正文的响应。
+ * 和 apiSend 一样，防伪 Cookie 配对失效时重新要一对令牌再试一次。
+ */
+export async function apiDownload(path: string): Promise<Response> {
+  let response: Response;
+  for (let attempt = 0; ; attempt++) {
+    response = await request(path, {
+      method: "POST",
+      headers: {
+        accept: "application/zip, application/json",
+        "content-type": "application/json",
+        "x-csrf-token": await requestToken(),
+      },
+      body: "{}",
+    });
+    if (response.status !== 400 || attempt > 0) break;
+    tokenRequest = null;
+  }
+
+  if (!response.ok) throw await failure(response);
+  return response;
 }
 
 /**

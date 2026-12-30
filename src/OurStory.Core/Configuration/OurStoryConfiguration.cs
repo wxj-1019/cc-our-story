@@ -42,4 +42,9 @@ public class OurStoryConfiguration {
     /// 获取或设置花信如期的模型小结通道
     /// </summary>
     public CycleInsightOptions CycleInsight { get; set; } = new();
+
+    /// <summary>
+    /// 获取或设置首页天气与氛围动画参数
+    /// </summary>
+    public WeatherOptions Weather { get; set; } = new();
 }

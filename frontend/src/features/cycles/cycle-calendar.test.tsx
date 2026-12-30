@@ -55,6 +55,11 @@ describe("CycleCalendar", () => {
     expect(
       screen.getByRole("button", { name: "周期说明" }),
     ).toBeInTheDocument();
+    for (const name of ["选择年份", "选择月份"]) {
+      expect(screen.getByRole("combobox", { name })).toHaveClass("min-h-11");
+      expect(screen.getByRole("combobox", { name })).toHaveClass("text-base");
+      expect(screen.getByRole("combobox", { name })).toHaveClass("md:text-sm");
+    }
     expect(screen.getAllByText("卵泡期").length).toBeGreaterThan(0);
   });
 
@@ -92,6 +97,68 @@ describe("CycleCalendar", () => {
     expect(screen.getByText(/补充这一天（12 月 25 日）/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "取消" }));
     expect(screen.queryByText(/补充这一天（12 月 25 日）/)).toBeNull();
+  });
+
+  it("键盘方向键：一个月历只有一个 Tab 停靠点，移动时同步详情和焦点", async () => {
+    render(
+      <CycleCalendar
+        initialMonth={makeCalendar()}
+        options={makeOptions()}
+        page={1}
+      />,
+    );
+
+    const today = screen.getByRole("button", { name: /12 月 25 日，今天/ });
+    expect(
+      screen
+        .getAllByRole("button")
+        .filter(
+          (button) =>
+            button.hasAttribute("data-cycle-day") &&
+            button.getAttribute("tabindex") === "0",
+        ),
+    ).toHaveLength(1);
+
+    await userEvent.click(today);
+    await userEvent.keyboard("{ArrowRight}");
+    const next = screen.getByRole("button", { name: /^12 月 26 日/ });
+    expect(next).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(next).toHaveFocus());
+    expect(
+      screen
+        .getAllByRole("button")
+        .filter(
+          (button) =>
+            button.hasAttribute("data-cycle-day") &&
+            button.getAttribute("tabindex") === "0",
+        ),
+    ).toHaveLength(1);
+
+    await userEvent.keyboard("{ArrowDown}");
+    const nextWeek = screen.getByRole("button", { name: /^1 月 2 日/ });
+    await waitFor(() => expect(nextWeek).toHaveFocus());
+    expect(nextWeek).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("打开编辑器聚焦标题，取消后焦点返回补充按钮", async () => {
+    render(
+      <CycleCalendar
+        initialMonth={makeCalendar()}
+        options={makeOptions()}
+        page={1}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "补充这一天" });
+    await userEvent.click(trigger);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByText(/补充这一天（12 月 25 日）/),
+      ),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "取消" }));
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it("翻月：按接口取下一个月，失败时给重试", async () => {

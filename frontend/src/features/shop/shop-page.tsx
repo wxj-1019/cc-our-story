@@ -1,48 +1,49 @@
-import { Store } from "lucide-react";
+import { Coins, Store } from "lucide-react";
 import Link from "next/link";
-import { Kicker } from "@/components/ui/kicker";
+import { ButtonLink } from "@/components/ui/button-link";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
+import { StatPill } from "@/components/ui/stat-pill";
 import { ShopItemCard } from "./shop-item-card";
 import { BuyButton } from "./buy-button";
+import { ShopFocus } from "./shop-focus";
 import type { ShopPage } from "@/lib/api-types";
 
 /** 心意商城：上架中的心愿、按发布者筛选、自己的余额。 */
 export function ShopPageView({
   data,
   seller = "",
+  focus,
 }: {
   data: ShopPage;
   seller?: string;
+  focus?: string;
 }) {
   const sellerName = (role: string) =>
     role === "boy" ? "他发布的" : "她发布的";
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Kicker>WISH STORE</Kicker>
-          <h1 className="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">
-            心意商城
-          </h1>
-          <p className="mt-3 text-sm text-muted-foreground">
-            上架中的心愿有 {data.onSaleCount}{" "}
-            件。把平时攒下的心意，换成一件件想一起做的事。
-          </p>
-        </div>
-        <div className="rounded-2xl border border-border bg-card px-4 py-3 text-sm">
-          我的心意：
-          <strong className="font-serif text-2xl tabular-nums">
-            {data.balance}
-          </strong>
-          <Link
+      <ShopFocus focus={focus} />
+      <PageHeader
+        align="left"
+        kicker="WISH STORE"
+        title="心意商城"
+        description={`上架中的心愿有 ${data.onSaleCount} 件。把平时攒下的心意，换成一件件想一起做的事。`}
+        actions={
+          <ButtonLink
             href="/shop/warehouse"
-            prefetch={false}
-            className="ml-3 text-pink-dark underline underline-offset-4"
+            variant="outline"
+            className="rounded-full"
           >
             心愿仓库和账单
-          </Link>
-        </div>
-      </header>
+          </ButtonLink>
+        }
+      >
+        <StatPill icon={Coins}>
+          我的心意 <strong>{data.balance}</strong>
+        </StatPill>
+      </PageHeader>
 
       <nav
         aria-label="按发布者筛选"
@@ -58,7 +59,7 @@ export function ShopPageView({
             href={value ? `/shop?seller=${value}` : "/shop"}
             prefetch={false}
             aria-current={seller === value ? "page" : undefined}
-            className={`rounded-full border px-3 py-1.5 transition-colors hover:border-pink hover:text-pink-dark ${
+            className={`inline-flex min-h-11 items-center rounded-full border px-4 transition-colors hover:border-pink hover:text-pink-dark ${
               seller === value
                 ? "border-pink bg-pink-softer text-accent-foreground"
                 : "border-border"
@@ -70,10 +71,11 @@ export function ShopPageView({
       </nav>
 
       {data.items.length === 0 ? (
-        <p className="mt-10 rounded-3xl border border-dashed border-border px-6 py-14 text-center text-sm text-muted-foreground">
-          <Store className="mx-auto mb-3 size-7 text-pink" aria-hidden="true" />
-          这个筛选下暂时没有上架中的心愿。
-        </p>
+        <EmptyState
+          icon={Store}
+          title="暂时没有上架中的心愿"
+          description="这个筛选下暂时没有上架中的心愿。"
+        />
       ) : (
         <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {data.items.map((item) => (

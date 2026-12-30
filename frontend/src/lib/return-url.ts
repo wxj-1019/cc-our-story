@@ -19,3 +19,15 @@ export function safeReturnUrl(
 
   return isSafe ? url : fallback;
 }
+
+/** 记录详情只把真正的照片墙地址当作返回来源，其他站内页面不能冒充。 */
+export function albumReturnUrl(
+  value: string | string[] | undefined,
+): string | undefined {
+  const from = safeReturnUrl(value, "/moments");
+  return from === "/album" ||
+    from.startsWith("/album?") ||
+    from.startsWith("/album#")
+    ? from
+    : undefined;
+}

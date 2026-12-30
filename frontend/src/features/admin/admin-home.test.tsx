@@ -41,20 +41,6 @@ function renderHome(moments: AdminMomentsPage, personal = false) {
   return render(<AdminHomePage moments={moments} personal={personal} />);
 }
 
-const couplePending = [
-  "纪念日",
-  "留言",
-  "氛围组",
-  "图片",
-  "通知",
-  "导出备份",
-  "站点设置",
-  "账号",
-];
-const personalPending = couplePending.filter(
-  (label) => !["心有灵犀", "心意商城", "氛围组", "花信如期"].includes(label),
-);
-
 describe("AdminHomePage", () => {
   it("写下第一篇的入口，和去全部记录的入口", () => {
     renderHome(page([card()]));
@@ -69,7 +55,7 @@ describe("AdminHomePage", () => {
     );
   });
 
-  it("说出一共几篇、其中几篇是草稿（总数按接口给的，不只数这一页）", () => {
+  it("总数按接口给，草稿只说明当前页，不冒充全量", () => {
     renderHome(
       page([card(), card({ id: 2, title: "新年烟花", status: "draft" })], {
         totalCount: 37,
@@ -77,7 +63,7 @@ describe("AdminHomePage", () => {
     );
 
     expect(screen.getByText(/一共/)).toHaveTextContent(
-      "一共 37 篇，其中 1 篇还是草稿",
+      "一共 37 篇，本页有 1 篇草稿",
     );
   });
 
@@ -118,18 +104,13 @@ describe("AdminHomePage", () => {
     ).toBeInTheDocument();
   });
 
-  it("其余栏目：还没迁过来的只列名字，不给点开就是 404 的链接", () => {
+  it("其余栏目都已就绪，不再给迁移中占位", () => {
     renderHome(page([card()]));
 
     const others = screen.getByRole("region", { name: "其余栏目" });
     expect(within(others).getAllByRole("listitem")).toHaveLength(11);
-    for (const label of couplePending) {
-      expect(
-        within(others).queryByRole("link", { name: new RegExp(label) }),
-        label,
-      ).toBeNull();
-      expect(within(others).getByText(label), label).toBeInTheDocument();
-    }
+    expect(within(others).queryByText("迁移中")).toBeNull();
+    expect(within(others).queryAllByRole("link")).toHaveLength(11);
   });
 
   it("个人模式下不留情侣栏目", () => {
@@ -137,8 +118,8 @@ describe("AdminHomePage", () => {
 
     const others = screen.getByRole("region", { name: "其余栏目" });
     expect(within(others).getAllByRole("listitem")).toHaveLength(7);
-    for (const label of personalPending) {
-      expect(within(others).getByText(label)).toBeInTheDocument();
+    for (const label of ["心有灵犀", "心意商城", "氛围组", "花信如期"]) {
+      expect(within(others).queryByText(label)).toBeNull();
     }
   });
 });

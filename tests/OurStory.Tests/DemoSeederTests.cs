@@ -16,8 +16,7 @@ using OurStory.Services;
 using OurStory.Services.Settings;
 using OurStory.Services.Shop;
 using OurStory.Services.Storage;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Jpeg;
+using SkiaSharp;
 using Xunit;
 
 namespace OurStory.Tests;
@@ -60,9 +59,10 @@ public class DemoSeederTests {
             var files = Directory.GetFiles(paths.UploadsRoot, "*", SearchOption.AllDirectories);
             Assert.Equal(13, files.Length);
             foreach (var file in files) {
-                var info = await Image.IdentifyAsync(file);
-                Assert.IsType<JpegFormat>(info.Metadata.DecodedImageFormat);
-                Assert.Contains(info.Width, new[] { 480, 1600 });
+                using var codec = SKCodec.Create(file);
+                Assert.NotNull(codec);
+                Assert.Equal(SKEncodedImageFormat.Jpeg, codec.EncodedFormat);
+                Assert.Contains(codec.Info.Width, new[] { 480, 1600 });
             }
 
             foreach (var moment in moments.Where(moment => !string.IsNullOrEmpty(moment.CoverUrl))) {

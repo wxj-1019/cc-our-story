@@ -29,19 +29,17 @@ const user: BootstrapUser = {
 const ready = [
   ["总览", "/admin"],
   ["点点滴滴", "/admin/moments"],
+  ["纪念日", "/admin/anniversaries"],
   ["心有灵犀", "/admin/affinity"],
   ["心意商城", "/admin/shop"],
+  ["留言", "/admin/comments"],
+  ["氛围组", "/admin/atmosphere"],
   ["花信如期", "/admin/cycles"],
-] as const;
-const pending = [
-  "纪念日",
-  "留言",
-  "氛围组",
-  "图片",
-  "通知",
-  "导出备份",
-  "站点设置",
-  "账号",
+  ["图片", "/admin/media"],
+  ["通知", "/admin/notifications"],
+  ["导出备份", "/admin/backup"],
+  ["站点设置", "/admin/settings"],
+  ["账号", "/admin/account"],
 ] as const;
 
 function shell(
@@ -80,15 +78,10 @@ describe("AdminShell 导航", () => {
     }
   });
 
-  it("还没迁过来的栏目列出名字，但不是链接（点开就是 404），读屏听得出它不可用", () => {
+  it("全部栏目都已迁移，不再出现迁移中占位", () => {
     renderShell();
 
-    for (const label of pending) {
-      expect(screen.queryByRole("link", { name: label }), label).toBeNull();
-      const row = screen.getByText(label).closest("span[aria-disabled]");
-      expect(row, label).toHaveAttribute("aria-disabled", "true");
-      expect(row, label).toHaveTextContent("迁移中");
-    }
+    expect(screen.queryByText("迁移中")).toBeNull();
   });
 
   it("个人模式的站点不留情侣栏目", () => {
@@ -192,15 +185,30 @@ describe("AdminShell 其余部分", () => {
     expect(main).toHaveTextContent("页面内容");
   });
 
+  it("最外层承载容器带天气外壳类且不铺不透明全屏底色", () => {
+    const { container } = renderShell();
+    const root = container.firstElementChild;
+
+    expect(root).toHaveClass("admin-weather-shell");
+    expect(root).not.toHaveClass("bg-background");
+    expect(root).not.toHaveClass("bg-surface-soft");
+  });
+
+  it("窄屏页头避开顶部安全区", () => {
+    const { container } = renderShell();
+
+    expect(container.querySelector("header")).toHaveClass(
+      "pt-[env(safe-area-inset-top)]",
+    );
+  });
+
   it("没有脚本时抽屉打不开：顶上另有一份只含已迁入栏目的清单", () => {
     const html = renderToStaticMarkup(shell());
     const noscript = html.slice(html.indexOf("<noscript>"));
 
     expect(noscript).toMatch(/<nav[^>]*aria-label="后台栏目"/);
     for (const [label] of ready) expect(noscript).toContain(label);
-    for (const label of pending) {
-      expect(noscript.includes(`>${label}<`), label).toBe(false);
-    }
+    expect(noscript).not.toContain("迁移中");
     expect(noscript).toContain("返回站点");
     expect(noscript).toContain("需要启用 JavaScript");
   });

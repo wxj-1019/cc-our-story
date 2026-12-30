@@ -26,8 +26,12 @@ services:
       # 和下面运行时的 BACKEND_ORIGIN 保持一致。
       args:
         BACKEND_ORIGIN: http://web:8080
+        NODE_IMAGE: ${NODE_IMAGE:-node:24-bookworm-slim}
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
     environment:
       BACKEND_ORIGIN: http://web:8080
+      # canonical、robots 和 sitemap 的公开源。生产必须写真实的 HTTPS 地址。
+      NEXT_PUBLIC_SITE_ORIGIN: ${NEXT_PUBLIC_SITE_ORIGIN:-http://localhost:8080}
     depends_on:
       web:
         condition: service_healthy
@@ -42,7 +46,7 @@ services:
 
   # 同源网关：浏览器唯一的入口，按路径把请求分给 frontend 或 web。配置见 docker/nginx/gateway.conf.template。
   gateway:
-    image: nginx:1-alpine
+    image: ${NGINX_IMAGE:-nginx:1-alpine}
     volumes:
       - ./docker/nginx/gateway.conf.template:/etc/nginx/templates/gateway.conf.template:ro
     environment:
@@ -55,7 +59,8 @@ services:
       web:
         condition: service_healthy
       frontend:
-        condition: service_healthy
+        # 只需容器和 DNS 存在，不让 Next 的健康状态挡住旧 Razor 回退。
+        condition: service_started
     restart: unless-stopped
 
 volumes:

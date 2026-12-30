@@ -22,7 +22,7 @@ export function WarehousePageView({ data }: { data: WarehousePage }) {
           <h1 className="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">
             心愿仓库
           </h1>
-          <p className="mt-3 text-sm text-muted-foreground">
+          <p className="mt-3 text-sm text-foreground/80">
             能用的 {usable} 件 · 等对方确认 {waiting} 件 · 当前心意{" "}
             {data.balance}
           </p>
@@ -37,7 +37,7 @@ export function WarehousePageView({ data }: { data: WarehousePage }) {
           note="对方发起了使用，等我点头才算完成"
         />
         {data.promises.length === 0 ? (
-          <p className="mt-5 rounded-3xl border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">
+          <p className="mt-5 rounded-3xl border border-dashed border-border px-6 py-10 text-center text-sm text-foreground/80">
             现在没有等我确认的心愿。
           </p>
         ) : (
@@ -59,7 +59,7 @@ export function WarehousePageView({ data }: { data: WarehousePage }) {
                     />
                   </>
                 ) : (
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-xs text-foreground/80">
                     {item.statusName}
                   </span>
                 )}
@@ -77,7 +77,7 @@ export function WarehousePageView({ data }: { data: WarehousePage }) {
           note="能用就趁早用掉"
         />
         {data.holdings.length === 0 ? (
-          <p className="mt-5 rounded-3xl border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">
+          <p className="mt-5 rounded-3xl border border-dashed border-border px-6 py-10 text-center text-sm text-foreground/80">
             仓库还空着。去商城挑一件想一起做的事吧。
           </p>
         ) : (
@@ -99,7 +99,7 @@ export function WarehousePageView({ data }: { data: WarehousePage }) {
           note={`共 ${data.ledger.totalCount} 条`}
         />
         {data.ledger.items.length === 0 ? (
-          <p className="mt-5 rounded-3xl border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">
+          <p className="mt-5 rounded-3xl border border-dashed border-border px-6 py-10 text-center text-sm text-foreground/80">
             还没有心意变动。
           </p>
         ) : (
@@ -110,7 +110,7 @@ export function WarehousePageView({ data }: { data: WarehousePage }) {
                 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3 text-sm sm:px-5"
               >
                 <span
-                  className={`w-14 shrink-0 tabular-nums ${entry.changeAmount >= 0 ? "text-pink-dark" : "text-muted-foreground"}`}
+                  className={`w-14 shrink-0 tabular-nums ${entry.changeAmount >= 0 ? "text-pink-dark" : "text-foreground/80"}`}
                 >
                   {entry.changeAmount >= 0
                     ? `+${entry.changeAmount}`
@@ -119,13 +119,13 @@ export function WarehousePageView({ data }: { data: WarehousePage }) {
                 <span className="min-w-0 flex-1">
                   <strong className="font-medium">{entry.reasonName}</strong>
                   {entry.note && (
-                    <span className="ml-2 text-muted-foreground">
+                    <span className="ml-2 text-foreground/80">
                       {entry.note}
                     </span>
                   )}
                 </span>
                 <time
-                  className="text-xs text-muted-foreground"
+                  className="text-xs text-foreground/80"
                   dateTime={entry.createdAt}
                 >
                   {dottedTime(entry.createdAt)}
@@ -152,7 +152,7 @@ function HoldingAction({ item }: { item: ShopCardData }) {
   if (item.status === "pendingConfirm") {
     return (
       <>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-xs text-foreground/80">
           已发起使用，等待对方确认
         </span>
         <WarehouseAction
@@ -164,7 +164,5 @@ function HoldingAction({ item }: { item: ShopCardData }) {
       </>
     );
   }
-  return (
-    <span className="text-xs text-muted-foreground">{item.statusName}</span>
-  );
+  return <span className="text-xs text-foreground/80">{item.statusName}</span>;
 }

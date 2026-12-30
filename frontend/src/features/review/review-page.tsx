@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
-import { Kicker } from "@/components/ui/kicker";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Review } from "@/lib/api-types";
 import { dotted } from "@/lib/format";
 import { AnimatedNumber } from "./animated-number";
@@ -22,24 +22,32 @@ import {
 export function ReviewPageView({ review }: { review: Review }) {
   const stats = statLines(review);
   const empty = review.momentCount === 0;
+  // 只有一年、而且看的正是这一年时，年份切换只剩一个当前年份的胶囊，和标题里的年份重复，不画。
+  const showYearSwitcher =
+    review.years.length > 1 ||
+    (review.years.length === 1 && review.years[0] !== review.year);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16 print:max-w-none print:px-8 print:py-6">
-      <header className="text-center print:break-inside-avoid print:text-left">
-        <Kicker>YEAR IN REVIEW</Kicker>
-        <h1 className="mt-4 font-serif text-4xl leading-tight tracking-tight sm:text-5xl">
-          <span className="tabular-nums">{review.year}</span> 年度回顾
-        </h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-          {review.personalMode
+      <PageHeader
+        kicker="YEAR IN REVIEW"
+        title={`${review.year} 年度回顾`}
+        description={
+          review.personalMode
             ? "这一年记下的日子，用数字再回头看一遍。"
-            : "这一年一起走过的日子，用数字再回头看一遍。"}
-        </p>
-
-        {review.years.length > 0 && (
+            : "这一年一起走过的日子，用数字再回头看一遍。"
+        }
+        className="print:break-inside-avoid print:text-left"
+        actions={
+          <div className="print:hidden">
+            <PrintButton />
+          </div>
+        }
+      >
+        {showYearSwitcher && (
           <nav
             aria-label="切换年份"
-            className="mt-6 flex flex-wrap items-center justify-center gap-1 print:hidden"
+            className="flex flex-wrap items-center justify-center gap-1 print:hidden"
           >
             {review.years.map((year) =>
               year === review.year ? (
@@ -66,17 +74,14 @@ export function ReviewPageView({ review }: { review: Review }) {
             )}
           </nav>
         )}
+      </PageHeader>
 
-        <div className="mt-6 print:hidden">
-          <PrintButton />
-        </div>
-        {/* 这句是给没有脚本的人看的提示，不该印在纸上。 */}
-        <noscript>
-          <p className="mt-6 text-xs text-muted-foreground print:hidden">
-            想留一份纸质的？按 Ctrl+P（Mac 上是 ⌘P）就能打印，或者存成 PDF。
-          </p>
-        </noscript>
-      </header>
+      {/* 这句是给没有脚本的人看的提示，不该印在纸上。 */}
+      <noscript>
+        <p className="mt-6 text-center text-xs text-muted-foreground print:hidden">
+          想留一份纸质的？按 Ctrl+P（Mac 上是 ⌘P）就能打印，或者存成 PDF。
+        </p>
+      </noscript>
 
       {empty ? (
         <section className="mt-10 rounded-3xl border border-border bg-card px-6 py-14 text-center shadow-card-sm print:shadow-none">
@@ -105,7 +110,13 @@ export function ReviewPageView({ review }: { review: Review }) {
         </section>
       ) : (
         <>
-          <dl className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 print:break-inside-avoid">
+          {/* 个人模式固定四项：三列会让第四张孤零零落在第二行，凑成一行四列。 */}
+          <dl
+            className={cn(
+              "mt-10 grid grid-cols-2 gap-3 sm:gap-4 print:break-inside-avoid",
+              stats.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3",
+            )}
+          >
             {stats.map(({ label, unit, value }) => (
               <div
                 key={label}
@@ -124,34 +135,42 @@ export function ReviewPageView({ review }: { review: Review }) {
             ))}
           </dl>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-2 print:grid-cols-2 print:gap-4">
-            <MonthsChart months={review.months} />
-            <MoodsChart moods={review.topMoods} />
-          </div>
-
-          {review.mostViewed && (
-            <section
-              aria-labelledby="review-most-viewed"
-              className="mt-6 rounded-2xl border border-border bg-card px-5 py-6 text-center shadow-card-sm sm:px-6 print:break-inside-avoid print:shadow-none"
-            >
-              <h2 id="review-most-viewed" className="font-serif text-xl">
-                这一年最常被翻开的一条
-              </h2>
-              <Link
-                href={review.mostViewed.url}
-                prefetch={false}
-                className="mt-3 inline-block font-serif text-2xl leading-snug text-pink-dark underline-offset-4 hover:underline print:text-foreground"
+          {/* 宽屏两列：左边柱状图独占一列，右边「最常被翻开」叠在心情上面，两列高度差不多齐平。
+              DOM 顺序按手机来（高亮 → 柱状图 → 心情），宽屏用 order / col-start 摆位，不改结构。
+              items-start：卡片各自贴合内容，矮的不被撑出一大段空白。 */}
+          <div className="mt-10 grid gap-6 lg:grid-cols-2 lg:items-start print:grid-cols-2 print:gap-4">
+            {review.mostViewed && (
+              <section
+                aria-labelledby="review-most-viewed"
+                className="rounded-2xl border border-border bg-card px-5 py-6 text-center shadow-card-sm sm:px-6 lg:order-2 lg:col-start-2 print:order-2 print:col-start-2 print:break-inside-avoid print:shadow-none"
               >
-                {review.mostViewed.title}
-              </Link>
-              <p className="mt-2 text-xs text-muted-foreground">
-                <time dateTime={review.mostViewed.momentDate}>
-                  {dotted(review.mostViewed.momentDate)}
-                </time>{" "}
-                · 建站以来被翻开 {formatNumber(review.mostViewed.viewCount)} 次
-              </p>
-            </section>
-          )}
+                <h2 id="review-most-viewed" className="font-serif text-xl">
+                  这一年最常被翻开的一条
+                </h2>
+                <Link
+                  href={review.mostViewed.url}
+                  prefetch={false}
+                  className="mt-3 inline-block font-serif text-2xl leading-snug text-pink-dark underline-offset-4 hover:underline print:text-foreground"
+                >
+                  {review.mostViewed.title}
+                </Link>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  <time dateTime={review.mostViewed.momentDate}>
+                    {dotted(review.mostViewed.momentDate)}
+                  </time>{" "}
+                  · 建站以来被翻开 {formatNumber(review.mostViewed.viewCount)}{" "}
+                  次
+                </p>
+              </section>
+            )}
+
+            <div className="lg:order-1 lg:row-span-2 print:order-1 print:row-span-2">
+              <MonthsChart months={review.months} />
+            </div>
+            <div className="lg:order-3 lg:col-start-2 print:order-3 print:col-start-2">
+              <MoodsChart moods={review.topMoods} />
+            </div>
+          </div>
         </>
       )}
     </div>

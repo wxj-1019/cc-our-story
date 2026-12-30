@@ -1,10 +1,12 @@
 import { MomentsPageView } from "@/features/moments/moments-page";
 import { getBootstrap, getMoments } from "@/lib/api";
 import { pageNumber } from "@/lib/pagination";
+import { canonical } from "@/lib/seo";
 
 export const metadata = {
   title: "点点滴滴",
   description: "日子没有大小，和你有关的每一刻都值得收藏。",
+  ...canonical("/moments"),
 };
 
 type MomentsRouteProps = {

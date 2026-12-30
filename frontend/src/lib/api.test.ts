@@ -1,6 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiFetch } from "./api";
+import { ApiError, apiFetch, getDefaultWeather, getHome } from "./api";
+import { GENERIC_ERROR_MESSAGE, NETWORK_ERROR } from "./api-error";
 
 vi.mock("next/headers", () => ({ cookies: vi.fn(), headers: vi.fn() }));
 
@@ -25,11 +26,12 @@ function stubFetch(
   contentType = "application/json",
 ) {
   const text = typeof body === "string" ? body : JSON.stringify(body);
-  const fetchMock = vi
-    .fn()
-    .mockResolvedValue(
-      new Response(text, { status, headers: { "content-type": contentType } }),
-    );
+  const fetchMock = vi.fn().mockResolvedValue(
+    new Response(status === 204 ? null : text, {
+      status,
+      headers: { "content-type": contentType },
+    }),
+  );
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
@@ -149,6 +151,95 @@ describe("apiFetch", () => {
     await expect(apiFetch("/api/v1/x")).resolves.toBeUndefined();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+  it("默认天气未配置时把 204 归一成 null，仍走访客透传", async () => {
+    stubCookieHeader("ourstory.auth=abc");
+    stubRequestHeaders({ "user-agent": "weather-test" });
+    const fetchMock = stubFetch(204, null);
+
+    await expect(getDefaultWeather()).resolves.toBeNull();
+
+    const { url, headers } = sentRequest(fetchMock);
+    expect(url).toBe("http://127.0.0.1:5080/api/v1/weather");
+    expect(headers.get("cookie")).toBe("ourstory.auth=abc");
+    expect(headers.get("user-agent")).toBe("weather-test");
+  });
+
+  it("getDefaultWeather 以 6000ms 超时并把 signal 原样透传给 fetch", async () => {
+    stubCookieHeader("");
+    const controller = new AbortController();
+    const timeoutSpy = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockReturnValue(controller.signal);
+    const body = {
+      ok: true,
+      boyCity: "上海",
+      girlCity: "哈尔滨",
+      boy: { locationLabel: "上海" },
+      girl: null,
+    };
+    const fetchMock = stubFetch(200, body);
+
+    await expect(getDefaultWeather()).resolves.toEqual(body);
+
+    expect(timeoutSpy).toHaveBeenCalledTimes(1);
+    expect(timeoutSpy).toHaveBeenCalledWith(6000);
+    expect(sentRequest(fetchMock).init.signal).toBe(controller.signal);
+    expect(controller.signal.aborted).toBe(false);
+  });
+
+  it("其他服务端取数接口不附带天气超时 signal", async () => {
+    stubCookieHeader("");
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
+    const fetchMock = stubFetch(200, { ok: true });
+
+    await getHome();
+
+    expect(timeoutSpy).not.toHaveBeenCalled();
+    expect(sentRequest(fetchMock).init.signal).toBeUndefined();
+  });
+
+  it("getDefaultWeather 超时 abort 被 apiFetch 包成 ApiError", async () => {
+    stubCookieHeader("");
+    const controller = new AbortController();
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+    const fetchMock = vi.fn(
+      (_url: string | URL | Request, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          const signal = init?.signal;
+          if (!signal) {
+            reject(new Error("expected fetch to receive an AbortSignal"));
+            return;
+          }
+          const onAbort = () =>
+            reject(
+              signal.reason ??
+                new DOMException("The operation was aborted.", "AbortError"),
+            );
+          if (signal.aborted) {
+            onAbort();
+            return;
+          }
+          signal.addEventListener("abort", onAbort, { once: true });
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const errorPromise = getDefaultWeather().catch((e: unknown) => e);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(sentRequest(fetchMock).init.signal).toBe(controller.signal);
+
+    controller.abort(
+      new DOMException("The operation timed out.", "TimeoutError"),
+    );
+    const error = await errorPromise;
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      status: NETWORK_ERROR,
+      message: GENERIC_ERROR_MESSAGE,
+    });
+  });
+
   it("替访客取数时带上访客自己的 User-Agent 和真实地址：后端靠这两样认访客", async () => {
     stubCookieHeader("");
     stubRequestHeaders({

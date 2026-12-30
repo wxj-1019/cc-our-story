@@ -72,13 +72,15 @@ public enum NotificationChannelKind {
 /// 只能靠这个把新旧两份订阅接上，不然会平白多出一台设备
 /// </param>
 /// <param name="UserAgent">浏览器的 User-Agent，用来给设备起个看得懂的名字</param>
+/// <param name="AllowTransfer">是否由用户明确允许把别的账号名下的设备接管过来；自动恢复一律为 false</param>
 public sealed record PushDeviceRegistration(
     string Endpoint,
     string P256dh,
     string Auth,
     string? DeviceKey = null,
     string? PreviousEndpoint = null,
-    string? UserAgent = null);
+    string? UserAgent = null,
+    bool AllowTransfer = false);
 
 /// <summary>
 /// 后台设备列表里的一行

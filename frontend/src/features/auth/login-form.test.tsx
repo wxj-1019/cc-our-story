@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Bootstrap } from "@/lib/api-types";
 import { Providers } from "@/lib/providers";
+import { AuthShell } from "./auth-shell";
 import { LoginForm } from "./login-form";
 
 vi.mock("next/navigation", () => ({ useRouter: vi.fn() }));
@@ -25,9 +26,10 @@ const bootstrap: Bootstrap = {
 
 function renderForm(returnUrl = "/admin") {
   const replace = vi.fn();
+  const refresh = vi.fn();
   vi.mocked(useRouter).mockReturnValue({
     replace,
-    refresh: vi.fn(),
+    refresh,
     push: vi.fn(),
   } as never);
   render(
@@ -35,7 +37,7 @@ function renderForm(returnUrl = "/admin") {
       <LoginForm returnUrl={returnUrl} />
     </Providers>,
   );
-  return replace;
+  return { replace, refresh };
 }
 
 /**
@@ -143,13 +145,14 @@ describe("LoginForm", () => {
   });
 
   it("登录成功：回到来之前的那一页", async () => {
-    const replace = renderForm();
+    const { replace, refresh } = renderForm();
     stubReply(200, { ok: true, returnUrl: "/admin" });
     await userEvent.type(screen.getByLabelText("登录名"), "boy");
     await userEvent.type(screen.getByLabelText("口令"), "right");
     await userEvent.click(screen.getByRole("button", { name: "进入后台" }));
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/admin"));
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
   it("防伪令牌一直配不上：自动重试一次后提示刷新，而不是说口令不对", async () => {
@@ -194,5 +197,44 @@ describe("LoginForm", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "隐藏口令" }));
     expect(password).toHaveAttribute("type", "password");
+  });
+});
+
+describe("AuthShell 天气承载", () => {
+  it("根容器带 auth-weather-shell 且不铺不透明底色，表单纸面与错误提示保留", async () => {
+    vi.mocked(useRouter).mockReturnValue({
+      replace: vi.fn(),
+      refresh: vi.fn(),
+      push: vi.fn(),
+    } as never);
+    const { container } = render(
+      <Providers bootstrap={bootstrap}>
+        <AuthShell>
+          <LoginForm returnUrl="/admin" />
+        </AuthShell>
+      </Providers>,
+    );
+
+    const root = container.firstElementChild;
+    expect(root).toHaveClass("auth-weather-shell");
+    expect(root).not.toHaveClass("bg-surface-soft");
+    expect(root).not.toHaveClass("bg-background");
+    expect(screen.getByRole("link", { name: "跳到主要内容" })).toHaveAttribute(
+      "href",
+      "#content",
+    );
+    expect(document.getElementById("content")).toHaveAttribute(
+      "tabindex",
+      "-1",
+    );
+
+    const paper = screen
+      .getByRole("heading", { level: 1, name: "我们的小站" })
+      .closest("section");
+    expect(paper).toHaveClass("bg-card");
+
+    await userEvent.click(screen.getByRole("button", { name: "进入后台" }));
+    expect(await screen.findByText("请填写登录名。")).toBeVisible();
+    expect(screen.getByText("请填写口令。")).toBeVisible();
   });
 });

@@ -6,7 +6,8 @@ import {
   environmentManager,
 } from "@tanstack/react-query";
 import { createContext, use } from "react";
-import type { Bootstrap } from "./api-types";
+import { WeatherProvider } from "@/features/weather/weather-context";
+import type { Bootstrap, HomeWeatherData } from "./api-types";
 
 const BootstrapContext = createContext<Bootstrap | null>(null);
 
@@ -28,16 +29,27 @@ function getQueryClient() {
 
 export function Providers({
   bootstrap,
+  weather = null,
+  weatherUnavailable = false,
   children,
 }: {
   bootstrap: Bootstrap;
+  weather?: HomeWeatherData | null;
+  weatherUnavailable?: boolean;
   children: React.ReactNode;
 }) {
   const queryClient = getQueryClient();
 
   return (
     <BootstrapContext value={bootstrap}>
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      <QueryClientProvider client={queryClient}>
+        <WeatherProvider
+          initialHome={weather ?? undefined}
+          unavailable={weatherUnavailable}
+        >
+          {children}
+        </WeatherProvider>
+      </QueryClientProvider>
     </BootstrapContext>
   );
 }

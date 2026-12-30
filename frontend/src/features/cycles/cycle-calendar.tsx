@@ -7,7 +7,7 @@ import {
   Heart,
   PenLine,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -48,6 +48,8 @@ export function CycleCalendar({
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const editorTitleRef = useRef<HTMLHeadingElement>(null);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
 
   const selectedDay =
     month.days.find((day) => day.date === selected) ??
@@ -60,7 +62,20 @@ export function CycleCalendar({
     (_, index) => month.minimumYear + index,
   );
 
-  async function load(year: number, monthNumber: number) {
+  useEffect(() => {
+    if (!editing || !selectedDay) return;
+    const frame = requestAnimationFrame(() => {
+      editorTitleRef.current?.scrollIntoView?.({ block: "center" });
+      editorTitleRef.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [editing, selectedDay]);
+
+  async function load(
+    year: number,
+    monthNumber: number,
+    preferredDate?: string,
+  ) {
     setLoading(true);
     setError(null);
     try {
@@ -77,9 +92,10 @@ export function CycleCalendar({
       const payload = (await response.json()) as CycleCalendarPayload;
       setMonth(payload);
       setSelected(
-        payload.days.some((day) => day.isToday)
-          ? payload.today
-          : (payload.days[0]?.date ?? payload.today),
+        preferredDate ??
+          (payload.days.some((day) => day.isToday)
+            ? payload.today
+            : (payload.days[0]?.date ?? payload.today)),
       );
       setEditing(false);
     } catch (cause) {
@@ -89,6 +105,51 @@ export function CycleCalendar({
     } finally {
       setLoading(false);
     }
+  }
+
+  function moveWithKeyboard(event: KeyboardEvent<HTMLDivElement>) {
+    if (!selectedDay) return;
+    const current = month.days.findIndex(
+      (day) => day.date === selectedDay.date,
+    );
+    if (current < 0) return;
+
+    let next = current;
+    const weekday = new Date(`${selectedDay.date}T00:00:00`).getDay();
+    const mondayFirst = (weekday + 6) % 7;
+    switch (event.key) {
+      case "ArrowLeft":
+        next = current - 1;
+        break;
+      case "ArrowRight":
+        next = current + 1;
+        break;
+      case "ArrowUp":
+        next = current - 7;
+        break;
+      case "ArrowDown":
+        next = current + 7;
+        break;
+      case "Home":
+        next = current - mondayFirst;
+        break;
+      case "End":
+        next = current + (6 - mondayFirst);
+        break;
+      default:
+        return;
+    }
+
+    const bounded = Math.max(0, Math.min(month.days.length - 1, next));
+    if (bounded === current) return;
+    event.preventDefault();
+    const date = month.days[bounded].date;
+    setSelected(date);
+    requestAnimationFrame(() => {
+      document
+        .querySelector<HTMLButtonElement>(`[data-cycle-day="${date}"]`)
+        ?.focus();
+    });
   }
 
   return (
@@ -126,7 +187,7 @@ export function CycleCalendar({
               onChange={(event) =>
                 void load(Number(event.target.value), month.month)
               }
-              className="rounded-full border border-border bg-card px-2 py-1.5"
+              className="min-h-11 rounded-full border border-border bg-card px-3 py-2 text-base md:text-sm"
             >
               {years.map((year) => (
                 <option key={year} value={year}>
@@ -142,7 +203,7 @@ export function CycleCalendar({
               onChange={(event) =>
                 void load(month.year, Number(event.target.value))
               }
-              className="rounded-full border border-border bg-card px-2 py-1.5"
+              className="min-h-11 rounded-full border border-border bg-card px-3 py-2 text-base md:text-sm"
             >
               {Array.from({ length: 12 }, (_, index) => index + 1).map(
                 (value) => (
@@ -226,6 +287,7 @@ export function CycleCalendar({
             role="group"
             aria-label="花信月历"
             className="mt-2 grid grid-cols-7 gap-1"
+            onKeyDown={moveWithKeyboard}
           >
             {month.days.map((day) => (
               <DayCell
@@ -294,6 +356,7 @@ export function CycleCalendar({
               )}
               {hydrated && (
                 <Button
+                  ref={editButtonRef}
                   type="button"
                   variant="outline"
                   disabled={selectedDay.isFuture}
@@ -313,11 +376,15 @@ export function CycleCalendar({
         <CycleDayEditor
           date={selectedDay.date}
           options={options}
+          titleRef={editorTitleRef}
           onSaved={() => {
             setEditing(false);
-            void load(month.year, month.month);
+            void load(month.year, month.month, selectedDay.date);
           }}
-          onCancel={() => setEditing(false)}
+          onCancel={() => {
+            setEditing(false);
+            requestAnimationFrame(() => editButtonRef.current?.focus());
+          }}
         />
       )}
 
@@ -402,6 +469,8 @@ function DayCell({
   return (
     <button
       type="button"
+      data-cycle-day={day.date}
+      tabIndex={selected ? 0 : -1}
       aria-label={label}
       aria-pressed={selected}
       onClick={onSelect}

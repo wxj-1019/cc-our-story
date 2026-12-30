@@ -61,9 +61,11 @@ export function SearchPageView({ data }: { data: SearchPageData }) {
           defaultValue={query}
           maxLength={QUERY_LIMIT}
           autoComplete="off"
+          // 专门来搜索的页面，光标直接落进输入框，不用再点一下。
+          autoFocus
           enterKeyHint="search"
           placeholder="输入关键词，多个关键词用空格隔开"
-          className="h-12 min-w-0 flex-1 rounded-full border border-input bg-card px-5 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+          className="h-12 min-w-0 flex-1 rounded-full border border-input bg-card px-5 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring dark:bg-input/30"
         />
         <button
           type="submit"

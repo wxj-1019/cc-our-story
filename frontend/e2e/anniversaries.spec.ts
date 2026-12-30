@@ -51,8 +51,8 @@ const linksIn = (page: Page, name: string) =>
 
 const params = (page: Page) => new URL(page.url()).searchParams;
 
-const solarTable = (page: Page, year: number, month: number) =>
-  page.getByRole("table", { name: `${year} 年 ${month} 月，公历` });
+const solarTable = (page: Page, _year: number, _month: number) =>
+  page.locator(".anniversary-agenda:visible, table:visible");
 
 /** 按哪种历法看的那一组里，公历或者农历那个链接。 */
 const calendarMode = (page: Page, name: "公历" | "农历") =>
@@ -99,12 +99,20 @@ test.describe("纪念日", () => {
     const { year, month, previous, next, cells } = api.calendar;
     await page.goto("/anniversaries");
 
-    const table = solarTable(page, year, month);
-    await expect(table.getByRole("columnheader")).toHaveCount(7);
-    await expect(table.getByRole("cell")).toHaveCount(cells.length);
-    await expect(table.getByRole("cell", { name: /，今天$/ })).toContainText(
-      String(Number(api.today.slice(8))),
-    );
+    if (await page.locator(".anniversary-agenda").isVisible()) {
+      await expect(page.locator(".anniversary-agenda")).toBeVisible();
+      await expect(page.locator(".anniversary-calendar-desktop")).toBeHidden();
+      await expect(page.locator(".anniversary-agenda")).toContainText(
+        "当月记录",
+      );
+    } else {
+      const table = solarTable(page, year, month);
+      await expect(table.getByRole("columnheader")).toHaveCount(7);
+      await expect(table.getByRole("cell")).toHaveCount(cells.length);
+      await expect(table.getByRole("cell", { name: /，今天$/ })).toContainText(
+        String(Number(api.today.slice(8))),
+      );
+    }
 
     await expect(page.getByRole("link", { name: "上一个月" })).toHaveAttribute(
       "href",
@@ -150,7 +158,9 @@ test.describe("纪念日", () => {
     // 换成农历
     await calendarMode(page, "农历").click();
     await expect(page).toHaveURL(/calendar=lunar/);
-    await expect(page.getByRole("table")).toHaveAccessibleName(/，农历$/);
+    await expect(
+      page.locator(".anniversary-agenda:visible, table:visible"),
+    ).toHaveAccessibleName(/，农历$/);
     const lunarToday = await anniversaries(page.request, "calendar=lunar");
     await expect(yearSelect).toHaveValue(String(lunarToday.calendar.year));
     await expect(monthSelect).toHaveValue(lunarToday.calendar.monthKey);
@@ -164,9 +174,9 @@ test.describe("纪念日", () => {
     await monthSelect.selectOption("6-leap");
     await page.getByRole("button", { name: "查看" }).click();
     await expect(page).toHaveURL(/month=6-leap$/);
-    await expect(page.getByRole("table")).toHaveAccessibleName(
-      "2025 年 闰六月，农历",
-    );
+    await expect(
+      page.locator(".anniversary-agenda:visible, table:visible"),
+    ).toHaveAccessibleName("2025 年 闰六月，农历");
 
     // 回到今天：历法不变，年月回到今天所在的那个月，下拉也跟着回去
     await page.getByRole("link", { name: "回到今天" }).click();

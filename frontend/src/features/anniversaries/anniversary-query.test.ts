@@ -114,7 +114,7 @@ describe("说法", () => {
   });
 });
 
-describe("下一次日子", () => {
+describe("下一个日子", () => {
   const day = (id: number, daysUntil: number | null, isArchived = false) => ({
     id,
     daysUntil,

@@ -94,6 +94,21 @@ test.describe("首页", () => {
     expect(consoleErrors).toEqual([]);
   });
 
+  test("最近记录入口带着最新标题，点击后滚动并把焦点交给目标区块", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const latest = page.getByRole("link", { name: /阅读最近记录/ });
+    await expect(latest).toContainText(`「${publicTitle}」`);
+
+    await latest.click();
+
+    await expect(page).toHaveURL(/#recent-moments$/);
+    const recent = region(page, "最近的点点滴滴");
+    await expect(recent).toBeFocused();
+    await expect(recent).toBeInViewport();
+  });
+
   test("每秒在跳的数字不交给读屏，读屏听到的是一句概述", async ({ page }) => {
     await page.goto("/");
 
@@ -199,8 +214,16 @@ test.describe("首页", () => {
     const hrefs = await page
       .locator("main a[href]")
       .evaluateAll((links) => [
-        ...new Set(links.map((link) => link.getAttribute("href") ?? "")),
+        ...new Set(
+          links
+            .filter(
+              (link) =>
+                (link as HTMLAnchorElement).origin === window.location.origin,
+            )
+            .map((link) => link.getAttribute("href") ?? ""),
+        ),
       ]);
+    // Open-Meteo 来源署名是外链，由 weather.spec 单独验证，不请求第三方做站内回归。
     // 防止选择器失效后什么都没查、测试空过。
     expect(hrefs.length).toBeGreaterThanOrEqual(10);
 

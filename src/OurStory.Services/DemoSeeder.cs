@@ -14,9 +14,7 @@ using OurStory.Services.Moments;
 using OurStory.Services.Settings;
 using OurStory.Services.Shop;
 using OurStory.Services.Storage;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.PixelFormats;
+using SkiaSharp;
 using System.Globalization;
 using System.Text.Json;
 
@@ -297,7 +295,7 @@ public class DemoSeeder(
             """)
     ];
 
-    private readonly record struct Palette(Rgba32 SkyTop, Rgba32 SkyBottom, Rgba32 GroundTop, Rgba32 GroundBottom, Rgba32 Sun);
+    private readonly record struct Palette(Rgb SkyTop, Rgb SkyBottom, Rgb GroundTop, Rgb GroundBottom, Rgb Sun);
 
     private static readonly Dictionary<string, Palette> Scenes = new() {
         ["sea"] = new(Hex("7ec8e3"), Hex("fbe6c2"), Hex("2f8fb5"), Hex("1c5f80"), Hex("fff2c6")),
@@ -312,11 +310,17 @@ public class DemoSeeder(
         ["avatar-girl"] = new(Hex("d98da0"), Hex("f0bdaf"), Hex("e2a0b0"), Hex("f0bdaf"), Hex("fde9ea"))
     };
 
-    private static Rgba32 Hex(string value) => Rgba32.ParseHex(value);
+    private readonly record struct Rgb(byte R, byte G, byte B);
+
+    private static Rgb Hex(string value) {
+        var bytes = Convert.FromHexString(value);
+        return new Rgb(bytes[0], bytes[1], bytes[2]);
+    }
 
     /// <summary>画一张上天下地的风景：两段渐变加一轮边缘柔和的太阳。</summary>
     private static byte[] DrawScene(int width, int height, Palette palette) {
-        var pixels = new Rgba32[width * height];
+        using var bitmap = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+        var pixels = bitmap.GetPixelSpan();
         var horizon = height * 0.62f;
         var sunX = width * 0.70f;
         var sunY = height * 0.36f;
@@ -330,7 +334,13 @@ public class DemoSeeder(
             var color = y < horizon
                 ? Mix(palette.SkyTop, palette.SkyBottom, y / horizon)
                 : Mix(palette.GroundTop, palette.GroundBottom, (y - horizon) / (height - horizon));
-            Array.Fill(pixels, color, y * width, width);
+            for (var x = 0; x < width; x++) {
+                var index = (y * width + x) * 4;
+                pixels[index] = color.R;
+                pixels[index + 1] = color.G;
+                pixels[index + 2] = color.B;
+                pixels[index + 3] = byte.MaxValue;
+            }
         }
 
         // 太阳只在它自己的范围里画，不用对每个像素算一次距离。
@@ -344,22 +354,26 @@ public class DemoSeeder(
                 }
 
                 // 圆心往外 24 像素是渐隐的边，不画成生硬的圆片。
-                pixels[y * width + x] = Mix(pixels[y * width + x], palette.Sun, (reach - distance) / 24f);
+                var index = (y * width + x) * 4;
+                var current = new Rgb(pixels[index], pixels[index + 1], pixels[index + 2]);
+                var color = Mix(current, palette.Sun, (reach - distance) / 24f);
+                pixels[index] = color.R;
+                pixels[index + 1] = color.G;
+                pixels[index + 2] = color.B;
+                pixels[index + 3] = byte.MaxValue;
             }
         }
 
-        using var image = Image.LoadPixelData<Rgba32>(pixels, width, height);
-        using var buffer = new MemoryStream();
-        image.Save(buffer, new JpegEncoder { Quality = 80 });
-        return buffer.ToArray();
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SKEncodedImageFormat.Jpeg, 80);
+        return data.ToArray();
     }
 
-    private static Rgba32 Mix(Rgba32 from, Rgba32 to, float amount) {
+    private static Rgb Mix(Rgb from, Rgb to, float amount) {
         var t = Math.Clamp(amount, 0f, 1f);
-        return new Rgba32(
+        return new Rgb(
             (byte)MathF.Round(from.R + (to.R - from.R) * t),
             (byte)MathF.Round(from.G + (to.G - from.G) * t),
-            (byte)MathF.Round(from.B + (to.B - from.B) * t),
-            byte.MaxValue);
+            (byte)MathF.Round(from.B + (to.B - from.B) * t));
     }
 }
