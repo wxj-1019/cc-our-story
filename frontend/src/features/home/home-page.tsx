@@ -197,7 +197,8 @@ function HeroContent({ home, weather }: { home: Home; weather?: ReactNode }) {
         </p>
       )}
 
-      {weather}
+      {/* 宽屏时天气卡停靠到 hero 右上角留白（见 .home-weather-slot），不再占据正中央的位置。 */}
+      <div className="home-weather-slot">{weather}</div>
 
       <div className="mt-10 grid grid-cols-1 items-center gap-4 md:mt-14 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-6">
         <PersonCard
@@ -345,7 +346,7 @@ function PersonalHero({
             <LatestMomentsLink title={latestTitle} />
           </p>
         )}
-        {weather}
+        <div className="home-weather-slot">{weather}</div>
         <p className="mt-8 flex items-center justify-center gap-2 text-sm text-muted-foreground">
           <Camera className="size-4" aria-hidden="true" />
           把日常留在照片里，也留在时间里。

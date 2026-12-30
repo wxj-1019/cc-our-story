@@ -5770,3 +5770,29 @@ describe("材质与微交互（天气之外）", () => {
     }
   });
 });
+
+describe("首页天气卡宽屏停靠", () => {
+  it("只在 ≥80rem 时绝对定位到 hero 右上角，宽度随视口收缩；窄屏保持文档流，不使用 fixed", () => {
+    const selector = ".home-weather-slot";
+    const rules = parsedRules.filter((r) => r.selectors.includes(selector));
+    expect(rules).toHaveLength(1);
+    const rule = rules[0]!;
+    expect(rule.media.some((m) => m.includes("min-width: 80rem"))).toBe(true);
+    expect(rule.declarations.get("position")).toBe("absolute");
+    expect(rule.declarations.get("position")).not.toBe("fixed");
+    expect(rule.declarations.get("top")).toBe("clamp(0.5rem, 2vh, 1.25rem)");
+    expect(rule.declarations.get("right")).toBe("clamp(1rem, 3vw, 2.5rem)");
+    expect(rule.declarations.get("width")).toBe("clamp(17rem, 22vw, 20rem)");
+    // 窄屏没有任何定位：保持 hero 内居中排列。
+    expect(rulesFor(selector, { unlayered: true })).toEqual([]);
+    expect(rulesFor(selector, { screenOnly: true })).toEqual([]);
+    const stage = mergedDeclarations(`${selector} .weather-stage`, {
+      media: "min-width: 80rem",
+    });
+    expect(stage.get("width")).toBe("100%");
+    expect(stage.get("margin-top")).toBe("0");
+    // 停靠只动布局：不改天气卡的配色 / 不透明度。
+    expect(rule.declarations.has("opacity")).toBe(false);
+    expect(rule.declarations.has("background")).toBe(false);
+  });
+});

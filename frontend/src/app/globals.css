@@ -7711,3 +7711,23 @@ body:has(
     background: transparent;
   }
 }
+
+/*
+ * 首页天气卡停靠：≥80rem 宽屏时从 hero 的居中文字流里取出，停到 hero 右上角留白，
+ * 不再占据正中央的大块位置，hero 也随之变矮；窄屏保持原来的居中排列。
+ * 只动布局（absolute + 宽度），天气卡本身的内容、交互与天气层都不变。
+ */
+@media screen and (min-width: 80rem) {
+  .home-weather-slot {
+    position: absolute;
+    top: clamp(0.5rem, 2vh, 1.25rem);
+    right: clamp(1rem, 3vw, 2.5rem);
+    z-index: 1;
+    width: clamp(17rem, 22vw, 20rem);
+  }
+
+  .home-weather-slot .weather-stage {
+    width: 100%;
+    margin-top: 0;
+  }
+}
