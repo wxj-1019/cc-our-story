@@ -627,16 +627,21 @@ dotnet dotnet-ef migrations add 迁移名 --project src/OurStory.Data
 - [`docs/DONE.md`](docs/DONE.md)：**已完成**记录，只增不删（日期 · 编号 · 提交/部署 · 验证方式）；
 - [`AGENTS.md`](AGENTS.md)：给代码代理的协作说明（迭代流程、当前待办速览、开发/测试/部署命令）。
 
-**流程**：完成一项后，从 `docs/TODO.md` 删除该条目，并在 `docs/DONE.md` 追加一行记录；如影响 `AGENTS.md` 的速览也一并更新。
+**流程**：完成一项后，从 `docs/TODO.md` 删除该条目，并在 `docs/DONE.md` 追加一行记录；速览由 `node scripts/check-docs.mjs --write` 从 `docs/TODO.md` 生成（勿手改），提交前运行 `node scripts/check-docs.mjs` 校验，CI 也会执行同一检查。
 
-**当前 P1 待办速览**（权威清单见 `docs/TODO.md`）：
+**当前 P1 待办速览**（由 `scripts/check-docs.mjs` 从 `docs/TODO.md` 生成，勿手改）：
 
-- `SEC-01` 登录接口无失败限速，当前口令为生日（生日公开显示）——建议加登录限速/锁定并提示改强口令
-- `UX-01` 1280px 宽时停靠天气卡与人物卡间隙仅 6px
-- `UX-02` 几处文字链接触控命中区小于 44px（天气署名、纪念日「查看这个日子」、后台行操作）
-- `CONTENT-01` 冷启动内容为空，首页在无记录时缺少引导
-- `OPS-01` 生产未配置 HTTPS（Web Push / Secure Cookie 未验证）
-- `OPS-02` 生产备份为手动脚本，建议加定时任务
+<!-- TODO-SUMMARY:START -->
+<!-- 本块由 scripts/check-docs.mjs 从 docs/TODO.md 生成，勿手改；更新 TODO 后运行 node scripts/check-docs.mjs --write -->
+- `SEC-01` 登录接口没有失败限速，且当前口令强度弱
+- `UX-01` 停靠的天气卡在 1280 宽几乎贴住女生人物卡
+- `UX-02` 几处文字链接的触控命中区过小
+- `CONTENT-01` 冷启动内容为空，访客看不到核心价值
+- `OPS-01` 生产未配置 HTTPS
+- `OPS-02` 生产备份是手动的
+
+共 19 项未完成（P0 / P1 6 项在列），完整清单见 [`docs/TODO.md`](docs/TODO.md)，已完成记录见 [`docs/DONE.md`](docs/DONE.md)，协作流程见 [`AGENTS.md`](AGENTS.md)。
+<!-- TODO-SUMMARY:END -->
 
 ## 📄 许可证
 

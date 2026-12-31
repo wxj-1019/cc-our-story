@@ -7,9 +7,10 @@
 ## 流程约定
 
 1. 在 `docs/TODO.md` 找到要做的条目（带编号，如 `UX-01`）。
-2. 完成后：在 TODO 中删除该条目，并在这里追加一行记录（日期、编号、结论、提交、验证方式）。
-3. 如果条目涉及代码变更，正常跑测试并提交：前端 `npx vitest run src`、`npx tsc --noEmit`、`npx eslint src`；后端 `dotnet test tests/OurStory.Tests`。
-4. 涉及线上变更时在记录里注明是否已部署（线上基线提交）。
+2. 完成后：在 TODO 中删除该条目，并在这里追加一行记录（日期、编号、结论、提交、验证方式）。以编号开头登记（`- [日期] UX-01 · …`）时，该编号必须已不在 TODO 中（脚本会校验）。
+3. 运行 `node scripts/check-docs.mjs --write` 同步 AGENTS.md / README 的速览块，再用 `node scripts/check-docs.mjs` 校验（CI 同款检查）。
+4. 如果条目涉及代码变更，正常跑测试并提交：前端 `npx vitest run src`、`npx tsc --noEmit`、`npx eslint src`；后端 `dotnet test tests/OurStory.Tests`。
+5. 涉及线上变更时在记录里注明是否已部署（线上基线提交）。
 
 ## 2026-12-31
 
@@ -19,3 +20,4 @@
 - [2026-12-31] 登录页文案统一「口令 → 密码」· 前端标签/读屏文字/校验提示 + 后端 API 与 Razor 登录提示 · 已上线（`af2a383`）· 验证：前端 auth 测试、后端 928 测试、线上 /login 与错误登录 401 实测。
 - [2026-12-31] 线上基础数据配置 · 姓名（王信杰 / 高子珺）、生日（2002-10-19 / 2000-08-28）、相识纪念日（2026-12-17）、相恋起点（2026-12-17 00:00）、账号 `wxj` / `gzj` · 已上线（数据卷 `cc-our-story_ourstory_data`）· 验证：公开页面与 `/api/v1/weather`、登录接口实测。每次改动前均有 `/root/cc-our-story-backups/` 标准备份。
 - [2026-12-31] 生产首次全量部署（`427f6b8`）· Next 全站 + 迁移期 API + 全部天气/材质轮次上线，归档上传 + 旁路构建 + 目录切换，数据卷先备份 · 验证：页面/healthz/天气接口/真实浏览器 0 报错。后续发现服务器可直连 GitHub 克隆 fork（更稳的部署路径，已写入 `AGENTS.md`）。
+- [2026-12-31] DOC-01 · 迭代文档体系与同步校验：新增 `scripts/check-docs.mjs`（TODO/DONE 结构与链接校验 + `--write` 从 `docs/TODO.md` 生成 AGENTS.md / README 速览块）、CI 增加「校验迭代文档」步骤、速览改为生成式（此前手写速览已与 TODO 措辞漂移）· 提交：本次迭代 · 验证：`--write` 幂等、失败注入（缺子项/速览过期/DONE 编号冲突/坏链接）均按预期报错、全量通过。

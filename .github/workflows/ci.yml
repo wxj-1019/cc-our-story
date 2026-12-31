@@ -90,6 +90,10 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      - name: 校验迭代文档（TODO / DONE / 速览同步）
+        working-directory: .
+        run: node scripts/check-docs.mjs
+
       - name: 安装依赖
         run: npm ci
 
