@@ -47,7 +47,6 @@ const fieldNames = [
   "rewardHeartbeat",
   "rewardMoment",
   "rewardAnniversary",
-  "rewardAffinity",
   "shopPriceMin",
   "shopPriceMax",
   "shopListingDays",
@@ -77,7 +76,6 @@ const rewardNames = fieldNames.filter((name) =>
     "rewardHeartbeat",
     "rewardMoment",
     "rewardAnniversary",
-    "rewardAffinity",
     "shopPriceMin",
     "shopPriceMax",
     "shopListingDays",
@@ -113,7 +111,6 @@ function settings(
     rewardHeartbeat: 2,
     rewardMoment: 8,
     rewardAnniversary: 12,
-    rewardAffinity: 5,
     shopPriceMin: 5,
     shopPriceMax: 500,
     shopListingDays: 30,
@@ -177,7 +174,7 @@ beforeEach(() => {
 });
 
 describe("SettingsForm", () => {
-  it("填好 45 项非密钥默认值，两个密钥框始终为空且秘密不会进入 DOM", () => {
+  it("填好 44 项非密钥默认值，两个密钥框始终为空且秘密不会进入 DOM", () => {
     const leaky = {
       ...settings(),
       ossAccessKeySecret: "OSS-SECRET-LEAK",
@@ -388,7 +385,6 @@ describe("SettingsForm", () => {
       rewardHeartbeat: 2,
       rewardMoment: 8,
       rewardAnniversary: 12,
-      rewardAffinity: 5,
       shopPriceMin: 5,
       shopPriceMax: 500,
       shopListingDays: 30,

@@ -104,7 +104,6 @@
             <a href="/album"@(activeNav == "album" ? Html.Raw(" class=\"active\" aria-current=\"page\"") : null)>@Icon("image")<span>照片墙</span></a>
             @if (!site.PersonalMode)
             {
-                <a href="/affinity"@(activeNav == "affinity" ? Html.Raw(" class=\"active\" aria-current=\"page\"") : null)>@Icon("sparkles")<span>心有灵犀</span></a>
             }
             <a href="/anniversaries"@(activeNav == "anniversaries" ? Html.Raw(" class=\"active\" aria-current=\"page\"") : null)>@Icon("calendar-heart")<span>纪念日</span></a>
             @if (!site.PersonalMode)

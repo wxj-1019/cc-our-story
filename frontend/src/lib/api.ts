@@ -3,8 +3,6 @@ import { cache } from "react";
 import { ApiError, GENERIC_ERROR_MESSAGE, NETWORK_ERROR } from "./api-error";
 import { backendUrl } from "./backend";
 import type {
-  AffinityAdminPage,
-  AffinityPage,
   AlbumPage,
   AdminMomentEdit,
   AdminMomentsPage,
@@ -198,22 +196,8 @@ export const getAnniversary = cache((id: number): Promise<AnniversaryDetail> =>
   apiFetch<AnniversaryDetail>(`/api/v1/anniversaries/${itemId(id)}`),
 );
 
-// ---------- 心有灵犀 ----------
-// 只有登录的两个人能用：没登录时后端回 401，页面在取数之前就先把访客送去登录。
-
-export const getAffinity = cache((page: string): Promise<AffinityPage> =>
-  apiFetch<AffinityPage>(`/api/v1/affinity${page ? `?page=${page}` : ""}`),
-);
-
-export const getAdminAffinity = cache(
-  (query: string): Promise<AffinityAdminPage> =>
-    apiFetch<AffinityAdminPage>(
-      `/api/v1/admin/affinity${query ? `?${query}` : ""}`,
-    ),
-);
-
 // ---------- 花信如期 ----------
-// 和心有灵犀一样只给两个人：个人模式没有这一页，访客先去登录。
+// 只给两个人：个人模式没有这一页，访客先去登录。
 // 查询串（年月、历史页码）由页面拼好，cache 按它认人。
 
 export const getCycles = cache((query: string): Promise<CyclePage> =>

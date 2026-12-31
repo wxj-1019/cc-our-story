@@ -15,7 +15,6 @@ vi.mock("next/navigation", () => ({
 }));
 
 const coupleOnly = [
-  ["心有灵犀", "/affinity"],
   ["花信如期", "/cycles"],
   ["心意商城", "/shop"],
 ] as const;
@@ -75,7 +74,6 @@ describe("SiteShell 导航", () => {
       ["首页", "/"],
       ["点点滴滴", "/moments"],
       ["照片墙", "/album"],
-      ["心有灵犀", "/affinity"],
       ["纪念日", "/anniversaries"],
       ["花信如期", "/cycles"],
       ["心意商城", "/shop"],

@@ -12,7 +12,6 @@ const coupleTexts = [
   "心动珍藏",
   "在一起",
   "始于",
-  "心有灵犀",
   "花信如期",
   "心意商城",
 ];
@@ -59,7 +58,7 @@ test("首页是个人版：标题是站名，没有双人区块、情侣栏目�
   for (const label of ["相伴", "心动珍藏", "最近发布的心愿"]) {
     await expect(page.getByRole("region", { name: label })).toHaveCount(0);
   }
-  for (const href of ["/affinity", "/cycles", "/shop"]) {
+  for (const href of ["/cycles", "/shop"]) {
     await expect(page.locator(`a[href^='${href}']`)).toHaveCount(0);
   }
 

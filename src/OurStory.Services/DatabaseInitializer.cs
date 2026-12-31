@@ -11,7 +11,6 @@ using OurStory.Core.Models;
 using OurStory.Core.Options;
 using OurStory.Data;
 using OurStory.Services.Accounts;
-using OurStory.Services.Affinity;
 using OurStory.Services.HeartPoints;
 using OurStory.Services.Settings;
 using System.Globalization;
@@ -64,11 +63,6 @@ public class DatabaseInitializer(
     public const string ShopPresetsSeededKey = "shop.presetsSeededAt";
 
     /// <summary>
-    /// 获取心有灵犀预设题库已导入版本配置键
-    /// </summary>
-    public const string AffinityQuestionsVersionKey = "affinity.questionsPresetVersion";
-
-    /// <summary>
     /// 初始化数据库数据
     /// </summary>
     /// <param name="cancellationToken">获取取消令牌</param>
@@ -81,72 +75,12 @@ public class DatabaseInitializer(
         var seeded = await EnsureAccountsAsync(relationshipId, cancellationToken);
 
         await EnsureShopPresetsAsync(cancellationToken);
-        await EnsureAffinityQuestionsAsync(cancellationToken);
         await EnsureHeartPointsAsync(cancellationToken);
 
         return seeded;
     }
 
     #region 私有方法
-
-    private async Task EnsureAffinityQuestionsAsync(CancellationToken cancellationToken) {
-        var rawVersion = await settings.GetRawAsync(AffinityQuestionsVersionKey, cancellationToken);
-        var appliedVersion = int.TryParse(rawVersion, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedVersion)
-            ? Math.Max(0, parsedVersion)
-            : 0;
-
-        if (appliedVersion >= DefaultAffinityQuestions.CurrentVersion) {
-            return;
-        }
-
-        var candidates = DefaultAffinityQuestions.All
-            .Where(seed => seed.IntroducedInVersion > appliedVersion &&
-                seed.IntroducedInVersion <= DefaultAffinityQuestions.CurrentVersion)
-            .ToList();
-        var candidateTexts = candidates.Select(seed => seed.Text).ToList();
-        var existingTexts = candidateTexts.Count == 0
-            ? []
-            : await db.AffinityQuestions
-                .Where(question => candidateTexts.Contains(question.Text))
-                .Select(question => question.Text)
-                .ToHashSetAsync(cancellationToken);
-
-        var now = DateTimeOffset.UtcNow;
-        var addedCount = 0;
-        foreach (var seed in candidates.Where(seed => !existingTexts.Contains(seed.Text))) {
-            _ = db.AffinityQuestions.Add(new AffinityQuestion {
-                Text = seed.Text,
-                Category = seed.Category,
-                Type = AffinityQuestionType.SingleChoice,
-                RewardPoints = 5,
-                IsActive = true,
-                IsSealed = true,
-                CreatedAt = now,
-                UpdatedAt = now,
-                Options = [.. seed.Options.Select((text, index) => new AffinityQuestionOption {
-                    Text = text,
-                    SortOrder = index
-                })]
-            });
-            addedCount++;
-        }
-
-        if (addedCount > 0) {
-            _ = await db.SaveChangesAsync(cancellationToken);
-        }
-
-        await settings.SetRawAsync(
-            AffinityQuestionsVersionKey,
-            DefaultAffinityQuestions.CurrentVersion.ToString(CultureInfo.InvariantCulture),
-            cancellationToken);
-
-        if (addedCount > 0 && logger.IsEnabled(LogLevel.Information)) {
-            logger.LogInformation(
-                "心有灵犀预设题库已升级至版本 {Version}，新增 {Count} 道题目。",
-                DefaultAffinityQuestions.CurrentVersion,
-                addedCount);
-        }
-    }
 
     private async Task EnsureShopPresetsAsync(CancellationToken cancellationToken) {
         if (!string.IsNullOrWhiteSpace(await settings.GetRawAsync(ShopPresetsSeededKey, cancellationToken))) {

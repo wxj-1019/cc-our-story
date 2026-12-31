@@ -231,13 +231,13 @@ public class AnniversaryPageTests {
             Assert.Equal(ChineseLunarCalendar.MonthName(leap, true), option.GetProperty("label").GetString());
         }
 
-        // 正月的前一个月是上一年的最后一个月（有闰月就是闰月），后一个月是二月
+        // 正月的前一个月是上一年的腊月：闰月多数落在年中（如 2025 年闰六月），只有闰腊月才带闰月标记；后一个月是二月
         var january = await JsonAsync(page.OnGetCalendarAsync("lunar", year, 1, false));
         var previousYear = year - 1;
         var previousLeap = ChineseLunarCalendar.LeapMonth(previousYear);
         Assert.Equal(previousYear, january.GetProperty("previous").GetProperty("year").GetInt32());
-        Assert.Equal(previousLeap ?? 12, january.GetProperty("previous").GetProperty("month").GetInt32());
-        Assert.Equal(previousLeap is not null, january.GetProperty("previous").GetProperty("leap").GetBoolean());
+        Assert.Equal(12, january.GetProperty("previous").GetProperty("month").GetInt32());
+        Assert.Equal(previousLeap == 12, january.GetProperty("previous").GetProperty("leap").GetBoolean());
         Assert.Equal(year, january.GetProperty("next").GetProperty("year").GetInt32());
         Assert.Equal(2, january.GetProperty("next").GetProperty("month").GetInt32());
         // 农历的年份范围按农历年算：最早的一条在 2020 年 1 月 1 日，那天还在农历 2019 年；上限是十年后

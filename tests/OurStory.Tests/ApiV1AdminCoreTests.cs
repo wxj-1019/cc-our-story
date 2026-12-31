@@ -142,13 +142,13 @@ public sealed class ApiV1AdminCoreTests : IDisposable {
         Assert.True(page.GetProperty("partner").GetProperty("enabled").GetBoolean());
         Assert.False(page.GetProperty("publicKey").GetString()!.Contains("private", StringComparison.OrdinalIgnoreCase));
 
-        var saved = await ApiV1Notifications.SaveAsync(Context(), new(true, true, false, true, true, true, true, true, true, true, "me@example.com", "21:30"), notifications, new AntiforgeryStub());
+        var saved = await ApiV1Notifications.SaveAsync(Context(), new(true, true, false, true, true, true, true, true, true, "me@example.com", "21:30"), notifications, new AntiforgeryStub());
         Assert.Equal(200, (await SendAsync(saved)).Status);
         Assert.Equal("me@example.com", notifications.Preferences.EmailAddress);
         Assert.Equal(21 * 60 + 30, notifications.Preferences.RemindMinutes);
 
         // 提醒时间写错：按字段回
-        Assert.Equal(422, (await SendAsync(await ApiV1Notifications.SaveAsync(Context(), new(true, true, false, true, true, true, true, true, true, true, "me@example.com", "晚上九点"), notifications, new AntiforgeryStub()))).Status);
+        Assert.Equal(422, (await SendAsync(await ApiV1Notifications.SaveAsync(Context(), new(true, true, false, true, true, true, true, true, true, "me@example.com", "晚上九点"), notifications, new AntiforgeryStub()))).Status);
 
         // 站点没配邮件渠道：不能发测试邮件
         Assert.Equal(400, (await SendAsync(await ApiV1Notifications.TestEmailAsync(Context(), new("me@example.com"), notifications, new AntiforgeryStub()))).Status);
@@ -163,24 +163,24 @@ public sealed class ApiV1AdminCoreTests : IDisposable {
         var antiforgery = new AntiforgeryStub();
 
         var invalid = await ApiV1Notifications.SaveAsync(Context(),
-            new(true, true, true, true, true, true, true, true, true, true, "not-an-email", "21:00"),
+            new(true, true, true, true, true, true, true, true, true, "not-an-email", "21:00"),
             notifications, antiforgery);
         Assert.Equal(422, (await SendAsync(invalid)).Status);
         var empty = new NotificationsStub { EmailConfigured = true, HasStoredEmail = false };
         Assert.Equal(422, (await SendAsync(await ApiV1Notifications.SaveAsync(Context(),
-            new(true, true, true, true, true, true, true, true, true, true, "", "21:00"),
+            new(true, true, true, true, true, true, true, true, true, "", "21:00"),
             empty, antiforgery))).Status);
         Assert.Equal(422, (await SendAsync(await ApiV1Notifications.TestEmailAsync(Context(), new("not-an-email"), notifications, antiforgery))).Status);
 
         Assert.Equal(200, (await SendAsync(await ApiV1Notifications.SaveAsync(Context(),
-            new(true, true, true, true, true, true, true, true, true, true, "new@example.com", "21:00"),
+            new(true, true, true, true, true, true, true, true, true, "new@example.com", "21:00"),
             notifications, antiforgery))).Status);
         Assert.True(notifications.Preferences.EmailEnabled);
         Assert.Equal("new@example.com", notifications.Preferences.EmailAddress);
 
         // 留空保留原地址；测试邮件也可以直接使用服务器上的那一份，不必把邮箱回显到浏览器。
         Assert.Equal(200, (await SendAsync(await ApiV1Notifications.SaveAsync(Context(),
-            new(true, true, true, true, true, true, true, true, true, true, "", "21:00"),
+            new(true, true, true, true, true, true, true, true, true, "", "21:00"),
             notifications, antiforgery))).Status);
         Assert.Equal("new@example.com", notifications.Preferences.EmailAddress);
         Assert.Equal(200, (await SendAsync(await ApiV1Notifications.TestEmailAsync(Context(), new(null), notifications, antiforgery))).Status);
@@ -188,7 +188,7 @@ public sealed class ApiV1AdminCoreTests : IDisposable {
 
         notifications.EmailConfigured = false;
         Assert.Equal(200, (await SendAsync(await ApiV1Notifications.SaveAsync(Context(),
-            new(true, true, true, true, true, true, true, true, true, true, "ignored@example.com", "21:00"),
+            new(true, true, true, true, true, true, true, true, true, "ignored@example.com", "21:00"),
             notifications, antiforgery))).Status);
         // 没配站点邮件渠道时，旧后台保留原有的邮箱开关和地址，不用表单里的默认 false 把它清掉。
         Assert.True(notifications.Preferences.EmailEnabled);
@@ -322,7 +322,7 @@ public sealed class ApiV1AdminCoreTests : IDisposable {
         public string PublicKey => "public-vapid-key";
 
         public Task<NotificationSetting> GetSettingAsync(int userId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new NotificationSetting { UserId = userId, EmailAddress = HasStoredEmail ? (string.IsNullOrWhiteSpace(Preferences.EmailAddress) ? "me@example.com" : Preferences.EmailAddress) : string.Empty, Enabled = true, WebPushEnabled = true, EmailEnabled = Preferences.EmailEnabled, Moments = true, Anniversaries = true, Shop = true, MissYou = true, Comments = true, Affinity = true, Cycle = true, RemindMinutes = 21 * 60 });
+            Task.FromResult(new NotificationSetting { UserId = userId, EmailAddress = HasStoredEmail ? (string.IsNullOrWhiteSpace(Preferences.EmailAddress) ? "me@example.com" : Preferences.EmailAddress) : string.Empty, Enabled = true, WebPushEnabled = true, EmailEnabled = Preferences.EmailEnabled, Moments = true, Anniversaries = true, Shop = true, MissYou = true, Comments = true, Cycle = true, RemindMinutes = 21 * 60 });
 
         public Task SaveSettingAsync(int userId, NotificationPreferences preferences, CancellationToken cancellationToken = default) {
             Preferences = preferences;

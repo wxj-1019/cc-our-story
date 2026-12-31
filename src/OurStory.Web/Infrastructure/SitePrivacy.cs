@@ -40,12 +40,12 @@ public static class SitePrivacy {
 
     /// <summary>个人记录模式下隐藏的情侣专属页面、后台入口和 API</summary>
     private static readonly PathString[] PersonalHiddenPaths = [
-        "/affinity", "/cycles", "/shop",
-        "/admin/affinity", "/admin/cycles", "/admin/shop", "/admin/atmosphere",
+        "/cycles", "/shop",
+        "/admin/cycles", "/admin/shop", "/admin/atmosphere",
         "/api/heartbeat", "/api/atmosphere", "/api/cycle-insight", "/api/push/send",
-        "/api/v1/heartbeat", "/api/v1/affinity", "/api/v1/cycles", "/api/v1/shop",
+        "/api/v1/heartbeat", "/api/v1/cycles", "/api/v1/shop",
         "/api/v1/atmosphere", "/api/v1/cycle-insight",
-        "/api/v1/admin/affinity", "/api/v1/admin/cycles", "/api/v1/admin/shop",
+        "/api/v1/admin/cycles", "/api/v1/admin/shop",
         "/api/v1/admin/atmosphere"
     ];
 

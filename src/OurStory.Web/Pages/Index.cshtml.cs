@@ -7,7 +7,6 @@ using OurStory.Core;
 using OurStory.Core.Models;
 using OurStory.Core.Time;
 using OurStory.Services.Heartbeats;
-using OurStory.Services.Affinity;
 using OurStory.Services.Anniversaries;
 using OurStory.Services.Cycles;
 using OurStory.Services.Moments;
@@ -27,7 +26,6 @@ public class IndexModel(
     IAnniversaryService anniversaries,
     IHeartbeatService heartbeats,
     IShopService shop,
-    IAffinityService affinity,
     ICycleService cycles,
     VisitorIdentityAccessor visitors,
     HeartbeatTokenService tokens,
@@ -84,11 +82,6 @@ public class IndexModel(
     public string LoveLetter { get; private set; } = string.Empty;
 
     /// <summary>
-    /// 首页心有灵犀入口的今日状态
-    /// </summary>
-    public string AffinityStatus { get; private set; } = "今日待回答";
-
-    /// <summary>
     /// 首页花信如期入口状态
     /// </summary>
     public string CycleStatus { get; private set; } = "登录后查看 · 仅限情侣";
@@ -123,10 +116,6 @@ public class IndexModel(
             var who = await visitors.GetAsync(cancellationToken);
             Heartbeat = await heartbeats.GetSummaryAsync(who, cancellationToken);
             HeartbeatToken = tokens.Issue(who);
-
-            AffinityStatus = User.UserId() is { } userId
-                ? await affinity.GetTodayStatusAsync(userId, User.Role(), cancellationToken)
-                : "登录后参与 · 仅限情侣";
 
             CycleStatus = User.UserId() is { } cycleUserId
                 ? await cycles.GetHomeStatusAsync(cycleUserId, cancellationToken)

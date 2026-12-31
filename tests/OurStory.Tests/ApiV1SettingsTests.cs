@@ -57,7 +57,6 @@ public sealed class ApiV1SettingsTests : IDisposable {
             RewardHeartbeat = 2,
             RewardMoment = 19,
             RewardAnniversary = 20,
-            RewardAffinity = 20,
             ShopPriceMin = 1,
             ShopPriceMax = 99999,
             ShopListingDays = 1,
@@ -135,7 +134,6 @@ public sealed class ApiV1SettingsTests : IDisposable {
               "rewardHeartbeat": 2,
               "rewardMoment": 19,
               "rewardAnniversary": 20,
-              "rewardAffinity": 20,
               "shopPriceMin": 1,
               "shopPriceMax": 99999,
               "shopListingDays": 1,
@@ -215,7 +213,6 @@ public sealed class ApiV1SettingsTests : IDisposable {
             RewardHeartbeat = -1,
             RewardMoment = 21,
             RewardAnniversary = 21,
-            RewardAffinity = 21,
             ShopPriceMin = 0,
             ShopPriceMax = 0,
             ShopListingDays = 0,
@@ -230,7 +227,7 @@ public sealed class ApiV1SettingsTests : IDisposable {
             "timeZone", "storageDriver", "ossRegion", "emailHost", "emailPort", "emailSecurity",
             "emailPassword", "emailSenderEmail", "emailSiteBaseUrl", "siteTitle", "girlName",
             "loveStartedAt", "momentsPageSize", "heartbeatDailyLimit", "rewardVisit",
-            "rewardHeartbeat", "rewardMoment", "rewardAnniversary", "rewardAffinity",
+            "rewardHeartbeat", "rewardMoment", "rewardAnniversary",
             "shopPriceMin", "shopPriceMax", "shopListingDays", "shopValidDays"
         ];
         Assert.Equal(fields.Order(StringComparer.Ordinal), errors.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
@@ -246,7 +243,6 @@ public sealed class ApiV1SettingsTests : IDisposable {
             RewardHeartbeat = 2,
             RewardMoment = 8,
             RewardAnniversary = 12,
-            RewardAffinity = 5,
             ShopPriceMin = 5,
             ShopPriceMax = 500,
             ShopListingDays = 30,
@@ -259,7 +255,6 @@ public sealed class ApiV1SettingsTests : IDisposable {
             RewardHeartbeat = -100,
             RewardMoment = 21,
             RewardAnniversary = 100,
-            RewardAffinity = 0,
             ShopPriceMin = 99999,
             ShopPriceMax = 1,
             ShopListingDays = 0,
@@ -271,14 +266,13 @@ public sealed class ApiV1SettingsTests : IDisposable {
         var (_, girlStatus) = await SendAsync(await ApiV1Settings.SaveAsync(Context(UserRole.Girl), malicious, settings, configuration, new AntiforgeryStub()));
 
         Assert.Equal(200, girlStatus);
-        AssertRewards(original, 3, 2, 8, 12, 5, 5, 500, 30, 31);
+        AssertRewards(original, 3, 2, 8, 12, 5, 500, 30, 31);
 
         var boyRequest = ValidRequest() with {
             RewardVisit = 0,
             RewardHeartbeat = 1,
             RewardMoment = 19,
             RewardAnniversary = 20,
-            RewardAffinity = 20,
             ShopPriceMin = 10,
             ShopPriceMax = 1000,
             ShopListingDays = 60,
@@ -286,7 +280,7 @@ public sealed class ApiV1SettingsTests : IDisposable {
         };
         var (_, boyStatus) = await SendAsync(await ApiV1Settings.SaveAsync(Context(), boyRequest, settings, configuration, new AntiforgeryStub()));
         Assert.Equal(200, boyStatus);
-        AssertRewards(original, 0, 1, 19, 20, 20, 10, 1000, 60, 90);
+        AssertRewards(original, 0, 1, 19, 20, 10, 1000, 60, 90);
     }
 
     [Fact]
@@ -328,7 +322,6 @@ public sealed class ApiV1SettingsTests : IDisposable {
             RewardHeartbeat = 1,
             RewardMoment = 19,
             RewardAnniversary = 20,
-            RewardAffinity = 20,
             ShopPriceMin = 1,
             ShopPriceMax = 99999,
             ShopListingDays = 1,
@@ -345,7 +338,7 @@ public sealed class ApiV1SettingsTests : IDisposable {
         Assert.Equal("auto", site.ColorMode);
         Assert.Equal(100, site.MomentsPageSize);
         Assert.Equal(9999, site.HeartbeatDailyLimit);
-        AssertRewards(site, 0, 1, 19, 20, 20, 1, 99999, 1, 3650);
+        AssertRewards(site, 0, 1, 19, 20, 1, 99999, 1, 3650);
 
         var saved = store.Load(_ => null).Configuration;
         Assert.Equal("Asia/Shanghai", saved.Site.TimeZone);
@@ -472,7 +465,6 @@ public sealed class ApiV1SettingsTests : IDisposable {
         RewardHeartbeat = 2,
         RewardMoment = 8,
         RewardAnniversary = 12,
-        RewardAffinity = 5,
         ShopPriceMin = 5,
         ShopPriceMax = 500,
         ShopListingDays = 30,
@@ -485,7 +477,6 @@ public sealed class ApiV1SettingsTests : IDisposable {
         int heartbeat,
         int moment,
         int anniversary,
-        int affinity,
         int priceMin,
         int priceMax,
         int listingDays,
@@ -494,7 +485,6 @@ public sealed class ApiV1SettingsTests : IDisposable {
         Assert.Equal(heartbeat, site.RewardHeartbeat);
         Assert.Equal(moment, site.RewardMoment);
         Assert.Equal(anniversary, site.RewardAnniversary);
-        Assert.Equal(affinity, site.RewardAffinity);
         Assert.Equal(priceMin, site.ShopPriceMin);
         Assert.Equal(priceMax, site.ShopPriceMax);
         Assert.Equal(listingDays, site.ShopListingDays);

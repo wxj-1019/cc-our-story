@@ -10,7 +10,6 @@ using OurStory.Core.Configuration;
 using OurStory.Core.Models;
 using OurStory.Core.Time;
 using OurStory.Services.Accounts;
-using OurStory.Services.Affinity;
 using OurStory.Services.Albums;
 using OurStory.Services.Anniversaries;
 using OurStory.Services.Archives;
@@ -70,7 +69,6 @@ public static class ApiV1Endpoints {
             IAnniversaryService anniversaries,
             IHeartbeatService heartbeats,
             IShopService shop,
-            IAffinityService affinity,
             ICycleService cycles,
             VisitorIdentityAccessor visitors,
             HeartbeatTokenService tokens,
@@ -90,7 +88,6 @@ public static class ApiV1Endpoints {
             HeartbeatSummary heartbeat = new();
             var heartbeatToken = string.Empty;
             var loveLetter = string.Empty;
-            var affinityStatus = "登录后参与 · 仅限情侣";
             var cycleStatus = "登录后查看 · 仅限情侣";
 
             if (!site.PersonalMode) {
@@ -104,9 +101,6 @@ public static class ApiV1Endpoints {
                 heartbeat = await heartbeats.GetSummaryAsync(who, context.RequestAborted);
                 heartbeatToken = tokens.Issue(who);
 
-                affinityStatus = context.User.UserId() is { } userId
-                    ? await affinity.GetTodayStatusAsync(userId, context.User.Role(), context.RequestAborted)
-                    : "登录后参与 · 仅限情侣";
                 cycleStatus = context.User.UserId() is { } cycleUserId
                     ? await cycles.GetHomeStatusAsync(cycleUserId, context.RequestAborted)
                     : "登录后查看 · 仅限情侣";
@@ -126,7 +120,6 @@ public static class ApiV1Endpoints {
                 heartbeat,
                 heartbeatToken,
                 loveLetter,
-                affinityStatus,
                 cycleStatus,
                 LoveTimeline.DayNumber(clock.LocalNow, site.LoveStartedAt),
                 DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
@@ -529,46 +522,6 @@ public static class ApiV1Endpoints {
             .Produces<ApiV1Contracts.MarkdownPreview>()
             .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
             .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized);
-
-        // ---------- 心有灵犀（个人模式下由 SitePrivacy 整块隐藏） ----------
-        _ = group.MapGet("/affinity", (
-            HttpContext context,
-            string? page,
-            IAffinityService affinity,
-            ISettingsService settings) => ApiV1Affinity.DashboardAsync(context, page, affinity, settings))
-            .Produces<ApiV1Contracts.AffinityPage>()
-            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
-            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status403Forbidden);
-
-        _ = group.MapPost("/affinity/answers", (
-            HttpContext context,
-            IAffinityService affinity,
-            IAntiforgery antiforgery,
-            ApiV1Affinity.AnswerRequest request) => ApiV1Affinity.AnswerAsync(context, request, affinity, antiforgery))
-            .Produces<ApiV1Contracts.Ack>()
-            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
-            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
-            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status403Forbidden)
-            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status409Conflict)
-            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status422UnprocessableEntity);
-
-        _ = admin.MapGet("/affinity", (
-            HttpContext context,
-            string? page,
-            string? answeredPage,
-            IAffinityService affinity) => ApiV1Affinity.AdminPageAsync(context, page, answeredPage, affinity))
-            .Produces<ApiV1Contracts.AffinityAdminPage>()
-            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized);
-
-        _ = admin.MapPost("/affinity/questions", (
-            HttpContext context,
-            IAffinityService affinity,
-            IAntiforgery antiforgery,
-            ApiV1Affinity.QuestionRequest request) => ApiV1Affinity.CreateQuestionAsync(context, request, affinity, antiforgery))
-            .Produces<ApiV1Contracts.AffinityQuestionSaved>(StatusCodes.Status201Created)
-            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
-            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
-            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status422UnprocessableEntity);
 
         // ---------- 花信如期（个人模式下由 SitePrivacy 隐藏） ----------
         _ = group.MapGet("/cycles", (

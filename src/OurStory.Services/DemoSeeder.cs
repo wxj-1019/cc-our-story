@@ -8,7 +8,6 @@ using OurStory.Core.Entities;
 using OurStory.Core.Models;
 using OurStory.Core.Time;
 using OurStory.Data;
-using OurStory.Services.Affinity;
 using OurStory.Services.Anniversaries;
 using OurStory.Services.Moments;
 using OurStory.Services.Settings;
@@ -16,12 +15,11 @@ using OurStory.Services.Shop;
 using OurStory.Services.Storage;
 using SkiaSharp;
 using System.Globalization;
-using System.Text.Json;
 
 namespace OurStory.Services;
 
 /// <summary>
-/// 给空库放一组演示内容：几篇点点滴滴（带现画的封面）、三个纪念日、几件心愿和心有灵犀的几道题。
+/// 给空库放一组演示内容：几篇点点滴滴（带现画的封面）、三个纪念日和几件心愿。
 /// </summary>
 /// <remarks>
 /// 只在开发环境、并且配置里显式打开 <c>Site:DemoSeed</c> 时由启动流程调用；库里已经有记录时什么都不做。
@@ -34,7 +32,6 @@ public class DemoSeeder(
     IAnniversaryService anniversaries,
     IShopService shop,
     IAttachmentService attachments,
-    IAffinityService affinity,
     SiteClock clock) {
     /// <summary>演示内容里上了锁的那一篇；端到端测试靠它验证「匿名访客读不到正文」。</summary>
     public const string LockedSlug = "letter-to-future";
@@ -133,8 +130,6 @@ public class DemoSeeder(
             Note = "两张站票，一袋橘子，摇了一夜的绿皮火车。"
         }, girl.Id, cancellationToken);
 
-        await SeedAffinityAsync(boy, girl, now, cancellationToken);
-
         await PublishAsync(new ShopPublishModel {
             Title = "一起看一次日出",
             Description = "挑一个周末，凌晨四点出发，去东边等天亮。",
@@ -155,62 +150,6 @@ public class DemoSeeder(
         }, girl.Id, cancellationToken);
 
         return true;
-    }
-
-    /// <summary>
-    /// 心有灵犀的演示内容：今天这道还没人答（第一次打开页面时才定下来），
-    /// 一道还没启封的题，以及昨天一道两个人都答完的题——前台的「答题足迹」里因此有一条。
-    /// </summary>
-    private async Task SeedAffinityAsync(User boy, User girl, DateTime now, CancellationToken cancellationToken) {
-        var site = await settings.GetAsync(cancellationToken);
-        // 最早创建的一道会成为「今天的题」，所以把要留给今天的那道放在最前面
-        _ = await affinity.CreateQuestionAsync(new AffinityQuestionCreateModel {
-            Text = "周末的早上，你更想怎么过？",
-            Category = "日常",
-            Type = AffinityQuestionType.SingleChoice,
-            Options = ["睡到自然醒，再一起做顿早午餐", "早点出门，去江边走一圈", "窝在沙发里看一部电影"]
-        }, boy.Id, cancellationToken);
-        _ = await affinity.CreateQuestionAsync(new AffinityQuestionCreateModel {
-            Text = "最近最想对我说的一句话是什么？",
-            Category = "爱情",
-            Type = AffinityQuestionType.OpenEnded
-        }, girl.Id, cancellationToken);
-        var answered = await affinity.CreateQuestionAsync(new AffinityQuestionCreateModel {
-            Text = "下雨天，你最想和我一起做什么？",
-            Category = "相处方式",
-            Type = AffinityQuestionType.SingleChoice,
-            Options = ["在家煮一锅热汤", "撑一把伞去散步"]
-        }, boy.Id, cancellationToken);
-
-        var day = clock.Today.AddDays(-1);
-        var daily = new AffinityDailyQuestion {
-            Day = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            LoveDay = LoveTimeline.DayNumber(now.AddDays(-1), site.LoveStartedAt),
-            QuestionId = answered.Id,
-            QuestionText = "下雨天，你最想和我一起做什么？",
-            Category = "相处方式",
-            Type = AffinityQuestionType.SingleChoice,
-            OptionsJson = JsonSerializer.Serialize(new[] { "在家煮一锅热汤", "撑一把伞去散步" }),
-            RewardPoints = site.RewardAffinity,
-            CreatedAt = now.AddDays(-2)
-        };
-        _ = db.AffinityDailyQuestions.Add(daily);
-        db.AffinityAnswers.AddRange(
-            new AffinityAnswer {
-                DailyQuestion = daily,
-                UserId = boy.Id,
-                Role = UserRole.Boy,
-                SelectedOptionIndexesJson = "[0]",
-                AnsweredAt = now.AddDays(-1).AddHours(-3)
-            },
-            new AffinityAnswer {
-                DailyQuestion = daily,
-                UserId = girl.Id,
-                Role = UserRole.Girl,
-                SelectedOptionIndexesJson = "[0]",
-                AnsweredAt = now.AddDays(-1).AddHours(-1)
-            });
-        _ = await db.SaveChangesAsync(cancellationToken);
     }
 
     private async Task PublishAsync(ShopPublishModel model, int sellerId, CancellationToken cancellationToken) {

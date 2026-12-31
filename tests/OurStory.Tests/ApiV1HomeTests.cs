@@ -81,7 +81,7 @@ public class ApiV1HomeTests {
             new DateTime(2026, 12, 1), null, null, null);
 
         var json = await JsonAsync(Results.Json(ApiV1Home.Build(new SiteSettings(), [card], [], 1, 0, 1, [wish],
-            new HeartbeatSummary(), string.Empty, string.Empty, string.Empty, string.Empty, 0, 0, 0, Cover)));
+            new HeartbeatSummary(), string.Empty, string.Empty, string.Empty, 0, 0, 0, Cover)));
 
         var moment = json.GetProperty("latestMoments")[0];
         Assert.Equal("/uploads/2026/sea.jpg", moment.GetProperty("coverUrl").GetString());
@@ -96,7 +96,7 @@ public class ApiV1HomeTests {
 
     private static IResult Build(SiteSettings site, string token, string loveLetter, int loveDays, long startedAt) =>
         Results.Json(ApiV1Home.Build(site, [], [], 2, 1, 0, [], new HeartbeatSummary(), token, loveLetter,
-            "待回答", "进行中", loveDays, 1000, startedAt, Cover));
+            "进行中", loveDays, 1000, startedAt, Cover));
 
     private static string Cover(string? url) => string.IsNullOrEmpty(url)
         ? string.Empty

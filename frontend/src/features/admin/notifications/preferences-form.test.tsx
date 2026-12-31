@@ -20,7 +20,6 @@ const preferences: NotificationPreferencesData = {
   shop: true,
   missYou: true,
   comments: true,
-  affinity: true,
   cycle: true,
   hasEmailAddress: true,
   remindAt: "21:00",

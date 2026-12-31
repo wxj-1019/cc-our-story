@@ -2,16 +2,15 @@ import { describe, expect, it } from "vitest";
 import { ADMIN_SECTIONS, adminSections, isAdminActive } from "./admin-nav";
 
 describe("后台栏目", () => {
-  it("和旧后台一样是 13 项，地址各不相同", () => {
-    expect(ADMIN_SECTIONS).toHaveLength(13);
+  it("后台共 12 项，地址各不相同", () => {
+    expect(ADMIN_SECTIONS).toHaveLength(12);
     expect(new Set(ADMIN_SECTIONS.map((section) => section.href)).size).toBe(
-      13,
+      12,
     );
     expect(ADMIN_SECTIONS.map((section) => section.href)).toEqual([
       "/admin",
       "/admin/moments",
       "/admin/anniversaries",
-      "/admin/affinity",
       "/admin/shop",
       "/admin/comments",
       "/admin/atmosphere",
@@ -27,12 +26,11 @@ describe("后台栏目", () => {
   it("个人模式的站点不留情侣栏目", () => {
     const personal = adminSections(true).map((section) => section.href);
 
-    expect(personal).not.toContain("/admin/affinity");
     expect(personal).not.toContain("/admin/cycles");
     expect(personal).not.toContain("/admin/shop");
     expect(personal).not.toContain("/admin/atmosphere");
     expect(personal).toHaveLength(9);
-    expect(adminSections(false)).toHaveLength(13);
+    expect(adminSections(false)).toHaveLength(12);
   });
 
   it("还没迁到新前端的栏目不标成就绪", () => {
@@ -44,7 +42,6 @@ describe("后台栏目", () => {
       "/admin",
       "/admin/moments",
       "/admin/anniversaries",
-      "/admin/affinity",
       "/admin/shop",
       "/admin/comments",
       "/admin/atmosphere",

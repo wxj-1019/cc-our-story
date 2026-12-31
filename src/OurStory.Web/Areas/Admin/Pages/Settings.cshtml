@@ -93,7 +93,7 @@
             </label>
         </div>
         <p class="admin-panel-hint" style="margin-bottom:0">
-            开启后隐藏心动、心有灵犀、花信如期、心意商城和氛围组，以及首页的相恋天数和情侣互动区块。
+            开启后隐藏心动、花信如期、心意商城和氛围组，以及首页的相恋天数和情侣互动区块。
             保留照片日记、纪念日、全文搜索、那年今日、年度回顾和导出备份；已有数据不删除，关闭后可恢复。
         </p>
     </div>
@@ -277,13 +277,6 @@
                     <span>发布纪念日</span>
                     <input asp-for="Input.RewardAnniversary" type="number" min="0" max="100">
                     <small>纪念日正式发布后获得，每天最多一次</small>
-                </label>
-
-                <label class="field">
-                    <span>心有灵犀答题</span>
-                    <input asp-for="Input.RewardAffinity" type="number"
-                           min="@HeartPointRules.MinAffinityReward" max="@HeartPointRules.MaxReward">
-                    <small>每人完成每日题目时获得</small>
                 </label>
 
                 <label class="field">

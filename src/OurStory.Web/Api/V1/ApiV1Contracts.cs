@@ -58,7 +58,6 @@ public static partial class ApiV1Contracts {
         HeartbeatData Heartbeat,
         string HeartbeatToken,
         string LoveLetter,
-        string AffinityStatus,
         string CycleStatus,
         bool IsGuest,
         string RoleName,

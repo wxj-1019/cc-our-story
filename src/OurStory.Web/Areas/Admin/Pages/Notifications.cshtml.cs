@@ -99,7 +99,6 @@ public class NotificationsModel(
             Shop = preferences.Shop,
             MissYou = preferences.MissYou,
             Comments = preferences.Comments,
-            Affinity = preferences.Affinity,
             Cycle = preferences.Cycle,
             RemindAt = ToText(preferences.RemindMinutes)
         };
@@ -218,7 +217,6 @@ public class NotificationsModel(
                 Shop = Input.Shop,
                 MissYou = Input.MissYou,
                 Comments = Input.Comments,
-                Affinity = Input.Affinity,
                 Cycle = Input.Cycle,
                 RemindMinutes = ToMinutes(Input.RemindAt)
             },
@@ -312,11 +310,6 @@ public class NotificationsModel(
         /// 获取或设置点点滴滴下面来了新留言时要不要提醒
         /// </summary>
         public bool Comments { get; set; } = true;
-
-        /// <summary>
-        /// 获取或设置是否接收心有灵犀答题提醒
-        /// </summary>
-        public bool Affinity { get; set; } = true;
 
         /// <summary>
         /// 获取或设置是否接收花信如期相关通知

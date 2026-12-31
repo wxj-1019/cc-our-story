@@ -141,7 +141,7 @@ public enum HeartPointReason {
     DailyVisit = 5,
 
     /// <summary>
-    /// 完成一道心有灵犀每日题目
+    /// 【已下线】完成一道心有灵犀每日题目。功能已移除，仅为历史心意流水保留
     /// </summary>
     AffinityAnswer = 6,
 
@@ -149,26 +149,6 @@ public enum HeartPointReason {
     /// 今天正好是某个纪念日，两个人各得一份
     /// </summary>
     AnniversaryDay = 7
-}
-
-/// <summary>
-/// 心有灵犀题型。每日题目保存该值的快照
-/// </summary>
-public enum AffinityQuestionType {
-    /// <summary>
-    /// 单选题
-    /// </summary>
-    SingleChoice = 0,
-
-    /// <summary>
-    /// 多选题
-    /// </summary>
-    MultipleChoice = 1,
-
-    /// <summary>
-    /// 开放题
-    /// </summary>
-    OpenEnded = 2
 }
 
 /// <summary>
@@ -236,7 +216,7 @@ public enum NotificationTopic {
     Test = 6,
 
     /// <summary>
-    /// 心有灵犀：对方完成了今日回答
+    /// 【已下线】心有灵犀：对方完成了今日回答。功能已移除，仅为历史通知保留
     /// </summary>
     Affinity = 7,
 

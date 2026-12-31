@@ -146,7 +146,6 @@ export function home(overrides: Partial<Home> = {}): Home {
     },
     heartbeatToken: "token",
     loveLetter: "今晚的月亮很圆。",
-    affinityStatus: "登录后参与 · 仅限情侣",
     cycleStatus: "登录后查看 · 仅限情侣",
     isGuest: true,
     roleName: "路过的朋友",

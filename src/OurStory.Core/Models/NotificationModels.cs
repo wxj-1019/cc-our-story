@@ -308,11 +308,6 @@ public sealed class NotificationPreferences {
     public bool Comments { get; set; } = true;
 
     /// <summary>
-    /// 获取或设置是否接收心有灵犀答题提醒
-    /// </summary>
-    public bool Affinity { get; set; } = true;
-
-    /// <summary>
     /// 获取或设置是否接收花信如期相关通知
     /// </summary>
     public bool Cycle { get; set; } = true;
@@ -338,7 +333,6 @@ public sealed class NotificationPreferences {
             Shop = setting.Shop,
             MissYou = setting.MissYou,
             Comments = setting.Comments,
-            Affinity = setting.Affinity,
             Cycle = setting.Cycle,
             RemindMinutes = setting.RemindMinutes
         };

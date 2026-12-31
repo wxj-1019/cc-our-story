@@ -22,7 +22,6 @@ const TOPICS = [
   ["shop", "心意商城"],
   ["missYou", "想念"],
   ["comments", "留言"],
-  ["affinity", "心有灵犀"],
   ["cycle", "花信"],
 ] as const;
 

@@ -19,11 +19,6 @@ public static class PageNumbers {
     public const int AdminPageSize = 20;
 
     /// <summary>
-    /// 心有灵犀前台每页展示的共同作答记录数
-    /// </summary>
-    public const int AffinityHistoryPageSize = 8;
-
-    /// <summary>
     /// 花信历史每页展示数量
     /// </summary>
     public const int CycleHistoryPageSize = 10;

@@ -412,13 +412,6 @@ function FeatureGrid({ home }: { home: Home }) {
           : "写下第一个瞬间",
     },
     ...coupleOnly({
-      href: "/affinity",
-      icon: Sparkles,
-      title: "心有灵犀",
-      description: "每天一个小问题，彼此靠近多一点",
-      hint: home.affinityStatus,
-    }),
-    ...coupleOnly({
       href: "/cycles",
       icon: CalendarDays,
       title: "花信如期",
@@ -449,20 +442,13 @@ function FeatureGrid({ home }: { home: Home }) {
   ];
 
   return (
-    // 六列栅格：双人模式是 3＋2（后两张更宽），个人模式是并排的两张。
+    // 六列栅格：双人模式四张两两一排，个人模式两张并排一行。
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
-      {features.map((feature, index) => {
-        // 个人模式只有两张，两张都占宽的那一档，正好铺满一行。
-        const wide = personal || index >= 3;
-        return (
-          <li
-            key={feature.href}
-            className={cn(wide ? "lg:col-span-3" : "lg:col-span-2")}
-          >
-            <FeatureCard feature={feature} number={index + 1} />
-          </li>
-        );
-      })}
+      {features.map((feature, index) => (
+        <li key={feature.href} className="lg:col-span-3">
+          <FeatureCard feature={feature} number={index + 1} />
+        </li>
+      ))}
     </ul>
   );
 }

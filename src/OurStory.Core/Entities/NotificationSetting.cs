@@ -72,11 +72,6 @@ public class NotificationSetting {
     public bool Comments { get; set; } = true;
 
     /// <summary>
-    /// 获取或设置对方完成今日心有灵犀回答时要不要提醒我
-    /// </summary>
-    public bool Affinity { get; set; } = true;
-
-    /// <summary>
     /// 获取或设置是否接收花信如期的记录动态与定时提醒
     /// </summary>
     public bool Cycle { get; set; } = true;
@@ -127,7 +122,6 @@ public class NotificationSetting {
         NotificationTopic.Shop => Enabled && Shop,
         NotificationTopic.MissYou => Enabled && MissYou,
         NotificationTopic.Comment => Enabled && Comments,
-        NotificationTopic.Affinity => Enabled && Affinity,
         NotificationTopic.Cycle => Enabled && Cycle,
         _ => false
     };

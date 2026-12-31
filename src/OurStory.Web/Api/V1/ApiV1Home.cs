@@ -21,7 +21,6 @@ public static class ApiV1Home {
         HeartbeatSummary heartbeat,
         string heartbeatToken,
         string loveLetter,
-        string affinityStatus,
         string cycleStatus,
         int loveDays,
         long nowUnixMs,
@@ -42,7 +41,6 @@ public static class ApiV1Home {
             personal ? new HeartbeatSummary().ToData() : heartbeat.ToData(),
             personal ? string.Empty : heartbeatToken,
             personal ? string.Empty : loveLetter,
-            affinityStatus,
             cycleStatus,
             heartbeat.Role == "guest",
             heartbeat.Role switch {

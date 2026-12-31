@@ -113,119 +113,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/affinity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: {
-                    page?: string;
-                    answeredPage?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AffinityAdminPage"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiFailure"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/affinity/questions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["QuestionRequest"];
-                };
-            };
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AffinityQuestionSaved"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiFailure"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiFailure"];
-                    };
-                };
-                /** @description Unprocessable Entity */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiFailure"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/anniversaries": {
         parameters: {
             query?: never;
@@ -2515,145 +2402,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/affinity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: {
-                    page?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AffinityPage"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiFailure"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiFailure"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/affinity/answers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AnswerRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Ack"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiFailure"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiFailure"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiFailure"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiFailure"];
-                    };
-                };
-                /** @description Unprocessable Entity */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiFailure"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/album": {
         parameters: {
             query?: never;
@@ -4522,8 +4270,6 @@ export interface components {
             /** Format: int32 */
             rewardAnniversary?: number;
             /** Format: int32 */
-            rewardAffinity?: number;
-            /** Format: int32 */
             shopPriceMin?: number;
             /** Format: int32 */
             shopPriceMax?: number;
@@ -4549,145 +4295,6 @@ export interface components {
             balances: components["schemas"]["HeartBalanceData"][];
             presets: components["schemas"]["ShopPresetData"][];
             ok: boolean;
-        };
-        AffinityAdminPage: {
-            categories: string[];
-            questions: components["schemas"]["AffinityQuestionList"];
-            answered: components["schemas"]["AffinityAnsweredList"];
-            ok: boolean;
-        };
-        AffinityAnswerData: {
-            selectedOptionIndexes: number[];
-            text: null | string;
-        };
-        AffinityAnsweredList: {
-            items: components["schemas"]["AffinityAnsweredQuestionData"][];
-            /** Format: int32 */
-            page: number;
-            /** Format: int32 */
-            pageSize: number;
-            /** Format: int32 */
-            totalCount: number;
-            /** Format: int32 */
-            totalPages: number;
-            hasPrevious: boolean;
-            hasNext: boolean;
-        };
-        AffinityAnsweredQuestionData: {
-            /** Format: int32 */
-            dailyQuestionId: number;
-            day: string;
-            /** Format: int32 */
-            loveDay: number;
-            question: string;
-            category: string;
-            type: string;
-            /** Format: int32 */
-            rewardPoints: number;
-            creatorName: string;
-            /** Format: date-time */
-            revealedAt: string;
-            historyUrl: string;
-        };
-        AffinityHistoryItemData: {
-            /** Format: int32 */
-            dailyQuestionId: number;
-            day: string;
-            /** Format: int32 */
-            loveDay: number;
-            creatorName: string;
-            question: string;
-            category: string;
-            type: string;
-            myAnswer: string;
-            /** Format: date-time */
-            myAnsweredAt: string;
-            partnerAnswer: string;
-            /** Format: date-time */
-            partnerAnsweredAt: string;
-            /** Format: int32 */
-            rewardPoints: number;
-            hasSameAnswer: boolean;
-        };
-        AffinityPage: {
-            myName: string;
-            partnerName: string;
-            today: null | components["schemas"]["AffinityTodayData"];
-            stats: components["schemas"]["AffinityStatsData"];
-            history: components["schemas"]["AffinityHistoryItemData"][];
-            /** Format: int32 */
-            page: number;
-            /** Format: int32 */
-            pageSize: number;
-            /** Format: int32 */
-            totalCount: number;
-            /** Format: int32 */
-            totalPages: number;
-            hasPrevious: boolean;
-            hasNext: boolean;
-            ok: boolean;
-        };
-        AffinityQuestionData: {
-            /** Format: int32 */
-            id: number;
-            category: string;
-            type: string;
-            /** Format: int32 */
-            optionCount: number;
-            /** Format: int32 */
-            rewardPoints: number;
-            creatorName: string;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        AffinityQuestionList: {
-            items: components["schemas"]["AffinityQuestionData"][];
-            /** Format: int32 */
-            page: number;
-            /** Format: int32 */
-            pageSize: number;
-            /** Format: int32 */
-            totalCount: number;
-            /** Format: int32 */
-            totalPages: number;
-            hasPrevious: boolean;
-            hasNext: boolean;
-        };
-        AffinityQuestionSaved: {
-            /** Format: int32 */
-            id: number;
-            ok: boolean;
-        };
-        AffinityStatsData: {
-            /** Format: int32 */
-            totalAnswers: number;
-            /** Format: int32 */
-            currentStreak: number;
-            /** Format: int32 */
-            sameChoiceAnswerDays: number;
-            /** Format: int32 */
-            createdQuestions: number;
-        };
-        AffinityTodayData: {
-            /** Format: int32 */
-            dailyQuestionId: number;
-            day: string;
-            /** Format: int32 */
-            loveDay: number;
-            creatorName: string;
-            question: string;
-            category: string;
-            type: string;
-            options: string[];
-            /** Format: int32 */
-            rewardPoints: number;
-            myAnswer: null | components["schemas"]["AffinityAnswerData"];
-            /** Format: date-time */
-            myAnsweredAt: null | string;
-            partnerAnswer: null | components["schemas"]["AffinityAnswerData"];
-            /** Format: date-time */
-            partnerAnsweredAt: null | string;
-            hasSameAnswer: boolean;
         };
         AlbumCountData: {
             value: string;
@@ -4812,12 +4419,6 @@ export interface components {
             /** Format: int32 */
             id: number;
             ok: boolean;
-        };
-        AnswerRequest: {
-            /** Format: int32 */
-            dailyQuestionId: number;
-            selectedOptionIndexes: null | number[];
-            text: null | string;
         };
         ApiFailure: {
             message: string;
@@ -5325,7 +4926,6 @@ export interface components {
             heartbeat: components["schemas"]["HeartbeatData"];
             heartbeatToken: string;
             loveLetter: string;
-            affinityStatus: string;
             cycleStatus: string;
             isGuest: boolean;
             roleName: string;
@@ -5571,7 +5171,6 @@ export interface components {
             shop: boolean;
             missYou: boolean;
             comments: boolean;
-            affinity: boolean;
             cycle: boolean;
             hasEmailAddress: boolean;
             remindAt: string;
@@ -5617,7 +5216,6 @@ export interface components {
             shop: boolean;
             missYou: boolean;
             comments: boolean;
-            affinity: boolean;
             cycle: boolean;
             emailAddress: null | string;
             remindAt: null | string;
@@ -5658,12 +5256,6 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             lastPushedAt: null | string;
-        };
-        QuestionRequest: {
-            text: null | string;
-            category: null | string;
-            type: null | string;
-            options: null | string[];
         };
         RecordRequest: {
             startDate: null | string;

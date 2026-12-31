@@ -11,6 +11,20 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   partialPrefetching: false,
   images: { unoptimized: true },
+  async redirects() {
+    return [
+      // 「心有灵犀」已下线：书签、缓存里的旧链接和搜索引擎结果都送到首页 / 后台，而不是 404。
+      // 用临时重定向，万一以后恢复这个功能，浏览器和搜索引擎不会被永久缓存咬住。
+      { source: "/affinity", destination: "/", permanent: false },
+      { source: "/affinity/:path*", destination: "/", permanent: false },
+      { source: "/admin/affinity", destination: "/admin", permanent: false },
+      {
+        source: "/admin/affinity/:path*",
+        destination: "/admin",
+        permanent: false,
+      },
+    ];
+  },
   async rewrites() {
     return {
       // Next 里还没有的路由（迁移期间的后台等旧页面、它们的静态资源）一律转给后端。

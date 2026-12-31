@@ -30,7 +30,6 @@ const ready = [
   ["总览", "/admin"],
   ["点点滴滴", "/admin/moments"],
   ["纪念日", "/admin/anniversaries"],
-  ["心有灵犀", "/admin/affinity"],
   ["心意商城", "/admin/shop"],
   ["留言", "/admin/comments"],
   ["氛围组", "/admin/atmosphere"],
@@ -87,16 +86,16 @@ describe("AdminShell 导航", () => {
   it("个人模式的站点不留情侣栏目", () => {
     renderShell("/admin", { personal: true });
 
-    for (const label of ["心有灵犀", "花信如期", "心意商城", "氛围组"]) {
+    for (const label of ["花信如期", "心意商城", "氛围组"]) {
       expect(screen.queryByText(label, { exact: true }), label).toBeNull();
     }
     expect(within(nav()).getAllByRole("listitem")).toHaveLength(9);
   });
 
-  it("双人模式下 13 项都在", () => {
+  it("双人模式下 12 项都在", () => {
     renderShell();
 
-    expect(within(nav()).getAllByRole("listitem")).toHaveLength(13);
+    expect(within(nav()).getAllByRole("listitem")).toHaveLength(12);
   });
 
   it("当前栏目带 aria-current：路径在栏目之后继续细分也算", () => {

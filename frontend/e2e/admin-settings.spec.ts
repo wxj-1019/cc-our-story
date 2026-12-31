@@ -24,7 +24,7 @@ function requestPayload(settings: Record<string, unknown>) {
 test.describe("站点设置", () => {
   test.describe.configure({ mode: "serial" });
 
-  test("45 项表单只写私密字段，本地校验后保存并恢复；接口不回显邮箱或密钥", async ({
+  test("44 项表单只写私密字段，本地校验后保存并恢复；接口不回显邮箱或密钥", async ({
     page,
     isMobile,
   }) => {
@@ -127,7 +127,6 @@ test.describe("站点设置", () => {
       rewardHeartbeat: 20,
       rewardMoment: 20,
       rewardAnniversary: 20,
-      rewardAffinity: 20,
       shopPriceMin: 1,
       shopPriceMax: 1,
       shopListingDays: 1,
@@ -147,7 +146,6 @@ test.describe("站点设置", () => {
       "rewardHeartbeat",
       "rewardMoment",
       "rewardAnniversary",
-      "rewardAffinity",
       "shopPriceMin",
       "shopPriceMax",
       "shopListingDays",

@@ -65,7 +65,6 @@ public static class ApiV1Settings {
         public int RewardHeartbeat { get; set; } = 2;
         public int RewardMoment { get; set; } = 8;
         public int RewardAnniversary { get; set; } = 12;
-        public int RewardAffinity { get; set; } = 5;
         public int ShopPriceMin { get; set; } = 5;
         public int ShopPriceMax { get; set; } = 500;
         public int ShopListingDays { get; set; } = 30;
@@ -120,7 +119,6 @@ public static class ApiV1Settings {
             RewardHeartbeat = site.RewardHeartbeat,
             RewardMoment = site.RewardMoment,
             RewardAnniversary = site.RewardAnniversary,
-            RewardAffinity = site.RewardAffinity,
             ShopPriceMin = site.ShopPriceMin,
             ShopPriceMax = site.ShopPriceMax,
             ShopListingDays = site.ShopListingDays,
@@ -167,7 +165,6 @@ public static class ApiV1Settings {
             site.RewardHeartbeat = request.RewardHeartbeat;
             site.RewardMoment = request.RewardMoment;
             site.RewardAnniversary = request.RewardAnniversary;
-            site.RewardAffinity = request.RewardAffinity;
             site.ShopPriceMin = request.ShopPriceMin;
             site.ShopPriceMax = request.ShopPriceMax;
             site.ShopListingDays = request.ShopListingDays;
@@ -285,7 +282,6 @@ public static class ApiV1Settings {
             Range(errors, request.RewardHeartbeat is < HeartPointRules.MinReward or > HeartPointRules.MaxReward, "rewardHeartbeat", "每日首次想你奖励要在 0 到 20 之间。");
             Range(errors, request.RewardMoment is < HeartPointRules.MinReward or > HeartPointRules.MaxReward, "rewardMoment", "发布点点滴滴奖励要在 0 到 20 之间。");
             Range(errors, request.RewardAnniversary is < HeartPointRules.MinReward or > HeartPointRules.MaxReward, "rewardAnniversary", "发布纪念日奖励要在 0 到 20 之间。");
-            Range(errors, request.RewardAffinity is < HeartPointRules.MinAffinityReward or > HeartPointRules.MaxReward, "rewardAffinity", "心有灵犀答题奖励要在 1 到 20 之间。");
             Range(errors, request.ShopPriceMin is < 1 or > 99999, "shopPriceMin", "心愿最低价格要在 1 到 99999 之间。");
             Range(errors, request.ShopPriceMax is < 1 or > 99999, "shopPriceMax", "心愿最高价格要在 1 到 99999 之间。");
             if (request.ShopPriceMax < request.ShopPriceMin) {
@@ -403,7 +399,6 @@ public static partial class ApiV1Contracts {
         public int RewardHeartbeat { get; init; }
         public int RewardMoment { get; init; }
         public int RewardAnniversary { get; init; }
-        public int RewardAffinity { get; init; }
         public int ShopPriceMin { get; init; }
         public int ShopPriceMax { get; init; }
         public int ShopListingDays { get; init; }

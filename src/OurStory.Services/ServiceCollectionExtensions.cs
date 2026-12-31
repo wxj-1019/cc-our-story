@@ -10,7 +10,6 @@ using OurStory.Core.Models;
 using OurStory.Core.Time;
 using OurStory.Data;
 using OurStory.Services.Accounts;
-using OurStory.Services.Affinity;
 using OurStory.Services.Albums;
 using OurStory.Services.Anniversaries;
 using OurStory.Services.Archives;
@@ -90,7 +89,6 @@ public static class ServiceCollectionExtensions {
         _ = services.AddScoped<ISettingsService, SettingsService>();
         _ = services.AddScoped<IDataArchiveService, DataArchiveService>();
         _ = services.AddScoped<IUserService, UserService>();
-        _ = services.AddScoped<IAffinityService, AffinityService>();
         _ = services.AddScoped<IAnniversaryService, AnniversaryService>();
         _ = services.AddScoped<IAlbumService, AlbumService>();
         _ = services.AddScoped<IAnniversaryRewardService, AnniversaryRewardService>();

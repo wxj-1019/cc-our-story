@@ -10,7 +10,6 @@ using OurStory.Core.Models;
 using OurStory.Core.Time;
 using OurStory.Data;
 using OurStory.Services.Anniversaries;
-using OurStory.Services.Affinity;
 using OurStory.Services.Moments;
 using OurStory.Services;
 using OurStory.Services.Settings;
@@ -195,7 +194,6 @@ public class DemoSeederTests {
             new AnniversaryService(db, clock, TestDoubles.Markdown(), TestDoubles.NoPoints(), TestDoubles.Notifications(), settings),
             new ShopService(db, settings, TestDoubles.NoPoints(), TestDoubles.Notifications(), clock),
             new AttachmentService(new LocalFileStorage(paths, configuration, NullLogger<LocalFileStorage>.Instance), configuration),
-            new AffinityService(db, clock, TestDoubles.Notifications(), TestDoubles.NoPoints(), settings),
             clock);
     }
 

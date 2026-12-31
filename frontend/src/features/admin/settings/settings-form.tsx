@@ -499,8 +499,7 @@ export function SettingsForm({ settings }: { settings: AdminSettingsData }) {
               心意与商城规则
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              四项普通奖励可设为 0–20，答题奖励为
-              1–20；只有男方账号可以编辑这一组。
+              四项普通奖励均可设为 0–20；只有男方账号可以编辑这一组。
             </p>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <NumberField
@@ -533,14 +532,6 @@ export function SettingsForm({ settings }: { settings: AdminSettingsData }) {
                 register={register}
                 error={errors.rewardAnniversary?.message}
                 min={0}
-                max={20}
-              />
-              <NumberField
-                label="心有灵犀答题"
-                name="rewardAffinity"
-                register={register}
-                error={errors.rewardAffinity?.message}
-                min={1}
                 max={20}
               />
               <NumberField
@@ -626,7 +617,6 @@ function formDefaults(settings: AdminSettingsData): SettingsValues {
     rewardHeartbeat: settings.rewardHeartbeat ?? 2,
     rewardMoment: settings.rewardMoment ?? 8,
     rewardAnniversary: settings.rewardAnniversary ?? 12,
-    rewardAffinity: settings.rewardAffinity ?? 5,
     shopPriceMin: settings.shopPriceMin ?? 5,
     shopPriceMax: settings.shopPriceMax ?? 500,
     shopListingDays: settings.shopListingDays ?? 30,

@@ -33,7 +33,6 @@ const coupleTexts = [
   "心动珍藏",
   "在一起",
   "始于",
-  "心有灵犀",
   "花信如期",
   "心意商城",
   "今日恋爱小记",
@@ -139,7 +138,6 @@ describe("HomePage 双人模式", () => {
     const space = screen.getByRole("region", { name: "我们的专属空间" });
     const targets: [RegExp, string][] = [
       [/^点点滴滴/, "/moments"],
-      [/^心有灵犀/, "/affinity"],
       [/^花信如期/, "/cycles"],
       [/^纪念日/, "/anniversaries"],
       [/^心意商城/, "/shop"],
@@ -152,9 +150,6 @@ describe("HomePage 双人模式", () => {
     }
     expect(within(space).getAllByRole("link")).toHaveLength(targets.length);
     expect(within(space).getByText("已经收藏 12 个瞬间")).toBeInTheDocument();
-    expect(
-      within(space).getByText("登录后参与 · 仅限情侣"),
-    ).toBeInTheDocument();
     expect(
       within(space).getByText("登录后查看 · 仅限情侣"),
     ).toBeInTheDocument();
@@ -294,7 +289,7 @@ describe("HomePage 个人模式", () => {
     for (const forbidden of coupleTexts) {
       expect(text).not.toContain(forbidden);
     }
-    for (const href of ["/affinity", "/cycles", "/shop"]) {
+    for (const href of ["/cycles", "/shop"]) {
       expect(container.querySelector(`a[href^='${href}']`)).toBeNull();
     }
 

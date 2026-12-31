@@ -85,26 +85,6 @@ public class OurStoryDbContext(DbContextOptions<OurStoryDbContext> options) : Db
     public DbSet<NotificationSetting> NotificationSettings => Set<NotificationSetting>();
 
     /// <summary>
-    /// 获取心有灵犀题目数据集合
-    /// </summary>
-    public DbSet<AffinityQuestion> AffinityQuestions => Set<AffinityQuestion>();
-
-    /// <summary>
-    /// 获取心有灵犀题目选项数据集合
-    /// </summary>
-    public DbSet<AffinityQuestionOption> AffinityQuestionOptions => Set<AffinityQuestionOption>();
-
-    /// <summary>
-    /// 获取心有灵犀每日题目数据集合
-    /// </summary>
-    public DbSet<AffinityDailyQuestion> AffinityDailyQuestions => Set<AffinityDailyQuestion>();
-
-    /// <summary>
-    /// 获取心有灵犀答案数据集合
-    /// </summary>
-    public DbSet<AffinityAnswer> AffinityAnswers => Set<AffinityAnswer>();
-
-    /// <summary>
     /// 执行模型创建配置
     /// </summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder) {

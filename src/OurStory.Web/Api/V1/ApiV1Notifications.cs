@@ -22,7 +22,6 @@ public static class ApiV1Notifications {
         bool Shop,
         bool MissYou,
         bool Comments,
-        bool Affinity,
         bool Cycle,
         string? EmailAddress,
         string? RemindAt);
@@ -48,7 +47,6 @@ public static class ApiV1Notifications {
                 preferences.Shop,
                 preferences.MissYou,
                 preferences.Comments,
-                preferences.Affinity,
                 preferences.Cycle,
                 !string.IsNullOrWhiteSpace(preferences.EmailAddress),
                 TimeSpan.FromMinutes(preferences.RemindMinutes).ToString(@"hh\:mm")),
@@ -91,7 +89,6 @@ public static class ApiV1Notifications {
             Shop = request.Shop,
             MissYou = request.MissYou,
             Comments = request.Comments,
-            Affinity = request.Affinity,
             Cycle = request.Cycle,
             // 邮箱只写不读：站点没配邮件渠道，或这次留空，都保留服务器上的原值。
             EmailAddress = notifications.IsEmailConfigured && address.Length > 0 ? address : existing.EmailAddress,
@@ -163,7 +160,6 @@ public static partial class ApiV1Contracts {
         bool Shop,
         bool MissYou,
         bool Comments,
-        bool Affinity,
         bool Cycle,
         bool HasEmailAddress,
         string RemindAt);

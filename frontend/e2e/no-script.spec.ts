@@ -456,37 +456,6 @@ test.describe("禁用 JavaScript", () => {
     await expect(calendar).toHaveAccessibleName(/\d{4} 年 .+，农历$/);
   });
 
-  test("心有灵犀：今天的题和答题足迹都能读，答题表单换成一句提示", async ({
-    page,
-  }) => {
-    await signIn(page);
-    const response = await page.goto("/affinity");
-    expect(response?.status()).toBe(200);
-
-    await expect(
-      page.getByRole("heading", { level: 1, name: "心有灵犀" }),
-    ).toBeVisible();
-    // 四个统计数字和今天的题是服务端渲染好的
-    await expect(page.getByText("累计答题")).toBeVisible();
-    await expect(page.getByText("TODAY'S QUESTION")).toBeVisible();
-    // 答题表单不在，换成一句提示；答题足迹照样能读
-    await expect(
-      page.getByRole("button", { name: "提交我的答案" }),
-    ).toHaveCount(0);
-    await expect(page.locator("main noscript .noscript-note")).toContainText(
-      "答题需要启用 JavaScript",
-    );
-    await expect(
-      page.locator("[id^='affinity-history-']").first(),
-    ).toBeVisible();
-
-    const sizes = await page.evaluate(() => ({
-      scroll: document.documentElement.scrollWidth,
-      inner: window.innerWidth,
-    }));
-    expect(sizes.scroll).toBeLessThanOrEqual(sizes.inner);
-  });
-
   test("花信：当前状态、统计、月历和历史都能读，登记按钮收起来", async ({
     page,
   }) => {

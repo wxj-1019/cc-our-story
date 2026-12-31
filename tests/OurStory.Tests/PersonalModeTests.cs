@@ -18,10 +18,8 @@ namespace OurStory.Tests;
 /// <summary>个人记录模式下，情侣专属页面和 API 被隐藏，记录功能保留</summary>
 public class PersonalModeTests {
     [Theory]
-    [InlineData("/affinity")]
     [InlineData("/cycles")]
     [InlineData("/shop")]
-    [InlineData("/admin/affinity")]
     [InlineData("/admin/cycles")]
     [InlineData("/admin/shop")]
     [InlineData("/admin/atmosphere")]
@@ -30,12 +28,10 @@ public class PersonalModeTests {
     [InlineData("/api/push/send")]
     [InlineData("/api/cycle-insight/test")]
     [InlineData("/api/v1/heartbeat")]
-    [InlineData("/api/v1/affinity")]
     [InlineData("/api/v1/cycles")]
     [InlineData("/api/v1/shop")]
     [InlineData("/api/v1/atmosphere")]
     [InlineData("/api/v1/cycle-insight")]
-    [InlineData("/api/v1/admin/affinity")]
     [InlineData("/api/v1/admin/cycles")]
     [InlineData("/api/v1/admin/shop")]
     [InlineData("/api/v1/admin/atmosphere")]

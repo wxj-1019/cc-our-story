@@ -24,7 +24,7 @@ function validSiteBaseUrl(value: string) {
   }
 }
 
-/** 与后端 45 项设置同口径；现有 SMTP 用户名和发送邮箱只给 has 标志，空白输入表示保留。 */
+/** 与后端设置表单字段同口径；现有 SMTP 用户名和发送邮箱只给 has 标志，空白输入表示保留。 */
 export function settingsSchema(
   hasEmailPassword: boolean,
   hasEmailSenderEmail: boolean,
@@ -58,7 +58,6 @@ export function settingsSchema(
       rewardHeartbeat: integer(0, 20),
       rewardMoment: integer(0, 20),
       rewardAnniversary: integer(0, 20),
-      rewardAffinity: integer(1, 20),
       shopPriceMin: integer(1, 99999),
       shopPriceMax: integer(1, 99999),
       shopListingDays: integer(1, 3650),

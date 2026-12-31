@@ -69,30 +69,47 @@ public class MigrationTests {
     }
 
     [Fact]
-    public async Task 心有灵犀迁移会建立每日和答案唯一约束() {
+    public async Task 心有灵犀下线迁移会删掉四张表和通知里的心有灵犀开关() {
         await using var connection = new SqliteConnection("DataSource=:memory:");
         await connection.OpenAsync();
         await using var db = new OurStoryDbContext(
             new DbContextOptionsBuilder<OurStoryDbContext>().UseSqlite(connection).Options);
+
+        // 先停在下线之前的最后一个版本：那时四张表和通知开关都还在。
+        await db.Database.MigrateAsync("20260902090000_AddCycleNotificationSetting");
+        Assert.Equal(
+            ["affinity_answers", "affinity_daily_questions", "affinity_question_options", "affinity_questions"],
+            await AffinityTablesAsync(db));
+        Assert.Contains("Affinity", await NotificationColumnsAsync(db));
+
         await db.Database.MigrateAsync();
 
-        var boy = new User { UserName = "boy-affinity", Role = UserRole.Boy, PasswordHash = "test" };
-        _ = db.Users.Add(boy);
-        _ = await db.SaveChangesAsync();
-        var daily = new AffinityDailyQuestion {
-            Day = "2026-08-20",
-            QuestionText = "测试题目",
-            Category = "日常",
-            OptionsJson = "[\"一\",\"二\"]"
-        };
-        _ = db.AffinityDailyQuestions.Add(daily);
-        _ = await db.SaveChangesAsync();
+        Assert.Empty(await AffinityTablesAsync(db));
+        var columns = await NotificationColumnsAsync(db);
+        Assert.DoesNotContain("Affinity", columns);
+        Assert.Contains("Cycle", columns);
+    }
 
-        db.AffinityAnswers.AddRange(
-            new AffinityAnswer { DailyQuestionId = daily.Id, UserId = boy.Id, Role = UserRole.Boy, SelectedOptionIndexesJson = "[0]" },
-            new AffinityAnswer { DailyQuestionId = daily.Id, UserId = boy.Id, Role = UserRole.Boy, SelectedOptionIndexesJson = "[1]" });
+    private static async Task<List<string>> AffinityTablesAsync(OurStoryDbContext db) {
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'affinity_%' ORDER BY name";
+        return await ReadAsync(command);
+    }
 
-        _ = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+    private static async Task<List<string>> NotificationColumnsAsync(OurStoryDbContext db) {
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText = "PRAGMA table_info(notification_settings)";
+        return await ReadAsync(command, 1);
+    }
+
+    private static async Task<List<string>> ReadAsync(System.Data.Common.DbCommand command, int ordinal = 0) {
+        var values = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync()) {
+            values.Add(reader.GetString(ordinal));
+        }
+
+        return values;
     }
 
     [Fact]

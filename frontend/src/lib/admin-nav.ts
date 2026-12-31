@@ -9,7 +9,6 @@ import {
   LayoutDashboard,
   MessageCircleHeart,
   Settings,
-  Sparkles,
   Store,
   UsersRound,
   type LucideIcon,
@@ -36,13 +35,6 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     href: "/admin/anniversaries",
     label: "纪念日",
     icon: CalendarHeart,
-    ready: true,
-  },
-  {
-    href: "/admin/affinity",
-    label: "心有灵犀",
-    icon: Sparkles,
-    coupleOnly: true,
     ready: true,
   },
   {

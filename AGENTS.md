@@ -5,7 +5,7 @@
 ## 项目是什么
 
 - 两个人的私人站点「心与君」（仓库与部署标识仍是 `cc-our-story`）：Next.js 16 前台全站（`frontend/`）+ .NET 10 后端（`src/`）+ SQLite（数据卷）+ 单机 Docker Compose（`web` / `frontend` / `gateway`）。
-- 特性主线：全站一套天气系统（晴/多云/雾/雨/雪/雷暴 × 晨昏夜 × 强度 × 风速，落到真实内容上）+ 统一材质与微交互 + 记录/纪念日/照片墙/年度回顾/心意商城/心有灵犀/花信如期/搜索/留言。
+- 特性主线：全站一套天气系统（晴/多云/雾/雨/雪/雷暴 × 晨昏夜 × 强度 × 风速，落到真实内容上）+ 统一材质与微交互 + 记录/纪念日/照片墙/年度回顾/心意商城/花信如期/搜索/留言。
 - 线上：`http://49.234.190.85`（`/opt/cc-our-story`，当前基线见 `docs/DONE.md` 最新记录）。
 
 ## 必读文档
@@ -65,7 +65,7 @@ node scripts/check-docs.mjs
 node scripts/check-docs.mjs --write
 
 # 前端（frontend/）
-npx vitest run src            # 单元/组件测试（基线：117 个文件 / 1566 用例）
+npx vitest run src            # 单元/组件测试（基线：112 个文件 / 1541 用例）
 npx tsc --noEmit -p tsconfig.json
 npx eslint src
 npx prettier --check src
@@ -100,4 +100,5 @@ DOTNET_CLI_HOME=/d/A_project/.dotnet-home NUGET_PACKAGES=/d/A_project/.nuget/pac
 - 线上数据改动（设置、纪念日、账号）走 SQLite 前必须先跑备份；设置表有内存缓存，改完 `docker compose restart web`。
 - 账号密码重置用官方维护命令：`docker compose exec -T web dotnet OurStory.Web.dll --reset-password <用户名>`。
 - 登录相关文案统一用「密码」，不用「口令」（2026-12-31 全站改名，历史文档除外）。
+- 「心有灵犀」已于 2027-01-01 整体下线（代码已删，迁移 `RemoveAffinity` 删表）。网关 `NEXT_ROUTES` 里的 `/affinity` 要保留：Next 用它把旧地址重定向到首页，删掉这条旧链接就会落到后端变 404。
 - 保持视觉一致、相册的独特性与全站天气氛围；无障碍（对比度、键盘、减少动态、无 JS）是硬约束。
