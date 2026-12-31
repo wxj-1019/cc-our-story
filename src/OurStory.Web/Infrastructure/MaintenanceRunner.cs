@@ -121,7 +121,7 @@ public static class MaintenanceRunner {
     private static void PrintHelp() {
         Console.WriteLine("""
 
-            CC Our Story
+            心与君
 
             直接启动站点：
               OurStory.Web

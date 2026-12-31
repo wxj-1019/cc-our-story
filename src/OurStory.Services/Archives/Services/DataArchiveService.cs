@@ -134,7 +134,7 @@ internal sealed partial class DataArchiveService(
             cancellationToken);
 
         var readme = $"""
-            # CC Our Story 内容导出
+            # 心与君 内容导出
 
             这个目录不依赖 cc-our-story 也能阅读。
             - moments/<年份>/：每条点点滴滴一个 Markdown 文件，文件头记录标题、日期、心情、地点、状态和封面。
@@ -186,7 +186,7 @@ internal sealed partial class DataArchiveService(
             var help = archive.CreateEntry("README.txt");
             await using var writer = new StreamWriter(help.Open(), new UTF8Encoding(false));
             await writer.WriteAsync("""
-                CC Our Story 完整备份
+                心与君 完整备份
 
                 ourstory.db 是站点运行中通过 SQLite 在线备份接口生成的一致性副本。
                 uploads/ 是上传的原始图片；keys/ 是数据保护密钥；ourstory.json 是运行配置。

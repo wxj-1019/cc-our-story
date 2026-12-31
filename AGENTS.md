@@ -1,10 +1,10 @@
-# AGENTS.md · CC Our Story 项目协作说明
+# AGENTS.md · 心与君（CC Our Story）项目协作说明
 
 给在本仓库工作的代码代理（以及未来的自己）看的说明。**做任何迭代前先读本文件与 [`docs/TODO.md`](docs/TODO.md)。**
 
 ## 项目是什么
 
-- 两个人的私人站点「CC Our Story」：Next.js 16 前台全站（`frontend/`）+ .NET 10 后端（`src/`）+ SQLite（数据卷）+ 单机 Docker Compose（`web` / `frontend` / `gateway`）。
+- 两个人的私人站点「心与君」（仓库与部署标识仍是 `cc-our-story`）：Next.js 16 前台全站（`frontend/`）+ .NET 10 后端（`src/`）+ SQLite（数据卷）+ 单机 Docker Compose（`web` / `frontend` / `gateway`）。
 - 特性主线：全站一套天气系统（晴/多云/雾/雨/雪/雷暴 × 晨昏夜 × 强度 × 风速，落到真实内容上）+ 统一材质与微交互 + 记录/纪念日/照片墙/年度回顾/心意商城/心有灵犀/花信如期/搜索/留言。
 - 线上：`http://49.234.190.85`（`/opt/cc-our-story`，当前基线见 `docs/DONE.md` 最新记录）。
 
@@ -97,6 +97,7 @@ DOTNET_CLI_HOME=/d/A_project/.dotnet-home NUGET_PACKAGES=/d/A_project/.nuget/pac
 ## 注意
 
 - 不要提交 `.zcode/`（代理工作区）。
+- 站点名「心与君」，标识「信珺」印章：`frontend/src/components/layout/brand.tsx`，两字字体子集在 `frontend/public/fonts/`，标签页与应用图标在 `frontend/public/assets/icons/` 和 `frontend/src/app/favicon.ico`，后端 `src/OurStory.Web/wwwroot` 留有同款副本。改标识要这几处一起改；仓库目录、compose 项目名、数据卷、服务器目录和 `OurStory.*` 命名空间**不随站名改**。
 - 线上数据改动（设置、纪念日、账号）走 SQLite 前必须先跑备份；设置表有内存缓存，改完 `docker compose restart web`。
 - 账号口令重置用官方维护命令：`docker compose exec -T web dotnet OurStory.Web.dll --reset-password <用户名>`。
 - 保持视觉一致、相册的独特性与全站天气氛围；无障碍（对比度、键盘、减少动态、无 JS）是硬约束。

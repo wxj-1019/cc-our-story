@@ -41,7 +41,18 @@ export async function generateMetadata(): Promise<Metadata> {
     description: site.description,
     manifest: "/manifest.webmanifest",
     icons: {
+      // 标签页实际显示 16/32px：各给一张自己的位图，浏览器不必把大图缩小。
       icon: [
+        {
+          url: "/assets/icons/icon-16.png",
+          sizes: "16x16",
+          type: "image/png",
+        },
+        {
+          url: "/assets/icons/icon-32.png",
+          sizes: "32x32",
+          type: "image/png",
+        },
         {
           url: "/assets/icons/icon-192.png",
           sizes: "192x192",
@@ -61,9 +72,10 @@ export async function generateMetadata(): Promise<Metadata> {
         },
       ],
     },
+    // 添加到主屏幕后的名字跟着站点名称走，后台改名不用再改这里。
     appleWebApp: {
       capable: true,
-      title: "Our Story",
+      title: site.title,
       statusBarStyle: "black-translucent",
     },
     robots: site.membersOnly ? { index: false, follow: false } : undefined,

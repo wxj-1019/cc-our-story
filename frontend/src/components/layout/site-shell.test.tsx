@@ -126,8 +126,8 @@ describe("SiteShell 导航", () => {
   it("图标按钮都有可读名称；站点名链接的名称就是屏幕上看得见的文字", () => {
     renderShell(bootstrap());
     // 读出来的名称要和看得见的文字对得上（WCAG 2.5.3），所以站点链接不另起 aria-label，
-    // 名称直接取自内容：图标上的「CC」加站点名。
-    const brand = screen.getByRole("link", { name: /^CC\s*CC$/ });
+    // 名称直接取自内容：印章上的「信珺」加站点名。
+    const brand = screen.getByRole("link", { name: /^信珺\s*CC$/ });
     expect(brand).toHaveAttribute("href", "/");
     expect(brand).not.toHaveAttribute("aria-label");
     expect(screen.getByRole("link", { name: "搜索记录" })).toHaveAttribute(

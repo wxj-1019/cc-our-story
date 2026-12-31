@@ -44,7 +44,7 @@ public class LoginModel(IUserService users, ISettingsService settingsService) : 
     /// <summary>
     /// 获取或设置 SiteTitle
     /// </summary>
-    public string SiteTitle { get; private set; } = "CC Our Story";
+    public string SiteTitle { get; private set; } = "心与君";
 
     /// <summary>
     /// 处理 GET 请求

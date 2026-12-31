@@ -88,7 +88,10 @@ public class DataArchiveServiceTests {
             Assert.False(comments.RootElement[0].TryGetProperty("visitorHash", out _));
 
             var site = File.ReadAllText(Path.Combine(destination, "site.json"));
-            Assert.Contains("CC Our Story", site);
+            // JSON 里的中文是转义存的，解析后再和出厂默认的站点名比。
+            Assert.Equal(
+                new SiteSettings().SiteTitle,
+                JsonDocument.Parse(site).RootElement.GetProperty("siteTitle").GetString());
             Assert.DoesNotContain("Password", site, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("Secret", site, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("Vapid", site, StringComparison.OrdinalIgnoreCase);

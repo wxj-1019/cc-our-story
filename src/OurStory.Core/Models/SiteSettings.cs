@@ -14,7 +14,7 @@ public class SiteSettings {
     /// <summary>
     /// 获取或设置 SiteTitle
     /// </summary>
-    public string SiteTitle { get; set; } = "CC Our Story";
+    public string SiteTitle { get; set; } = "心与君";
 
     /// <summary>
     /// 获取或设置 SiteDescription

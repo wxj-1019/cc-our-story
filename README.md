@@ -1,4 +1,6 @@
-# ❤️ CC Our Story 情侣空间
+# ❤️ 心与君 · 情侣空间
+
+> 本仓库是 [keeleycenc/cc-our-story](https://github.com/keeleycenc/cc-our-story)（MIT）的个人定制版：线上站点名「心与君」，标识「信珺」。下文的产品说明、截图和部署步骤沿用上游。
 
 <p align="center">
   <strong>把两个人的心动、回忆和约定，写进属于自己的小宇宙</strong>

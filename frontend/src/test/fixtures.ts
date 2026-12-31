@@ -95,7 +95,7 @@ export function home(overrides: Partial<Home> = {}): Home {
   return {
     ok: true,
     site: {
-      title: "CC Our Story",
+      title: "心与君",
       description: "两个人的小宇宙",
       personalMode: false,
       homeSentence: "日子慢慢过，故事慢慢写。",
