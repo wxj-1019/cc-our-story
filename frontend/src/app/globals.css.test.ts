@@ -5800,6 +5800,38 @@ describe("首页天气卡宽屏停靠", () => {
     expect(rule.declarations.has("opacity")).toBe(false);
     expect(rule.declarations.has("background")).toBe(false);
   });
+
+  it("停靠以后首页宽屏的天体挪到 hero 左侧留白（右上角会被卡片整个盖住）：只改 x、断点与停靠一致、不碰晨昏、不在 @layer 里", () => {
+    const selector =
+      'body:has(.home-weather-slot) .weather-backdrop .weather-scene-frame:not([data-scene-phase="dawn"]):not([data-scene-phase="dusk"])';
+    const rules = parsedRules.filter((rule) =>
+      rule.selectors.includes(selector),
+    );
+    expect(rules).toHaveLength(1);
+    const rule = rules[0]!;
+    expect(rule.media).toContain("@media screen and (min-width: 80rem)");
+    // 不在 @layer 里：组件层里白天 78% / 夜晚 76% 各自设置的 --celestial-x 都要被压过。
+    expect(rule.media.some((m) => m.startsWith("@layer"))).toBe(false);
+    const x = Number(
+      /([\d.]+)%/.exec(rule.declarations.get("--celestial-x")!)![1],
+    );
+    // 1280 宽时卡片左缘约在 75%：日轮（≈8% 宽）连同光晕都要整个露在卡片左侧。
+    expect(x).toBeLessThanOrEqual(30);
+    // 只改 x：高度仍是白天 24% / 夜晚 26%（月亮略低一点）。
+    expect(rule.declarations.has("--celestial-y")).toBe(false);
+    // 晨昏的低太阳（左 16% / 右 84%，y≈52%）本来就露在卡片外，不能被挪走。
+    expect(selector).toContain(':not([data-scene-phase="dawn"])');
+    expect(selector).toContain(':not([data-scene-phase="dusk"])');
+    // 非首页（没有 .home-weather-slot）的天体位置不变。
+    expect(
+      mergedDeclarations(".weather-scene-frame").get("--celestial-x"),
+    ).toBe("78%");
+    expect(
+      mergedDeclarations('.weather-scene-frame[data-scene-day="night"]').get(
+        "--celestial-x",
+      ),
+    ).toBe("76%");
+  });
 });
 
 describe("阴天的层状云带与质感", () => {
@@ -6561,5 +6593,269 @@ describe("阴天云幕拟真（第 14 轮）", () => {
       }
       expect(rulesFor(selector, { unlayered: true })).toEqual([]);
     }
+  });
+});
+
+describe("晴天质感（第 17 轮，参照 Apple Weather）", () => {
+  const frame = (selector: string) => mergedDeclarations(selector);
+  const hueSat = (hex: string) => {
+    const [r, g, b] = parseHexChannels(hex).map((v) => v / 255);
+    const max = Math.max(r!, g!, b!);
+    const min = Math.min(r!, g!, b!);
+    const delta = max - min;
+    const hue =
+      delta === 0
+        ? 0
+        : max === r
+          ? ((g! - b!) / delta) % 6
+          : max === g
+            ? (b! - r!) / delta + 2
+            : (r! - g!) / delta + 4;
+    return { h: (hue * 60 + 360) % 360, s: max === 0 ? 0 : delta / max };
+  };
+  const lum = (hex: string) => relativeLuminance(parseHexChannels(hex));
+
+  it("晴空是「上深下亮」：天顶是饱和的天蓝（与阴天天顶最亮相反），地平线是接近灰白的霾；中段 50% 处就转到地平线色", () => {
+    const clear = frame(
+      '.weather-scene-frame[data-scene-condition="clear"][data-scene-phase="day"]',
+    );
+    const top = clear.get("--sky-top")!;
+    const mid = clear.get("--sky-mid")!;
+    const horizon = clear.get("--sky-horizon")!;
+    expect(lum(top)).toBeLessThan(lum(mid));
+    expect(lum(mid)).toBeLessThan(lum(horizon));
+    // 天顶：蓝（200–220°）、饱和度 ≥ 0.5；地平线：饱和度 ≤ 0.12。
+    expect(hueSat(top).h).toBeGreaterThanOrEqual(200);
+    expect(hueSat(top).h).toBeLessThanOrEqual(220);
+    expect(hueSat(top).s).toBeGreaterThanOrEqual(0.5);
+    expect(hueSat(horizon).s).toBeLessThanOrEqual(0.12);
+    // 天顶仍要留给深色文字：亮度不低于 0.38（面纱再提亮一档后 ≥ 0.45）。
+    expect(lum(top)).toBeGreaterThanOrEqual(0.38);
+    const sky = clear.get("--weather-sky")!;
+    expect(sky).toContain("var(--sky-top) 0%");
+    expect(sky).toContain("var(--sky-mid) 50%");
+    expect(sky).toContain("var(--sky-horizon) 100%");
+    // 深色站点有自己的晴天规则（天顶红通道 < 40 已由深色测试覆盖），且不继承浅色的 --weather-sky 以外的值。
+    const dark = frame(
+      '[data-theme="dark"] .weather-scene-frame[data-scene-condition="clear"][data-scene-phase="day"]',
+    );
+    expect(dark.has("--sky-top")).toBe(true);
+    expect(dark.get("--sky-top")).not.toBe(top);
+  });
+
+  it("太阳：暖核收成一小团、日轮是实心白核 + 很快收掉的暖边；深色站点的太阳用偏橙的暖色，被面纱压暗后仍是暖的", () => {
+    const base = frame(".weather-scene-frame");
+    for (const name of ["--light-warm", "--light-halo", "--light-ray"]) {
+      expect(base.get(name)).toContain("light-dark(");
+    }
+    // 深色档：偏橙（红明显大于蓝）。
+    const darkWarm = base
+      .get("--light-warm")!
+      .split("rgb(")
+      .at(-1)!
+      .match(/\d+/g)!
+      .slice(0, 3)
+      .map(Number);
+    const [r, , b] = darkWarm;
+    expect(r! - b!).toBeGreaterThanOrEqual(60);
+    const corona = frame(".weather-sun-corona").get("background")!;
+    expect(corona).toContain("var(--light-warm) 0%");
+    const haloStop = Number(/var\(--light-halo\) (\d+)%/.exec(corona)![1]);
+    expect(haloStop).toBeLessThanOrEqual(20);
+    const fadeStop = Number(/transparent (\d+)%/.exec(corona)!.at(-1)![1]);
+    expect(fadeStop).toBeLessThanOrEqual(62);
+    // 日轮：三处（分层规则、背板未分层规则、静态日轮）都是「白核到 48%，84% 处收干净」；
+    // 深色站点是金色日轮（象牙 → 琥珀），被深色面纱压过仍是暖的，而不是一枚灰币。
+    const coreGradient = (value: string) => {
+      expect(value).toContain("light-dark(#ffffff, #fff1cf) 0%");
+      expect(value).toContain("light-dark(#ffffff, #ffe6ae) 48%");
+      expect(value).toContain("transparent 84%");
+    };
+    coreGradient(frame(".weather-sun-core").get("background")!);
+    coreGradient(
+      mergedDeclarations(".weather-backdrop .weather-sun-core", {
+        unlayered: true,
+      }).get("background")!,
+    );
+    coreGradient(
+      mergedDeclarations(".weather-static-sun::after").get("background")!,
+    );
+    // 太阳一侧的暖光纱盖在日轮上面：浅色晴天 ≤ 0.25，否则白核会被染成米黄。
+    const veil = mergedDeclarations(
+      'body:has(.weather-backdrop .weather-scene[data-weather-scene="clear"]:not([data-day="false"]))',
+      { unlayered: true },
+    );
+    expect(
+      Number(/\/ ([\d.]+)\)/.exec(veil.get("--weather-veil-glow")!)![1]),
+    ).toBeLessThanOrEqual(0.25);
+  });
+
+  it("日轮不再被呼吸动画压暗：日轮关键帧透明度 ≥ 0.9，光晕 0.62–0.86，两层分开挂、相位错开；都只在 no-preference + animated", () => {
+    const animated = (selector: string) =>
+      mergedDeclarations(selector, {
+        media: "prefers-reduced-motion: no-preference",
+      });
+    const core = animated(
+      '.weather-scene[data-animated="true"] .weather-sun-core',
+    ).get("animation")!;
+    expect(core).toContain("weather-sun-core-breathe");
+    const corona = animated(
+      '.weather-scene[data-animated="true"] .weather-sun-corona',
+    ).get("animation")!;
+    expect(corona).toContain("weather-light-breathe");
+    expect(corona).not.toContain("weather-sun-core-breathe");
+    const coreKf = keyframeStops("weather-sun-core-breathe");
+    for (const stop of coreKf.list) {
+      expect([...stop.declarations.keys()].sort()).toEqual([
+        "opacity",
+        "transform",
+      ]);
+      expect(
+        Number(/([\d.]+)\)$/.exec(stop.declarations.get("opacity")!)![1]),
+      ).toBeGreaterThanOrEqual(0.9);
+    }
+    const haloKf = keyframeStops("weather-light-breathe");
+    const lows = haloKf.list.map((stop) =>
+      Number(/([\d.]+)\)$/.exec(stop.declarations.get("opacity")!)![1]),
+    );
+    expect(Math.min(...lows)).toBeGreaterThanOrEqual(0.6);
+    expect(Math.max(...lows)).toBeLessThanOrEqual(0.9);
+    for (const stop of haloKf.list) {
+      expect(stop.declarations.has("translate")).toBe(false);
+      expect([...stop.declarations.keys()]).toEqual(
+        expect.arrayContaining(["transform"]),
+      );
+      expect(
+        [...stop.declarations.keys()].every((k) =>
+          ["transform", "opacity"].includes(k),
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it("晴天唯一的云是一丝高卷云：扁长、不用 blur、积云的亮团与阴影伪元素都关掉；:is() 里不写伪元素（浏览器会整条丢弃）", () => {
+    const wisp = mergedDeclarations(
+      ":is(.weather-cloud-clear, .weather-static-clear-day .weather-static-cloud)",
+    );
+    expect(wisp.get("filter")).toBe("none");
+    expect(wisp.get("border-radius")).toBe("0");
+    expect(wisp.get("background")).toContain("radial-gradient");
+    expect(wisp.get("background")).toContain("var(--cloud-hi)");
+    const height = Number(/([\d.]+)rem/.exec(wisp.get("height")!)![1]);
+    const width = Number(/([\d.]+)rem/.exec(wisp.get("width")!)![1]);
+    expect(width / height).toBeGreaterThanOrEqual(3);
+    // 伪元素必须真的关掉。
+    const off = rulesFor(".weather-cloud-clear::before");
+    expect(off.length).toBeGreaterThan(0);
+    for (const selector of [
+      ".weather-cloud-clear::before",
+      ".weather-cloud-clear::after",
+      ".weather-static-clear-day .weather-static-cloud::before",
+      ".weather-static-clear-day .weather-static-cloud::after",
+    ]) {
+      expect(mergedDeclarations(selector).get("content")).toBe("none");
+    }
+    // 背板里卷云也按视口缩放且没有 blur。
+    const backdrop = mergedDeclarations(
+      ".weather-backdrop .weather-cloud-clear",
+      { unlayered: true },
+    );
+    expect(backdrop.get("filter")).toBe("none");
+    expect(backdrop.get("width")).toContain("vw");
+    // 回归护栏：:is() / :where() 的参数里出现伪元素，浏览器会把整条选择器丢掉（第 17 轮踩过）。
+    const pseudoInIs = parsedRules.flatMap((rule) =>
+      rule.selectors.filter(
+        (s) => /:is\([^)]*::/.test(s) || /:where\([^)]*::/.test(s),
+      ),
+    );
+    expect(pseudoInIs).toEqual([]);
+    // 高卷云的漂移只动 transform，且只在 no-preference + animated 下。
+    const drift = mergedDeclarations(
+      '.weather-scene.weather-scene-clear[data-animated="true"] .weather-cloud-clear',
+      { media: "prefers-reduced-motion: no-preference" },
+    ).get("animation")!;
+    expect(drift).toContain("weather-cirrus-drift");
+    for (const stop of keyframeStops("weather-cirrus-drift").list) {
+      expect([...stop.declarations.keys()]).toEqual(["transform"]);
+    }
+  });
+
+  it("夜空更蓝但亮度不变（夜纱托住深色文字）；远处星场 ≥ 14 颗、近星有光晕；星场与月晕的动画只动 opacity / transform", () => {
+    const night = frame('.weather-scene-frame[data-scene-day="night"]');
+    const top = night.get("--sky-top")!;
+    const mid = night.get("--sky-mid")!;
+    const horizon = night.get("--sky-horizon")!;
+    expect(lum(top)).toBeLessThan(lum(mid));
+    expect(lum(mid)).toBeLessThan(lum(horizon));
+    for (const hex of [top, mid, horizon]) {
+      const [r, , b] = parseHexChannels(hex);
+      expect(b - r).toBeGreaterThanOrEqual(30);
+      expect(hueSat(hex).h).toBeGreaterThanOrEqual(215);
+      expect(hueSat(hex).h).toBeLessThanOrEqual(225);
+    }
+    // 亮度预算：三档都在以前的 ±0.004 内。
+    expect(
+      Math.abs(lum(top) - relativeLuminance([20, 35, 62])),
+    ).toBeLessThanOrEqual(0.004);
+    expect(
+      Math.abs(lum(mid) - relativeLuminance([32, 55, 87])),
+    ).toBeLessThanOrEqual(0.004);
+    expect(
+      Math.abs(lum(horizon) - relativeLuminance([54, 80, 112])),
+    ).toBeLessThanOrEqual(0.005);
+    const stars = frame(".weather-stars-far").get("background-image")!;
+    expect(stars.split("radial-gradient(").length - 1).toBeGreaterThanOrEqual(
+      14,
+    );
+    expect(frame(".weather-star").get("box-shadow")).toContain("8px");
+    for (const [name, keys] of [
+      ["weather-starlight-far", ["opacity"]],
+      ["weather-moon-halo", ["opacity", "transform"]],
+    ] as Array<[string, string[]]>) {
+      for (const stop of keyframeStops(name).list) {
+        expect(
+          [...stop.declarations.keys()].every((k) => keys.includes(k)),
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("晨昏：渐变中点提前（浅色 38% / 深色 50%），黄昏天顶与中段都更亮（浅色）/ 中段更暗（深色）", () => {
+    for (const phase of ["dawn", "dusk"]) {
+      const sky = frame(
+        `.weather-scene-frame[data-scene-day="day"][data-scene-phase="${phase}"]`,
+      ).get("--weather-sky")!;
+      expect(sky).toContain("var(--sky-mid) light-dark(38%, 50%)");
+    }
+    const dusk = frame(
+      '.weather-scene-frame[data-scene-day="day"][data-scene-phase="dusk"]',
+    );
+    const [lightTop, darkTop] = dusk.get("--sky-top")!.match(/#[0-9a-f]{6}/g)!;
+    const [lightMid, darkMid] = dusk.get("--sky-mid")!.match(/#[0-9a-f]{6}/g)!;
+    // 浅色：天顶 / 中段都提亮（基线 #5c6a98 / #b48fa4）。
+    expect(lum(lightTop!)).toBeGreaterThan(lum("#5c6a98"));
+    expect(lum(lightMid!)).toBeGreaterThan(lum("#b48fa4"));
+    // 深色：中段更暗（基线 #6a5078），天顶不动。
+    expect(lum(darkMid!)).toBeLessThan(lum("#6a5078"));
+    expect(darkTop).toBe("#2b2f58");
+    // 深色晨昏的地平线也要压暗一档：视口最底部（纪念日日历副标题）落在地平线色上，
+    // 以前的 #b6806c / #a8807e 经深色面纱压过仍有 4.4:1。
+    const horizonOf = (phase: string) =>
+      frame(
+        `.weather-scene-frame[data-scene-day="day"][data-scene-phase="${phase}"]`,
+      )
+        .get("--sky-horizon")!
+        .match(/#[0-9a-f]{6}/g)!;
+    expect(lum(horizonOf("dusk").at(-1)!)).toBeLessThan(lum("#b6806c"));
+    expect(lum(horizonOf("dawn").at(-1)!)).toBeLessThan(lum("#a8807e"));
+    // 深色黎明的上段 / 中段也要压暗：hero 副标题落在 y≈29%，正处在天顶→中段的过渡里，
+    // 中点提前到 50% 以后旧的 #26395a / #4d5a82 只剩 4.37:1。
+    const dawn = frame(
+      '.weather-scene-frame[data-scene-day="day"][data-scene-phase="dawn"]',
+    );
+    const [, dawnDarkTop] = dawn.get("--sky-top")!.match(/#[0-9a-f]{6}/g)!;
+    const [, dawnDarkMid] = dawn.get("--sky-mid")!.match(/#[0-9a-f]{6}/g)!;
+    expect(lum(dawnDarkTop!)).toBeLessThan(lum("#26395a"));
+    expect(lum(dawnDarkMid!)).toBeLessThan(lum("#4d5a82"));
   });
 });

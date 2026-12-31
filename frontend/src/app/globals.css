@@ -700,9 +700,13 @@
     --cloud-hi: rgb(255 255 255 / 0.92);
     --cloud-body: rgb(232 240 248 / 0.8);
     --cloud-shade: rgb(122 146 178 / 0.25);
-    --light-warm: rgb(255 244 212 / 0.62);
-    --light-halo: rgb(255 232 180 / 0.24);
-    --light-ray: rgb(255 244 214 / 0.22);
+    /*
+     * 太阳三色（暖核 / 光晕 / 光线）：浅色站点是淡金黄；深色站点的天色是深蓝，同样的黄叠上去会发绿发灰，
+     * 所以换成偏橙的暖色，被面纱压暗后仍然读成一颗暖色的太阳，而不是一枚灰碟。
+     */
+    --light-warm: light-dark(rgb(255 238 196 / 0.66), rgb(255 214 150 / 0.56));
+    --light-halo: light-dark(rgb(255 228 170 / 0.22), rgb(255 196 130 / 0.22));
+    --light-ray: light-dark(rgb(255 240 206 / 0.22), rgb(255 214 160 / 0.2));
     --star-color: #f5f9ff;
     --star-glow: rgb(176 212 255 / 0.66);
     --moon-face: #f6f1dc;
@@ -727,6 +731,24 @@
     --fog-soft: light-dark(rgb(248 250 253 / 0.62), rgb(202 216 234 / 0.28));
     --storm-glow: rgb(196 212 240 / 0.24);
     overflow: hidden;
+  }
+
+  /*
+   * 晴天白天（浅色站点，第 17 轮）：真实晴空是「天顶最深最蓝、越靠地平线越浅越白」——看向地平线时视线穿过的大气更厚，
+   * 散射光更多更白。天顶给足饱和度（亮度仍要留给深色文字），地平线是略带暖调的灰白霾；太阳一侧的大片暖光收小一点，
+   * 蓝色才留得住。深色站点有自己的规则（见 [data-theme="dark"]，特异性更高）。
+   */
+  .weather-scene-frame[data-scene-condition="clear"][data-scene-phase="day"] {
+    --sky-top: #72ade6;
+    --sky-mid: #acd1f2;
+    --sky-horizon: #e9f0f4;
+    --sky-glow: rgb(255 247 226 / 0.46);
+    --weather-sky: linear-gradient(
+      180deg,
+      var(--sky-top) 0%,
+      var(--sky-mid) 50%,
+      var(--sky-horizon) 100%
+    );
   }
 
   /*
@@ -1744,9 +1766,13 @@
     --weather-night-opacity: 1;
     --celestial-x: 76%;
     --celestial-y: 26%;
-    --sky-top: #14233e;
-    --sky-mid: #203757;
-    --sky-horizon: #365070;
+    /*
+     * 夜空（第 17 轮）：三档亮度基本不动（浅色站点的夜纱要靠它托住深色文字），只把色相推向更纯的深蓝——
+     * 以前偏灰，夜纱一盖就是一片死板的灰蓝；现在透过夜纱仍能读出「夜里的蓝天」。
+     */
+    --sky-top: #101f44;
+    --sky-mid: #1c3462;
+    --sky-horizon: #325080;
     --sky-glow: rgb(150 184 236 / 0.2);
     --cloud-hi: rgb(178 198 228 / 0.52);
     --cloud-body: rgb(96 118 150 / 0.58);
@@ -1892,7 +1918,8 @@
       var(--shaft-color) 0%,
       transparent 70%
     );
-    opacity: 0.8;
+    /* 第 17 轮：光带淡一档（0.8 → 0.6），晴空里不再读成一条斜着的灰带。 */
+    opacity: 0.6;
     transform: translateX(-50%) rotate(var(--shaft-rotate, 22deg))
       translateX(var(--shaft-offset, 0rem));
   }
@@ -2167,11 +2194,12 @@
   .weather-sun-corona {
     width: 23rem;
     margin: -11.5rem 0 0 -11.5rem;
+    /* 第 17 轮：暖核只占 16% 半径、光晕 60% 处收干净——以前暖团铺到 32%、晕到 70%，整片天被冲成米黄，太阳反而没了。 */
     background: radial-gradient(
       circle,
       var(--light-warm) 0%,
-      var(--light-halo) 32%,
-      transparent 70%
+      var(--light-halo) 16%,
+      transparent 60%
     );
     opacity: calc(var(--weather-opacity) * 0.85);
   }
@@ -2216,14 +2244,17 @@
   .weather-sun-core {
     width: 5rem;
     margin: -2.5rem 0 0 -2.5rem;
+    /* 实心白核占 40% 半径，外面是一圈很快收掉的暖边：读成一颗清晰的日轮，而不是一团糊开的黄雾。 */
     background: radial-gradient(
       circle at 46% 44%,
-      #fffdf5 0%,
-      #fff4d4 42%,
-      rgb(255 228 164 / 0.42) 66%,
-      transparent 74%
+      light-dark(#ffffff, #fff1cf) 0%,
+      light-dark(#ffffff, #ffe6ae) 48%,
+      light-dark(#fff3d0, #ffd28a) 60%,
+      light-dark(rgb(255 226 150 / 0.8), rgb(255 190 110 / 0.9)) 68%,
+      rgb(255 214 128 / 0.2) 76%,
+      transparent 84%
     );
-    box-shadow: 0 0 24px 6px rgb(255 240 198 / 0.3);
+    box-shadow: 0 0 28px 6px rgb(255 228 160 / 0.38);
     opacity: calc(var(--weather-opacity) * 0.92);
   }
 
@@ -2286,43 +2317,108 @@
     );
   }
 
+  /*
+   * 远处星场（静态，不闪）：两档——十几颗看得清的 1–1.4px 星，加一层更小更淡的 0.6–0.8px 星尘，
+   * 位置错落、亮度不一，读出「星星有远有近」；以前只有 6 颗等距的星，穿过夜纱后几乎看不见。
+   */
   .weather-stars-far {
     position: absolute;
     inset: 0;
     background-image:
       radial-gradient(
         circle at 12% 16%,
-        rgb(244 249 255 / 0.8) 0 1px,
-        transparent 1.6px
+        rgb(244 249 255 / 0.9) 0 1.2px,
+        transparent 1.8px
       ),
       radial-gradient(
         circle at 34% 9%,
-        rgb(192 222 255 / 0.68) 0 1px,
-        transparent 1.5px
+        rgb(192 222 255 / 0.8) 0 1.1px,
+        transparent 1.7px
       ),
       radial-gradient(
         circle at 58% 21%,
+        rgb(244 249 255 / 0.86) 0 1.3px,
+        transparent 2px
+      ),
+      radial-gradient(
+        circle at 86% 12%,
+        rgb(214 234 255 / 0.84) 0 1.1px,
+        transparent 1.7px
+      ),
+      radial-gradient(
+        circle at 24% 38%,
+        rgb(192 222 255 / 0.7) 0 1px,
+        transparent 1.5px
+      ),
+      radial-gradient(
+        circle at 71% 41%,
+        rgb(244 249 255 / 0.74) 0 1.1px,
+        transparent 1.6px
+      ),
+      radial-gradient(
+        circle at 44% 29%,
+        rgb(236 244 255 / 0.78) 0 1px,
+        transparent 1.6px
+      ),
+      radial-gradient(
+        circle at 8% 52%,
+        rgb(214 234 255 / 0.66) 0 1px,
+        transparent 1.5px
+      ),
+      radial-gradient(
+        circle at 64% 56%,
         rgb(244 249 255 / 0.72) 0 1.2px,
         transparent 1.8px
       ),
       radial-gradient(
-        circle at 86% 12%,
-        rgb(214 234 255 / 0.74) 0 1px,
+        circle at 92% 34%,
+        rgb(192 222 255 / 0.76) 0 1px,
         transparent 1.6px
       ),
       radial-gradient(
-        circle at 24% 38%,
-        rgb(192 222 255 / 0.52) 0 0.9px,
+        circle at 16% 70%,
+        rgb(236 244 255 / 0.6) 0 1px,
+        transparent 1.5px
+      ),
+      radial-gradient(
+        circle at 80% 68%,
+        rgb(214 234 255 / 0.62) 0 1px,
+        transparent 1.5px
+      ),
+      radial-gradient(
+        circle at 48% 82%,
+        rgb(244 249 255 / 0.56) 0 0.9px,
         transparent 1.4px
       ),
       radial-gradient(
-        circle at 71% 41%,
-        rgb(244 249 255 / 0.56) 0 1px,
-        transparent 1.5px
+        circle at 3% 30%,
+        rgb(214 234 255 / 0.6) 0 0.9px,
+        transparent 1.4px
+      ),
+      radial-gradient(
+        circle at 37% 62%,
+        rgb(226 238 255 / 0.5) 0 0.8px,
+        transparent 1.2px
+      ),
+      radial-gradient(
+        circle at 56% 44%,
+        rgb(226 238 255 / 0.46) 0 0.7px,
+        transparent 1.1px
+      ),
+      radial-gradient(
+        circle at 76% 84%,
+        rgb(226 238 255 / 0.44) 0 0.7px,
+        transparent 1.1px
+      ),
+      radial-gradient(
+        circle at 28% 88%,
+        rgb(226 238 255 / 0.42) 0 0.6px,
+        transparent 1px
       );
     opacity: calc(var(--weather-opacity) * 0.86);
   }
 
+  /* 近处的星（会闪）：光晕加一圈更实的，穿过浅色站点的夜纱后仍是一颗亮点，而不是一个灰点。 */
   .weather-star {
     position: absolute;
     top: var(--y);
@@ -2332,7 +2428,7 @@
     border-radius: 999px;
     background: var(--star-color);
     box-shadow:
-      0 0 6px var(--star-glow),
+      0 0 8px 1px var(--star-glow),
       0 0 2px #ffffff;
     opacity: calc(var(--weather-opacity) * 0.78);
   }
@@ -2669,12 +2765,50 @@
     pointer-events: none;
   }
 
-  .weather-cloud-clear {
-    top: 13%;
-    left: 10%;
-    width: 13rem;
-    filter: blur(5px);
-    opacity: calc(var(--weather-opacity) * 0.28);
+  /*
+   * 晴天里唯一的云 = 一丝高卷云（第 17 轮，参照 Apple Weather 的晴空：干净，只留一丝若有若无的高云）。
+   * 本体是三条扁长的柔光带叠成的不规则 streak：中间一条最亮（受光），两侧偏灰蓝（薄处透出天色）；
+   * 边缘全靠渐变收干净，背板里 .weather-backdrop 会清掉 filter，靠 blur 的柔边在那里不生效。
+   * ::before / ::after 的积云亮团与阴影都关掉——卷云没有「云顶 / 云底」。静态剪影（无 JS / reduce）同一副样子。
+   */
+  :is(.weather-cloud-clear, .weather-static-clear-day .weather-static-cloud) {
+    top: 12%;
+    left: 6%;
+    width: 30rem;
+    height: 8rem;
+    border-radius: 0;
+    filter: none;
+    opacity: calc(var(--weather-opacity) * 0.5);
+    background:
+      radial-gradient(
+        ellipse 62% 42% at 52% 54%,
+        color-mix(in srgb, var(--cloud-hi) 30%, transparent) 0%,
+        color-mix(in srgb, var(--cloud-hi) 10%, transparent) 50%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 42% 14% at 48% 50%,
+        color-mix(in srgb, var(--cloud-hi) 24%, transparent) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 30% 20% at 28% 62%,
+        color-mix(in srgb, var(--cloud-body) 22%, transparent) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 34% 16% at 74% 44%,
+        color-mix(in srgb, var(--cloud-body) 20%, transparent) 0%,
+        transparent 100%
+      );
+  }
+
+  /* 注意：这里不能用 :is()——:is() 里不允许写伪元素，整条选择器会被浏览器丢弃（编译后就成了空的 :is()）。 */
+  .weather-cloud-clear::before,
+  .weather-cloud-clear::after,
+  .weather-static-clear-day .weather-static-cloud::before,
+  .weather-static-clear-day .weather-static-cloud::after {
+    content: none;
   }
 
   .weather-clouds-heavy {
@@ -3438,11 +3572,15 @@
     height: 4.6rem;
     margin: -2.3rem 0 0 -2.3rem;
     border-radius: 50%;
+    /* 与动态日轮同一副渐变：实心白核 + 很快收掉的暖边（无 JS / reduce 也读成一颗清晰的日轮）。 */
     background: radial-gradient(
       circle at 46% 44%,
-      #fffdf4 0%,
-      #ffefc6 55%,
-      rgb(255 228 164 / 0) 78%
+      light-dark(#ffffff, #fff1cf) 0%,
+      light-dark(#ffffff, #ffe6ae) 48%,
+      light-dark(#fff3d0, #ffd28a) 60%,
+      light-dark(rgb(255 226 150 / 0.8), rgb(255 190 110 / 0.9)) 68%,
+      rgb(255 214 128 / 0.2) 76%,
+      transparent 84%
     );
   }
 
@@ -3470,11 +3608,9 @@
     opacity: calc(var(--weather-opacity) * 0.9);
   }
 
+  /* 静态晴天：卷云丝的位置 / 尺寸 / 浓度与动态一致（本体样式见 .weather-cloud-clear 那条 :is() 规则）。 */
   .weather-static-clear-day .weather-static-cloud {
-    top: 52%;
-    left: 12%;
-    width: 14rem;
-    opacity: calc(var(--weather-opacity) * 0.34);
+    opacity: calc(var(--weather-opacity) * 0.5);
   }
 
   .weather-static-stars {
@@ -3817,22 +3953,36 @@
    * 晨昏（data-scene-phase 由组件按观测时刻估算，只在白天出现）：
    * 只换天顶到地平线的色温与光晕，云、雨、雪沿用各自条件的色板。
    * 写在深色主题规则之后、再带一个属性选择器压过 WMO 2/3 的白天色板，两套主题、各种云量都能看到晚霞。
+   * 第 17 轮：渐变中点从 54% 提到 38%（深色 50%）——深蓝的天顶只占顶上一窄条，暖色更快铺下来，像真的日落后天；
+   * 同时首屏 20% 高度处的文字（商城 404 / 各页副标题）落在更亮 / 更暗的一档上，对比度回到 AA 之上。
    */
   .weather-scene-frame[data-scene-day="day"][data-scene-phase="dawn"] {
-    --sky-top: light-dark(#6f88b0, #26395a);
-    --sky-mid: light-dark(#b7b6cc, #4d5a82);
-    --sky-horizon: light-dark(#f0cbb6, #a8807e);
+    --sky-top: light-dark(#6f88b0, #243655);
+    --sky-mid: light-dark(#b7b6cc, #47547a);
+    --sky-horizon: light-dark(#f0cbb6, #9a6e6b);
     --sky-glow: light-dark(rgb(255 216 182 / 0.62), rgb(255 200 160 / 0.3));
+    --weather-sky: linear-gradient(
+      180deg,
+      var(--sky-top) 0%,
+      var(--sky-mid) light-dark(38%, 50%),
+      var(--sky-horizon) 100%
+    );
     /* 太阳贴着地平线：黎明从左边升起，黄昏在右边落下，光晕跟着太阳走。 */
     --celestial-x: 16%;
     --celestial-y: 54%;
   }
 
   .weather-scene-frame[data-scene-day="day"][data-scene-phase="dusk"] {
-    --sky-top: light-dark(#5c6a98, #2b2f58);
-    --sky-mid: light-dark(#b48fa4, #6a5078);
-    --sky-horizon: light-dark(#f1b083, #b6806c);
+    --sky-top: light-dark(#6b77a6, #2b2f58);
+    --sky-mid: light-dark(#c9a9ba, #5e4670);
+    --sky-horizon: light-dark(#f1b083, #9c6a5a);
     --sky-glow: light-dark(rgb(255 188 132 / 0.68), rgb(255 176 120 / 0.32));
+    --weather-sky: linear-gradient(
+      180deg,
+      var(--sky-top) 0%,
+      var(--sky-mid) light-dark(38%, 50%),
+      var(--sky-horizon) 100%
+    );
     --celestial-x: 84%;
     --celestial-y: 52%;
   }
@@ -3884,9 +4034,32 @@
       animation: weather-corona-turn 26s ease-in-out infinite;
     }
 
-    .weather-scene[data-animated="true"] .weather-sun-corona,
-    .weather-scene[data-animated="true"] .weather-sun-core {
+    /*
+     * 第 17 轮：光晕和日轮分开呼吸。以前两层共用一组关键帧，透明度被压到 0.56–0.78，太阳一动起来反而比静态暗；
+     * 现在日轮始终 ≥ 0.9、只轻轻鼓一下，光晕的起伏大一些，两者相位错开，读成「阳光在呼吸」而不是「太阳在闪」。
+     */
+    .weather-scene[data-animated="true"] .weather-sun-corona {
       animation: weather-light-breathe 16s ease-in-out infinite alternate;
+    }
+
+    .weather-scene[data-animated="true"] .weather-sun-core {
+      animation: weather-sun-core-breathe 16s ease-in-out -6s infinite alternate;
+    }
+
+    /* 晴天那一丝高卷云：极慢地横漂一小段并轻轻鼓起（150s 一个来回），不像贴在天空上的贴纸。 */
+    .weather-scene.weather-scene-clear[data-animated="true"]
+      .weather-cloud-clear {
+      animation: weather-cirrus-drift 150s ease-in-out -40s infinite alternate;
+    }
+
+    /* 夜里：远处星场整层极轻地明暗（不逐颗闪，省合成层），月晕慢慢呼吸。 */
+    .weather-scene[data-animated="true"] .weather-stars-far {
+      animation: weather-starlight-far 11s ease-in-out -3s infinite alternate;
+    }
+
+    .weather-scene[data-animated="true"] .weather-moon-crescent::before {
+      transform-origin: 50% 50%;
+      animation: weather-moon-halo 19s ease-in-out -4s infinite alternate;
     }
 
     .weather-scene[data-animated="true"] .weather-cloud-lane-far {
@@ -4170,14 +4343,59 @@
     }
   }
 
+  /* 太阳光晕的呼吸：缩放几个百分点，透明度 0.62–0.86（只动 opacity / transform）。 */
   @keyframes weather-light-breathe {
     from {
       transform: scale(0.96);
-      opacity: calc(var(--weather-opacity) * 0.56);
+      opacity: calc(var(--weather-opacity) * 0.62);
     }
     to {
       transform: scale(1.05);
-      opacity: calc(var(--weather-opacity) * 0.78);
+      opacity: calc(var(--weather-opacity) * 0.86);
+    }
+  }
+
+  /* 日轮本身：始终 ≥ 0.9，只轻轻鼓一下——太阳不会忽明忽暗。 */
+  @keyframes weather-sun-core-breathe {
+    from {
+      transform: scale(0.985);
+      opacity: calc(var(--weather-opacity) * 0.9);
+    }
+    to {
+      transform: scale(1.015);
+      opacity: calc(var(--weather-opacity) * 1);
+    }
+  }
+
+  /* 高卷云的漂移：横走 10rem、上下不到半 rem、缩放几个百分点，150s 一个来回。 */
+  @keyframes weather-cirrus-drift {
+    from {
+      transform: translate3d(5rem, -0.3rem, 0) rotate(-5deg) scale(1, 1);
+    }
+    to {
+      transform: translate3d(-5rem, 0.3rem, 0) rotate(-3deg) scale(1.04, 1.08);
+    }
+  }
+
+  /* 远处星场的整层明暗：最淡 0.7、最实 0.9。 */
+  @keyframes weather-starlight-far {
+    from {
+      opacity: calc(var(--weather-opacity) * 0.7);
+    }
+    to {
+      opacity: calc(var(--weather-opacity) * 0.9);
+    }
+  }
+
+  /* 月晕的呼吸：只动 opacity 与缩放。 */
+  @keyframes weather-moon-halo {
+    from {
+      transform: scale(0.96);
+      opacity: 0.72;
+    }
+    to {
+      transform: scale(1.04);
+      opacity: 1;
     }
   }
 
@@ -5997,12 +6215,14 @@
     calc(var(--weather-core-size) / -2);
   background: radial-gradient(
     circle at 46% 44%,
-    #fffef8 0%,
-    #ffedb8 38%,
-    rgb(255 214 128 / 0.72) 62%,
-    transparent 73%
+    light-dark(#ffffff, #fff1cf) 0%,
+    light-dark(#ffffff, #ffe6ae) 48%,
+    light-dark(#fff3d0, #ffd28a) 60%,
+    light-dark(rgb(255 226 150 / 0.8), rgb(255 190 110 / 0.9)) 68%,
+    rgb(255 214 128 / 0.2) 76%,
+    transparent 84%
   );
-  box-shadow: 0 0 34px 10px rgb(255 224 156 / 0.26);
+  box-shadow: 0 0 28px 6px rgb(255 228 160 / 0.38);
 }
 
 .weather-backdrop .weather-moon-crescent {
@@ -6042,6 +6262,19 @@
 
 .weather-backdrop .weather-static-cloud {
   width: clamp(18rem, 34vw, 36rem);
+  filter: none;
+}
+
+/*
+ * 晴天里唯一的一丝高卷云（动态 .weather-cloud-clear 与静态 .weather-static-clear-day 共用，第 17 轮）：
+ * 扁长的柔光带，高度只有积云的一半，边缘全靠渐变（背板里 filter 已清零）；位置在太阳对侧的上角，不抢太阳。
+ */
+.weather-backdrop .weather-cloud-clear,
+.weather-backdrop .weather-static-clear-day .weather-static-cloud {
+  top: 13%;
+  left: 6%;
+  width: clamp(26rem, 42vw, 48rem);
+  height: clamp(5rem, 9vw, 9rem);
   filter: none;
 }
 
@@ -7612,8 +7845,9 @@ body:has(
     .weather-scene[data-weather-scene="clear"]:not([data-day="false"])
 ) {
   --weather-tint: #d9a052;
+  /* 第 17 轮：太阳一侧的暖光纱从 0.36 降到 0.2——它盖在日轮上面，太厚会把白核染成米黄，太阳就没了他。 */
   --weather-veil-glow: light-dark(
-    rgb(255 232 178 / 0.36),
+    rgb(255 232 178 / 0.2),
     rgb(255 214 140 / 0.08)
   );
   /* 浅色晴天少压一层白纱，让蓝天和日光可见；深色站点天色本身已是深蓝，面纱只留薄薄一层，太阳照得出来。 */
@@ -9091,5 +9325,21 @@ body:has(
   .home-weather-slot .weather-stage {
     width: 100%;
     margin-top: 0;
+  }
+}
+
+/*
+ * 首页天气卡停靠以后，右上角（--celestial-x 78%，夜晚 76%）的太阳 / 月亮会被卡片整个盖住。
+ * ≥80rem 的首页把天体挪到 hero 左侧的留白：只改 x，高度沿用白天 24% / 夜晚 26%；
+ * 日轮、光晕、光柱、天光与阴天云幕的「云后亮区」都跟着同一个变量走。晨昏的低太阳本来就露在卡片外，不动。
+ * 不放进 @layer：要压过组件层里各天气 / 夜晚各自设置的 --celestial-x。
+ */
+@media screen and (min-width: 80rem) {
+  body:has(.home-weather-slot)
+    .weather-backdrop
+    .weather-scene-frame:not([data-scene-phase="dawn"]):not(
+      [data-scene-phase="dusk"]
+    ) {
+    --celestial-x: 20%;
   }
 }
