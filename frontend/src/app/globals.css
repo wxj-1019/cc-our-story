@@ -742,12 +742,22 @@
     --sky-top: #72ade6;
     --sky-mid: #acd1f2;
     --sky-horizon: #e9f0f4;
+    /* 第 18 轮：地平线最底下一层略带暖调的霾——真实晴天的地平线不是纯灰白，远处总有一点尘埃的暖。 */
+    --sky-haze: #f3f1e9;
     --sky-glow: rgb(255 247 226 / 0.46);
+    /*
+     * 第 18 轮：按大气的散射曲线分 6 段而不是 3 段——天顶附近蓝得快（0→20% 就从天顶色过渡到一半），
+     * 中段慢，地平线前再压一段，最后 8% 才进霾带。中间两段用 color-mix 从相邻两色里调出来，
+     * 深色站点只换三个颜色变量，曲线形状自动跟着走。
+     */
     --weather-sky: linear-gradient(
       180deg,
       var(--sky-top) 0%,
-      var(--sky-mid) 50%,
-      var(--sky-horizon) 100%
+      color-mix(in srgb, var(--sky-top), var(--sky-mid) 45%) 20%,
+      var(--sky-mid) 46%,
+      color-mix(in srgb, var(--sky-mid), var(--sky-horizon) 55%) 70%,
+      var(--sky-horizon) 92%,
+      var(--sky-haze) 100%
     );
   }
 
@@ -2804,11 +2814,46 @@
   }
 
   /* 注意：这里不能用 :is()——:is() 里不允许写伪元素，整条选择器会被浏览器丢弃（编译后就成了空的 :is()）。 */
-  .weather-cloud-clear::before,
   .weather-cloud-clear::after,
-  .weather-static-clear-day .weather-static-cloud::before,
   .weather-static-clear-day .weather-static-cloud::after {
     content: none;
+  }
+
+  /*
+   * 第 18 轮：第二丝卷云（::before）——更高、更细、更淡，挂在第一丝的右上后方，漂得更慢、方向相反。
+   * 两丝错开速度，天空才有纵深；它不盖太阳（太阳在右上 78%，它在 40–70% 之间游移），只给天顶添一点质地。
+   * 无 blur、无 mask，边缘全靠渐变；静态剪影同一副样子，只是不动。
+   */
+  .weather-cloud-clear::before,
+  .weather-static-clear-day .weather-static-cloud::before {
+    content: "";
+    position: absolute;
+    inset: auto;
+    left: 44%;
+    top: -26%;
+    width: 90%;
+    height: 54%;
+    border-radius: 0;
+    pointer-events: none;
+    transform: none;
+    background:
+      radial-gradient(
+        ellipse 58% 34% at 56% 56%,
+        color-mix(in srgb, var(--cloud-hi) 30%, transparent) 0%,
+        color-mix(in srgb, var(--cloud-hi) 12%, transparent) 52%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 34% 16% at 36% 50%,
+        color-mix(in srgb, var(--cloud-body) 22%, transparent) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 28% 14% at 78% 48%,
+        color-mix(in srgb, var(--cloud-hi) 20%, transparent) 0%,
+        transparent 100%
+      );
+    opacity: 0.9;
   }
 
   .weather-clouds-heavy {
@@ -3757,10 +3802,13 @@
 
   [data-theme="dark"]
     .weather-scene-frame[data-scene-condition="clear"][data-scene-phase="day"] {
-    --sky-top: #16294a;
-    --sky-mid: #223d64;
+    --sky-top: #152646;
+    --sky-mid: #1f385c;
     --sky-horizon: #3d5f8c;
-    --sky-glow: rgb(255 214 150 / 0.2);
+    /* 第 18 轮：霾带只比地平线亮一线、不带暖（深色站点底部还要留给浅色文字）。 */
+    --sky-haze: #44658e;
+    /* 第 18 轮：中段与光晕各压一档——副标题右端靠近太阳光晕，原本只有 4.56。 */
+    --sky-glow: rgb(255 214 150 / 0.16);
   }
 
   [data-theme="dark"]
@@ -3869,10 +3917,13 @@
 
     html:not([data-theme])
       .weather-scene-frame[data-scene-condition="clear"][data-scene-phase="day"] {
-      --sky-top: #16294a;
-      --sky-mid: #223d64;
+      --sky-top: #152646;
+      --sky-mid: #1f385c;
       --sky-horizon: #3d5f8c;
-      --sky-glow: rgb(255 214 150 / 0.2);
+      /* 第 18 轮：霾带只比地平线亮一线、不带暖（深色站点底部还要留给浅色文字）。 */
+      --sky-haze: #44658e;
+      /* 第 18 轮：中段与光晕各压一档——副标题右端靠近太阳光晕，原本只有 4.56。 */
+      --sky-glow: rgb(255 214 150 / 0.16);
     }
 
     html:not([data-theme])
@@ -4050,6 +4101,13 @@
     .weather-scene.weather-scene-clear[data-animated="true"]
       .weather-cloud-clear {
       animation: weather-cirrus-drift 150s ease-in-out -40s infinite alternate;
+    }
+
+    /* 第 18 轮：第二丝更远更慢、反向（240s），与第一丝叠出错落的前后关系。 */
+    .weather-scene.weather-scene-clear[data-animated="true"]
+      .weather-cloud-clear::before {
+      animation: weather-cirrus-drift-far 240s ease-in-out -90s infinite
+        alternate;
     }
 
     /* 夜里：远处星场整层极轻地明暗（不逐颗闪，省合成层），月晕慢慢呼吸。 */
@@ -4374,6 +4432,17 @@
     }
     to {
       transform: translate3d(-5rem, 0.3rem, 0) rotate(-3deg) scale(1.04, 1.08);
+    }
+  }
+
+  /* 第 18 轮：第二丝卷云更远更慢（240s），方向与第一丝相反（第一丝往左时它往右），读出纵深。 */
+  @keyframes weather-cirrus-drift-far {
+    from {
+      transform: translate3d(-2.5rem, 0.25rem, 0) rotate(-7deg) scale(1, 1);
+    }
+    to {
+      transform: translate3d(2.5rem, -0.25rem, 0) rotate(-5deg)
+        scale(1.03, 1.06);
     }
   }
 
@@ -5058,7 +5127,10 @@
     }
   }
 
-  /* 晴天眩光：一道暖白光带每 13s 从左扫到右，其余时间停在画面外。 */
+  /*
+   * 晴天眩光：一道暖白光带从左扫到右（0→56% 停在画面外，60–84% 可见，88% 起又回到画面外），
+   * 周期由调用处给：整页带子 32s，与日轮呼吸同步。
+   */
   @keyframes weather-glare-sweep {
     0%,
     56% {
@@ -5073,6 +5145,24 @@
     }
     88%,
     100% {
+      transform: translate3d(120%, 0, 0);
+      opacity: 0;
+    }
+  }
+
+  /* 第 18 轮：碰到 / 聚焦天气卡时的一次性掠光，0.9s 只走一遍（周期由调用处给）。 */
+  @keyframes weather-glare-hover {
+    from {
+      transform: translate3d(-120%, 0, 0);
+      opacity: 0;
+    }
+    18% {
+      opacity: 1;
+    }
+    82% {
+      opacity: 1;
+    }
+    to {
       transform: translate3d(120%, 0, 0);
       opacity: 0;
     }
@@ -8071,6 +8161,62 @@ body:has(.weather-backdrop .weather-scene-frame[data-scene-phase="dusk"]) {
   --weather-specular: inset 0 1px 0 rgb(255 216 178 / 0.7);
 }
 
+/*
+ * 晴天的光从太阳那一侧来（第 18 轮）。白天太阳在右上（--celestial-x 78%），所以卡片、页头、底栏朝右的一侧
+ * 多一条暖边、顶缘一线更亮，受光角（右上）再铺一层薄薄的日光；晴夜的月光同理（月亮 76%，也在右）。
+ * 首页 ≥80rem 把太阳 / 月亮挪到了左侧，方向在文件末尾的停靠规则里镜像；晨昏的低太阳有自己的光边，不在这里。
+ * 同时给出「迎光」档（-lit）：鼠标碰到卡片或键盘聚焦进去时，卡片把光边换成这一档（见下面的 hover 规则）。
+ * 只认 frame 的 data-scene-condition / phase，与天色规则同源；受光角只是一层普通渐变，不加 blur / mask。
+ */
+body:has(
+  .weather-backdrop
+    .weather-scene-frame[data-scene-condition="clear"][data-scene-phase="day"]
+) {
+  --weather-sun-rim:
+    inset -1.25rem 0.25rem 1.25rem -1.25rem
+      light-dark(rgb(255 236 196 / 0.55), rgb(255 214 150 / 0.26)),
+    inset 0 1px 0 light-dark(rgb(255 246 222 / 0.85), rgb(255 222 170 / 0.32));
+  --weather-sun-rim-lit:
+    inset -1.25rem 0.25rem 1.25rem -1.25rem
+      light-dark(rgb(255 238 198 / 0.95), rgb(255 216 152 / 0.5)),
+    inset 0 1px 0 light-dark(rgb(255 248 226 / 1), rgb(255 224 172 / 0.55));
+  --weather-specular: inset 0 1px 0
+    light-dark(rgb(255 250 232 / 0.9), rgb(255 226 176 / 0.26));
+  --weather-specular-lit: inset 0 1px 0
+    light-dark(rgb(255 252 238 / 1), rgb(255 228 180 / 0.45));
+  /* 受光角：一个渐变角度（225deg = 右上角亮），卡片底色最上一层，在文字之下；深色站点只敢给一丝。 */
+  --weather-lit-corner: 225deg;
+  --weather-surface-top: linear-gradient(
+    var(--weather-lit-corner),
+    light-dark(rgb(255 250 232 / 0.3), rgb(255 216 160 / 0.035)),
+    transparent 48%
+  );
+}
+
+body:has(
+  .weather-backdrop
+    .weather-scene-frame[data-scene-condition="clear"][data-scene-day="night"]
+) {
+  --weather-sun-rim:
+    inset -1.25rem 0.25rem 1.25rem -1.25rem
+      light-dark(rgb(176 202 240 / 0.4), rgb(198 220 255 / 0.28)),
+    inset 0 1px 0 light-dark(rgb(176 202 240 / 0.6), rgb(198 220 255 / 0.34));
+  --weather-sun-rim-lit:
+    inset -1.25rem 0.25rem 1.25rem -1.25rem
+      light-dark(rgb(184 208 244 / 0.7), rgb(198 220 255 / 0.45)),
+    inset 0 1px 0 light-dark(rgb(196 218 248 / 0.9), rgb(198 220 255 / 0.5));
+  --weather-specular: inset 0 1px 0
+    light-dark(rgb(214 230 252 / 0.6), rgb(198 220 255 / 0.16));
+  --weather-specular-lit: inset 0 1px 0
+    light-dark(rgb(224 236 254 / 0.9), rgb(198 220 255 / 0.3));
+  --weather-lit-corner: 225deg;
+  --weather-surface-top: linear-gradient(
+    var(--weather-lit-corner),
+    light-dark(rgb(214 230 252 / 0.18), rgb(198 220 255 / 0.025)),
+    transparent 48%
+  );
+}
+
 body:has(.weather-backdrop .weather-scene[data-weather-force="2"]) {
   --weather-force-veil: linear-gradient(
     rgb(66 96 130 / 0.03),
@@ -8830,14 +8976,39 @@ body:has(
 
 @media screen and (prefers-reduced-motion: no-preference) {
   /*
-   * 晴天白天：一道暖白眩光每 13s 从左扫过首页 hero 与天气卡。开关挂在 body 的变量上，
-   * 舞台规则自己不引用场景；两处共用同一条页面时间线，所以永远同步。
+   * 晴天白天：一道暖白眩光扫过整页（第 18 轮起挂在内容层上：fixed、压在所有卡片与文字之下）。
+   * 半透明的玻璃卡片被它扫过时各自亮一下，左边的先亮、右边的后亮，读成同一束光走过页面。
+   * 周期与日轮呼吸同为 32s 一个来回，延迟 -7.04s 让光带正好在日轮最亮的那一刻扫到画面中央——「太阳一亮，眩光掠过」。
+   * 开关挂在 body 的变量上。深色站点的底色没有余量留给浅色文字（第 17 轮实测 0.2 的带子扫过 hero 文字时掉到 4.19，
+   * 0.08 也会把点点滴滴页的副标题压到 4.37），所以深色下整页不带子（透明），只在天气卡悬停时留一丝。
    */
   body:has(.weather-scene-clear[data-day="true"][data-animated="true"]) {
     --weather-glare-content: "";
   }
 
-  .site-weather-content .home-weather-hero::after,
+  .site-weather-content::after {
+    content: var(--weather-glare-content, none);
+    position: fixed;
+    inset: 0;
+    /* 贴在内容层的最底下：在天空之上、所有卡片与文字之下（.site-weather-content 是独立的层叠上下文）。 */
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      105deg,
+      transparent 38%,
+      light-dark(rgb(255 236 196 / 0.22), transparent) 46%,
+      light-dark(rgb(255 242 210 / 0.5), transparent) 50%,
+      light-dark(rgb(255 236 196 / 0.22), transparent) 54%,
+      transparent 62%
+    );
+    transform: translate3d(-120%, 0, 0);
+    animation: weather-glare-sweep 32s ease-in-out -7.04s infinite;
+  }
+
+  /*
+   * 天气卡自己再留一层带子：平时不出场，鼠标碰到（精确指针）或键盘聚焦进去时快速掠过一次。
+   * 卡片壳本身就是整卡的裁切区，带子不会漏出圆角之外；压在文字之下（z-index -1）。
+   */
   .weather-stage .weather-card::after {
     content: var(--weather-glare-content, none);
     position: absolute;
@@ -8847,16 +9018,25 @@ body:has(
     background: linear-gradient(
       105deg,
       transparent 38%,
-      light-dark(rgb(255 236 196 / 0.22), rgb(255 244 214 / 0.08)) 46%,
-      light-dark(rgb(255 242 210 / 0.52), rgb(255 244 214 / 0.2)) 50%,
-      light-dark(rgb(255 236 196 / 0.22), rgb(255 244 214 / 0.08)) 54%,
+      light-dark(rgb(255 236 196 / 0.22), rgb(255 244 214 / 0.02)) 46%,
+      light-dark(rgb(255 242 210 / 0.5), rgb(255 244 214 / 0.06)) 50%,
+      light-dark(rgb(255 236 196 / 0.22), rgb(255 244 214 / 0.02)) 54%,
       transparent 62%
     );
-    /* 眩光贴在 hero / 天气卡的「表面」上，压在文字与卡片之下（两者都是独立的层叠上下文），不会从文字上方扫过。 */
     z-index: -1;
     transform: translate3d(-120%, 0, 0);
+    opacity: 0;
     pointer-events: none;
-    animation: weather-glare-sweep 13s ease-in-out 2s infinite;
+  }
+
+  .weather-stage .weather-card:focus-within::after {
+    animation: weather-glare-hover 0.9s ease-out;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .weather-stage .weather-card:hover::after {
+      animation: weather-glare-hover 0.9s ease-out;
+    }
   }
 
   /*
@@ -9068,8 +9248,7 @@ body:has(
     [data-slot="drawer-content"],
     .yarl__portal
   )
-  .site-weather-content
-  .home-weather-hero::after,
+  .site-weather-content::after,
 body:has(
     [data-slot="dialog-content"],
     [data-slot="drawer-content"],
@@ -9341,5 +9520,100 @@ body:has(
       [data-scene-phase="dusk"]
     ) {
     --celestial-x: 20%;
+  }
+
+  /*
+   * 天体挪到左侧，卡片上的光也要跟着镜像（第 18 轮）：暖边 / 月光边换到左侧，受光角换成左上（135deg）。
+   * 受光角的渐变在声明处解析 --weather-lit-corner，所以这里连渐变一起重写，不能只改角度。
+   */
+  body:has(.home-weather-slot):has(
+      .weather-backdrop
+        .weather-scene-frame[data-scene-condition="clear"][data-scene-phase="day"]
+    ),
+  body:has(.home-weather-slot):has(
+      .weather-backdrop
+        .weather-scene-frame[data-scene-condition="clear"][data-scene-day="night"]
+    ) {
+    --weather-lit-corner: 135deg;
+  }
+
+  body:has(.home-weather-slot):has(
+      .weather-backdrop
+        .weather-scene-frame[data-scene-condition="clear"][data-scene-phase="day"]
+    ) {
+    --weather-sun-rim:
+      inset 1.25rem 0.25rem 1.25rem -1.25rem
+        light-dark(rgb(255 236 196 / 0.55), rgb(255 214 150 / 0.26)),
+      inset 0 1px 0 light-dark(rgb(255 246 222 / 0.85), rgb(255 222 170 / 0.32));
+    --weather-sun-rim-lit:
+      inset 1.25rem 0.25rem 1.25rem -1.25rem
+        light-dark(rgb(255 238 198 / 0.95), rgb(255 216 152 / 0.5)),
+      inset 0 1px 0 light-dark(rgb(255 248 226 / 1), rgb(255 224 172 / 0.55));
+    --weather-surface-top: linear-gradient(
+      var(--weather-lit-corner),
+      light-dark(rgb(255 250 232 / 0.3), rgb(255 216 160 / 0.035)),
+      transparent 48%
+    );
+  }
+
+  body:has(.home-weather-slot):has(
+      .weather-backdrop
+        .weather-scene-frame[data-scene-condition="clear"][data-scene-day="night"]
+    ) {
+    --weather-sun-rim:
+      inset 1.25rem 0.25rem 1.25rem -1.25rem
+        light-dark(rgb(176 202 240 / 0.4), rgb(198 220 255 / 0.28)),
+      inset 0 1px 0 light-dark(rgb(176 202 240 / 0.6), rgb(198 220 255 / 0.34));
+    --weather-sun-rim-lit:
+      inset 1.25rem 0.25rem 1.25rem -1.25rem
+        light-dark(rgb(184 208 244 / 0.7), rgb(198 220 255 / 0.45)),
+      inset 0 1px 0 light-dark(rgb(196 218 248 / 0.9), rgb(198 220 255 / 0.5));
+    --weather-surface-top: linear-gradient(
+      var(--weather-lit-corner),
+      light-dark(rgb(214 230 252 / 0.18), rgb(198 220 255 / 0.025)),
+      transparent 48%
+    );
+  }
+}
+
+/*
+ * 晴天 / 晴夜：鼠标碰到卡片或键盘聚焦进去，卡片「迎光」——太阳（月亮）一侧的光边与顶缘换成更亮的一档，
+ * 像把卡片微微转向了光源。只改 box-shadow 读的两个变量（在卡片上解析，所以首页镜像后的 -lit 档自动生效），
+ * 卡片自己的 transition-shadow / transition-all 会把它接成过渡；胶囊、表单、纸面不读这两个光边，不受影响。
+ * 键盘聚焦不按指针类型区分；悬停只在精确指针设备上。
+ */
+body:has(
+    .weather-scene-frame[data-scene-condition="clear"][data-scene-phase="day"],
+    .weather-scene-frame[data-scene-condition="clear"][data-scene-day="night"]
+  )
+  .site-weather-content
+  :where(
+    .weather-card,
+    [data-slot="card"],
+    [class~="bg-card"]:not(
+      :where([class*="rounded-full"], [data-slot="button"])
+    ),
+    [class~="bg-card/80"]:not(:where([class*="rounded-full"]))
+  ):focus-within {
+  --weather-sun-rim: var(--weather-sun-rim-lit);
+  --weather-specular: var(--weather-specular-lit);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body:has(
+      .weather-scene-frame[data-scene-condition="clear"][data-scene-phase="day"],
+      .weather-scene-frame[data-scene-condition="clear"][data-scene-day="night"]
+    )
+    .site-weather-content
+    :where(
+      .weather-card,
+      [data-slot="card"],
+      [class~="bg-card"]:not(
+        :where([class*="rounded-full"], [data-slot="button"])
+      ),
+      [class~="bg-card/80"]:not(:where([class*="rounded-full"]))
+    ):hover {
+    --weather-sun-rim: var(--weather-sun-rim-lit);
+    --weather-specular: var(--weather-specular-lit);
   }
 }

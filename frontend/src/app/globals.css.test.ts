@@ -2911,7 +2911,7 @@ describe("天气落到内容上：闪电同步、雪檐、页头滴水、底栏�
     );
   });
 
-  it("晴天眩光：开关挂在 body 变量上，舞台 / hero 规则不引用场景，关键帧只动 transform/opacity", () => {
+  it("晴天眩光：开关挂在 body 变量上，带子挂在内容层与天气卡上（规则不引用场景），与日轮呼吸同周期，关键帧只动 transform/opacity", () => {
     const glareSwitch = parsedRules.filter((rule) =>
       rule.declarations.has("--weather-glare-content"),
     );
@@ -2926,25 +2926,69 @@ describe("天气落到内容上：闪电同步、雪檐、页头滴水、底栏�
       '""',
     );
 
-    const glare = mergedDeclarations(
-      ".site-weather-content .home-weather-hero::after",
+    // 第 18 轮：整页带子 fixed 在内容层最底下（天空之上、所有卡片与文字之下），周期 32s = 日轮呼吸 16s 的一个来回，
+    // 延迟 -7.04s 让带子正好在日轮最亮时（16s、48s…）扫到画面中央。
+    const page = mergedDeclarations(".site-weather-content::after");
+    expect(page.get("content")).toBe("var(--weather-glare-content, none)");
+    expect(page.get("position")).toBe("fixed");
+    expect(page.get("inset")).toBe("0");
+    expect(page.get("z-index")).toBe("-1");
+    expect(page.get("pointer-events")).toBe("none");
+    expect(page.get("animation")).toBe(
+      "weather-glare-sweep 32s ease-in-out -7.04s infinite",
     );
+    const corona = mergedDeclarations(
+      '.weather-scene[data-animated="true"] .weather-sun-corona',
+      { media: "prefers-reduced-motion: no-preference" },
+    ).get("animation")!;
+    const coronaPeriod = Number(/([\d.]+)s/.exec(corona)![1]);
+    expect(32).toBe(coronaPeriod * 2);
+    expect(-7.04 + 0.72 * 32).toBeCloseTo(coronaPeriod, 1);
+    // 深色档的整页带子必须完全透明：底色没有余量给浅色文字（0.2 时实测扫过 hero 文字掉到 4.19，0.08 也会压到 4.37）。
+    const pageBg = page.get("background")!;
+    expect(pageBg.match(/light-dark\([^,]*,\s*transparent\)/g)).toHaveLength(3);
+    expect(pageBg.match(/light-dark\(/g)).toHaveLength(3);
+    // 天气卡自己那层带子平时不出场（opacity 0、无动画），只在碰到 / 聚焦时掠过一次；深色档只留一丝（≤ 0.06）。
     const glareCard = mergedDeclarations(".weather-stage .weather-card::after");
-    for (const pseudo of [glare, glareCard]) {
-      expect(pseudo.get("content")).toBe("var(--weather-glare-content, none)");
-      expect(pseudo.get("pointer-events")).toBe("none");
-      expect(pseudo.get("position")).toBe("absolute");
-      expect(pseudo.get("animation")).toBe(
-        "weather-glare-sweep 13s ease-in-out 2s infinite",
-      );
+    expect(glareCard.get("content")).toBe("var(--weather-glare-content, none)");
+    expect(glareCard.get("pointer-events")).toBe("none");
+    expect(glareCard.get("position")).toBe("absolute");
+    expect(glareCard.get("z-index")).toBe("-1");
+    expect(glareCard.get("opacity")).toBe("0");
+    expect(glareCard.has("animation")).toBe(false);
+    const cardDark = [
+      ...glareCard
+        .get("background")!
+        .matchAll(/light-dark\([^,]*,\s*rgb\(\d+ \d+ \d+ \/ ([\d.]+)\)/g),
+    ].map((match) => Number(match[1]));
+    expect(cardDark).toHaveLength(3);
+    for (const alpha of cardDark) expect(alpha).toBeLessThanOrEqual(0.06);
+    for (const trigger of [
+      ".weather-stage .weather-card:focus-within::after",
+      ".weather-stage .weather-card:hover::after",
+    ]) {
+      expect(
+        mergedDeclarations(trigger, {
+          media: "prefers-reduced-motion: no-preference",
+        }).get("animation"),
+        trigger,
+      ).toBe("weather-glare-hover 0.9s ease-out");
     }
-    // 舞台与 hero 的规则不引用场景 / 背板（开关在 body 上），且只在 no-preference 里。
+    // 悬停那条只在精确指针设备上。
+    expect(
+      rulesFor(".weather-stage .weather-card:hover::after").every((rule) =>
+        rule.media.some((m) =>
+          m.includes("(hover: hover) and (pointer: fine)"),
+        ),
+      ),
+    ).toBe(true);
+    // 舞台与内容层的规则不引用场景 / 背板（开关在 body 上），且只在 no-preference 里。
     const glareRules = parsedRules.filter(
       (rule) =>
         !rule.declarations.has("animation-play-state") &&
         rule.selectors.some(
           (s) =>
-            s.includes(".home-weather-hero::after") ||
+            s.includes(".site-weather-content::after") ||
             s.includes(".weather-card::after"),
         ),
     );
@@ -2956,10 +3000,11 @@ describe("天气落到内容上：闪电同步、雪檐、页头滴水、底栏�
         expect(selector).not.toContain(".weather-backdrop");
       }
     }
-    const { list } = keyframeStops("weather-glare-sweep");
-    for (const stop of list) {
-      for (const prop of stop.declarations.keys()) {
-        expect(["transform", "opacity"], prop).toContain(prop);
+    for (const name of ["weather-glare-sweep", "weather-glare-hover"]) {
+      for (const stop of keyframeStops(name).list) {
+        for (const prop of stop.declarations.keys()) {
+          expect(["transform", "opacity"], `${name} ${prop}`).toContain(prop);
+        }
       }
     }
     expect(keyframeStops("weather-ledge-flow").list).toHaveLength(2);
@@ -2976,9 +3021,7 @@ describe("天气落到内容上：闪电同步、雪檐、页头滴水、底栏�
     expect(selectors).toContain(modal);
     expect(selectors).toContain(`${modal} .weather-ledge-flow`);
     expect(
-      selectors.some(
-        (s) => s === `${modal} .site-weather-content .home-weather-hero::after`,
-      ),
+      selectors.some((s) => s === `${modal} .site-weather-content::after`),
     ).toBe(true);
     expect(
       selectors.some(
@@ -6633,8 +6676,43 @@ describe("晴天质感（第 17 轮，参照 Apple Weather）", () => {
     expect(lum(top)).toBeGreaterThanOrEqual(0.38);
     const sky = clear.get("--weather-sky")!;
     expect(sky).toContain("var(--sky-top) 0%");
-    expect(sky).toContain("var(--sky-mid) 50%");
-    expect(sky).toContain("var(--sky-horizon) 100%");
+    // 第 18 轮：按散射曲线分 6 段——天顶附近过渡快（20% 处已走到一半）、中段 46%、地平线 92%、最后 8% 是霾带；
+    // 中间两段从相邻两色 color-mix 出来，深色站点换三个变量就得到同一条曲线。
+    expect(sky).toContain(
+      "color-mix(in srgb, var(--sky-top), var(--sky-mid) 45%) 20%",
+    );
+    expect(sky).toContain("var(--sky-mid) 46%");
+    expect(sky).toContain(
+      "color-mix(in srgb, var(--sky-mid), var(--sky-horizon) 55%) 70%",
+    );
+    expect(sky).toContain("var(--sky-horizon) 92%");
+    expect(sky).toContain("var(--sky-haze) 100%");
+    // 霾带：略带暖调（红 > 蓝）、比地平线更亮一点点；深色站点两个块都给出自己的霾带（只亮一线、仍是蓝的）。
+    const haze = parseHexChannels(clear.get("--sky-haze")!);
+    expect(haze[0]).toBeGreaterThan(haze[2]);
+    expect(lum(clear.get("--sky-haze")!)).toBeGreaterThan(lum(horizon));
+    for (const selector of [
+      '[data-theme="dark"] .weather-scene-frame[data-scene-condition="clear"][data-scene-phase="day"]',
+      'html:not([data-theme]) .weather-scene-frame[data-scene-condition="clear"][data-scene-phase="day"]',
+    ]) {
+      const darkHaze = frame(selector).get("--sky-haze");
+      expect(darkHaze, selector).toBeTruthy();
+      const [r, , b] = parseHexChannels(darkHaze!);
+      expect(b).toBeGreaterThan(r);
+      expect(lum(darkHaze!)).toBeGreaterThanOrEqual(lum("#3d5f8c"));
+      expect(lum(darkHaze!)).toBeLessThanOrEqual(lum("#4a6c96"));
+      // 第 18 轮：深色晴空的天顶 / 中段与光晕各压一档——点点滴滴页副标题右端靠近太阳光晕，原本只有 4.56。
+      const darkFrame = frame(selector);
+      expect(lum(darkFrame.get("--sky-top")!)).toBeLessThanOrEqual(
+        lum("#16294a"),
+      );
+      expect(lum(darkFrame.get("--sky-mid")!)).toBeLessThanOrEqual(
+        lum("#223d64"),
+      );
+      expect(
+        Number(/\/ ([\d.]+)\)/.exec(darkFrame.get("--sky-glow")!)![1]),
+      ).toBeLessThanOrEqual(0.16);
+    }
     // 深色站点有自己的晴天规则（天顶红通道 < 40 已由深色测试覆盖），且不继承浅色的 --weather-sky 以外的值。
     const dark = frame(
       '[data-theme="dark"] .weather-scene-frame[data-scene-condition="clear"][data-scene-phase="day"]',
@@ -6733,7 +6811,7 @@ describe("晴天质感（第 17 轮，参照 Apple Weather）", () => {
     }
   });
 
-  it("晴天唯一的云是一丝高卷云：扁长、不用 blur、积云的亮团与阴影伪元素都关掉；:is() 里不写伪元素（浏览器会整条丢弃）", () => {
+  it("晴天的云是两丝高卷云：扁长、不用 blur、积云的亮团（::before 的花椰菜）与阴影伪元素都关掉；:is() 里不写伪元素（浏览器会整条丢弃）", () => {
     const wisp = mergedDeclarations(
       ":is(.weather-cloud-clear, .weather-static-clear-day .weather-static-cloud)",
     );
@@ -6744,17 +6822,61 @@ describe("晴天质感（第 17 轮，参照 Apple Weather）", () => {
     const height = Number(/([\d.]+)rem/.exec(wisp.get("height")!)![1]);
     const width = Number(/([\d.]+)rem/.exec(wisp.get("width")!)![1]);
     expect(width / height).toBeGreaterThanOrEqual(3);
-    // 伪元素必须真的关掉。
-    const off = rulesFor(".weather-cloud-clear::before");
-    expect(off.length).toBeGreaterThan(0);
+    // 积云的云底阴影（::after）必须真的关掉；::before 从第 18 轮起换成第二丝更高更淡的卷云。
+    expect(
+      mergedDeclarations(".weather-cloud-clear::after").get("content"),
+    ).toBe("none");
+    expect(
+      mergedDeclarations(
+        ".weather-static-clear-day .weather-static-cloud::after",
+      ).get("content"),
+    ).toBe("none");
     for (const selector of [
       ".weather-cloud-clear::before",
-      ".weather-cloud-clear::after",
       ".weather-static-clear-day .weather-static-cloud::before",
-      ".weather-static-clear-day .weather-static-cloud::after",
     ]) {
-      expect(mergedDeclarations(selector).get("content")).toBe("none");
+      const far = mergedDeclarations(selector);
+      expect(far.get("content")).toBe('""');
+      expect(far.get("filter") ?? "none").toBe("none");
+      expect(far.get("border-radius")).toBe("0");
+      expect(far.get("pointer-events")).toBe("none");
+      expect(far.get("background")).toContain("radial-gradient");
+      // 第二丝坐在第一丝的右上后方（负 top、更大的 left），不盖住第一丝。
+      expect(Number(/-([\d.]+)%/.exec(far.get("top")!)![1])).toBeGreaterThan(0);
     }
+    // 第二丝的漂移只动 transform、更慢更反向，且只在 no-preference + animated 下。
+    const farDrift = mergedDeclarations(
+      '.weather-scene.weather-scene-clear[data-animated="true"] .weather-cloud-clear::before',
+      { media: "prefers-reduced-motion: no-preference" },
+    ).get("animation")!;
+    expect(farDrift).toContain("weather-cirrus-drift-far");
+    expect(Number(/([\d.]+)s/.exec(farDrift)![1])).toBeGreaterThan(
+      Number(
+        /([\d.]+)s/.exec(
+          mergedDeclarations(
+            '.weather-scene.weather-scene-clear[data-animated="true"] .weather-cloud-clear',
+            { media: "prefers-reduced-motion: no-preference" },
+          ).get("animation")!,
+        )![1],
+      ),
+    );
+    expect(
+      rulesFor(".weather-cloud-clear::before", { unlayered: true }),
+    ).toEqual([]);
+    for (const stop of keyframeStops("weather-cirrus-drift-far").list) {
+      expect([...stop.declarations.keys()]).toEqual(["transform"]);
+    }
+    // 两丝的起点方向相反（第一丝从 +5rem 往左漂，第二丝从 -2.5rem 往右漂），才读出前后错落。
+    const [nearFrom, nearTo] = keyframeStops("weather-cirrus-drift").list;
+    const [farFrom, farTo] = keyframeStops("weather-cirrus-drift-far").list;
+    const x = (stop: { declarations: Map<string, string> }) =>
+      Number(
+        /translate3d\((-?[\d.]+)rem/.exec(
+          stop.declarations.get("transform")!,
+        )![1],
+      );
+    expect(x(nearFrom!) - x(nearTo!)).toBeGreaterThan(0);
+    expect(x(farFrom!) - x(farTo!)).toBeLessThan(0);
     // 背板里卷云也按视口缩放且没有 blur。
     const backdrop = mergedDeclarations(
       ".weather-backdrop .weather-cloud-clear",
@@ -6857,5 +6979,156 @@ describe("晴天质感（第 17 轮，参照 Apple Weather）", () => {
     const [, dawnDarkMid] = dawn.get("--sky-mid")!.match(/#[0-9a-f]{6}/g)!;
     expect(lum(dawnDarkTop!)).toBeLessThan(lum("#26395a"));
     expect(lum(dawnDarkMid!)).toBeLessThan(lum("#4d5a82"));
+  });
+});
+
+describe("晴天落到卡片上（第 18 轮）：太阳一侧的光边、受光角、迎光", () => {
+  const dayRule =
+    'body:has(.weather-backdrop .weather-scene-frame[data-scene-condition="clear"][data-scene-phase="day"])';
+  const nightRule =
+    'body:has(.weather-backdrop .weather-scene-frame[data-scene-condition="clear"][data-scene-day="night"])';
+  const firstAlpha = (value: string) => Number(/\/ ([\d.]+)\)/.exec(value)![1]);
+  const rgba = (value: string, index: number) => {
+    const match = /rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)/g;
+    let m = match.exec(value);
+    for (let i = 0; i < index; i += 1) m = match.exec(value);
+    return m!.slice(1).map(Number) as [number, number, number, number];
+  };
+
+  it("晴天白天：卡片 / 页头 / 底栏的光边是「太阳一侧（右）的暖边 + 顶缘一线」，受光角 225deg（右上）；晴夜的月光同理但是冷色；晨昏的光边不被动", () => {
+    const day = mergedDeclarations(dayRule, { unlayered: true });
+    // 右侧暖边：负的 x 偏移（阴影往左移，露在右边缘），顶缘一线；两个档（平时 / 迎光）都给。
+    for (const name of ["--weather-sun-rim", "--weather-sun-rim-lit"]) {
+      const rim = day.get(name)!;
+      expect(rim).toMatch(/^inset -1\.25rem 0\.25rem 1\.25rem -1\.25rem/);
+      expect(rim).toContain("inset 0 1px 0");
+      expect(rim.match(/light-dark\(/g)).toHaveLength(2);
+    }
+    // 暖色：红明显大于蓝；迎光档比平时更实。
+    const [r, , b, alpha] = rgba(day.get("--weather-sun-rim")!, 0);
+    expect(r - b).toBeGreaterThanOrEqual(40);
+    expect(firstAlpha(day.get("--weather-sun-rim-lit")!)).toBeGreaterThan(
+      alpha,
+    );
+    expect(day.get("--weather-specular")).toContain("inset 0 1px 0");
+    expect(day.get("--weather-specular-lit")).toContain("inset 0 1px 0");
+    // 受光角：右上；渐变从受光角铺一层薄日光，深色档只敢给一丝（卡片上的品牌粉小字余量很小）。
+    expect(day.get("--weather-lit-corner")).toBe("225deg");
+    const top = day.get("--weather-surface-top")!;
+    expect(top).toContain("var(--weather-lit-corner)");
+    expect(firstAlpha(top)).toBeLessThanOrEqual(0.3);
+    expect(
+      Number(/,\s*rgb\(\d+ \d+ \d+ \/ ([\d.]+)\)/.exec(top)![1]),
+    ).toBeLessThanOrEqual(0.04);
+    // 晴夜：月亮在右（76%），同一侧的冷色光边。
+    const night = mergedDeclarations(nightRule, { unlayered: true });
+    for (const name of ["--weather-sun-rim", "--weather-sun-rim-lit"]) {
+      expect(night.get(name)!).toMatch(
+        /^inset -1\.25rem 0\.25rem 1\.25rem -1\.25rem/,
+      );
+    }
+    const [nr, , nb] = rgba(night.get("--weather-sun-rim")!, 0);
+    expect(nb).toBeGreaterThan(nr);
+    expect(night.get("--weather-lit-corner")).toBe("225deg");
+    // 晨昏的低太阳有自己的光边，保持原样。
+    const dawn = mergedDeclarations(
+      'body:has(.weather-backdrop .weather-scene-frame[data-scene-phase="dawn"])',
+    );
+    expect(dawn.get("--weather-sun-rim")).toMatch(
+      /^inset 1\.75rem 0\.25rem 1\.5rem -1\.75rem/,
+    );
+    expect(dawn.has("--weather-lit-corner")).toBe(false);
+    // 这两条规则按 frame 的 condition + phase 认场景，与天色规则同源；不带 .site-weather-content（只设变量）。
+    for (const rule of parsedRules.filter((r) =>
+      r.selectors.some((s) => s === dayRule || s === nightRule),
+    )) {
+      expect(rule.media).toEqual([]);
+      for (const selector of rule.selectors) {
+        expect(selector).not.toContain(".site-weather-content");
+      }
+    }
+  });
+
+  it("首页 ≥80rem：天体挪到左侧后光边镜像到左侧、受光角换成 135deg，并连受光角的渐变一起重写（变量在声明处解析）", () => {
+    const mirror = parsedRules.filter(
+      (rule) =>
+        rule.media.some((m) => m.includes("min-width: 80rem")) &&
+        rule.selectors.some(
+          (s) =>
+            s.startsWith("body:has(.home-weather-slot):has(") &&
+            s.includes('[data-scene-condition="clear"]'),
+        ),
+    );
+    expect(mirror.length).toBeGreaterThanOrEqual(2);
+    const merged = new Map<string, string>();
+    for (const rule of mirror) {
+      for (const [name, value] of rule.declarations) merged.set(name, value);
+    }
+    expect(merged.get("--weather-lit-corner")).toBe("135deg");
+    expect(merged.get("--weather-sun-rim")).toMatch(
+      /^inset 1\.25rem 0\.25rem 1\.25rem -1\.25rem/,
+    );
+    expect(merged.get("--weather-sun-rim-lit")).toMatch(
+      /^inset 1\.25rem 0\.25rem 1\.25rem -1\.25rem/,
+    );
+    // 白天与夜晚的受光角渐变都重写了，且仍引用 --weather-lit-corner。
+    const tops = mirror.flatMap((rule) =>
+      rule.declarations.has("--weather-surface-top")
+        ? [rule.declarations.get("--weather-surface-top")!]
+        : [],
+    );
+    expect(tops).toHaveLength(2);
+    for (const top of tops) expect(top).toContain("var(--weather-lit-corner)");
+    // 镜像规则特异性高于基础规则（两个 :has 叠加），且晨昏的天体不挪、光边也不镜像。
+    for (const rule of mirror) {
+      for (const selector of rule.selectors) {
+        expect(selector).not.toContain('data-scene-phase="dawn"');
+        expect(selector).not.toContain('data-scene-phase="dusk"');
+      }
+    }
+  });
+
+  it("迎光：碰到 / 聚焦卡片时只把两个光边换成 -lit 档；悬停只在精确指针设备上、聚焦不分；胶囊、表单、纸面不在选择器里", () => {
+    const lit = parsedRules.filter(
+      (rule) =>
+        rule.declarations.get("--weather-sun-rim") ===
+        "var(--weather-sun-rim-lit)",
+    );
+    expect(lit).toHaveLength(2);
+    for (const rule of lit) {
+      expect([...rule.declarations.keys()]).toEqual([
+        "--weather-sun-rim",
+        "--weather-specular",
+      ]);
+      expect(rule.declarations.get("--weather-specular")).toBe(
+        "var(--weather-specular-lit)",
+      );
+      for (const selector of rule.selectors) {
+        expect(selector).toContain(".site-weather-content");
+        expect(selector).toContain(":where(");
+        expect(selector).not.toContain(".weather-backdrop");
+        expect(selector).toMatch(/:(focus-within|hover)$/);
+        for (const forbidden of [
+          "stat-pill",
+          "form",
+          "input",
+          "textarea",
+          "select",
+        ]) {
+          expect(selector).not.toContain(forbidden);
+        }
+      }
+      const hoverOnly = rule.selectors.every((s) => s.includes(":hover"));
+      const coarseOk = rule.media.some((m) =>
+        m.includes("(hover: hover) and (pointer: fine)"),
+      );
+      expect(coarseOk, rule.selectors.join(", ")).toBe(hoverOnly);
+    }
+    // 只在晴天白天 / 晴夜生效（选择器里认 frame 的 condition）。
+    for (const rule of lit) {
+      for (const selector of rule.selectors) {
+        expect(selector).toContain('[data-scene-condition="clear"]');
+      }
+    }
   });
 });
