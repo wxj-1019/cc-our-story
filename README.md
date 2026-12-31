@@ -619,6 +619,25 @@ dotnet dotnet-ef migrations add 迁移名 --project src/OurStory.Data
 | 🏗️    | `:building_construction:`     | 进行体系结构更改/重大重构          |
 | 💡    | `:bulb:`                      | 在源代码中添加或更新注释           |
 
+## 🗂️ 迭代待办与已完成记录
+
+项目的迭代清单与完成记录分两份文档维护，并同步记录在本文件的协作说明 `AGENTS.md` 中：
+
+- [`docs/TODO.md`](docs/TODO.md)：**未完成**的待办，带编号（如 `UX-01`、`SEC-01`）、优先级、证据、建议与工作量；
+- [`docs/DONE.md`](docs/DONE.md)：**已完成**记录，只增不删（日期 · 编号 · 提交/部署 · 验证方式）；
+- [`AGENTS.md`](AGENTS.md)：给代码代理的协作说明（迭代流程、当前待办速览、开发/测试/部署命令）。
+
+**流程**：完成一项后，从 `docs/TODO.md` 删除该条目，并在 `docs/DONE.md` 追加一行记录；如影响 `AGENTS.md` 的速览也一并更新。
+
+**当前 P1 待办速览**（权威清单见 `docs/TODO.md`）：
+
+- `SEC-01` 登录接口无失败限速，当前口令为生日（生日公开显示）——建议加登录限速/锁定并提示改强口令
+- `UX-01` 1280px 宽时停靠天气卡与人物卡间隙仅 6px
+- `UX-02` 几处文字链接触控命中区小于 44px（天气署名、纪念日「查看这个日子」、后台行操作）
+- `CONTENT-01` 冷启动内容为空，首页在无记录时缺少引导
+- `OPS-01` 生产未配置 HTTPS（Web Push / Secure Cookie 未验证）
+- `OPS-02` 生产备份为手动脚本，建议加定时任务
+
 ## 📄 许可证
 
 项目代码使用 [MIT License](LICENSE)
