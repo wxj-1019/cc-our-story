@@ -56,6 +56,9 @@ map $uri $ourstory_upstream {
 
     # Next 的脚本和样式，以及只有新前台实现的 SEO 路由
     ~^/_next/                 ourstory_frontend;
+    # 前台自带的字体（frontend/public/fonts，如「信珺」印章的两字子集）：也要走 Next，
+    # 否则按默认规则落到后端，后端没有这个路径，浏览器拿到的是 404 页。
+    ~^/fonts/                 ourstory_frontend;
     ~^/robots\.txt$           ourstory_frontend;
     ~^/sitemap\.xml$          ourstory_frontend;
 

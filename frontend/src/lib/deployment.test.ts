@@ -22,6 +22,7 @@ function nextOwned(routes: string, path: string) {
     return false;
   if (
     path.startsWith("/_next/") ||
+    path.startsWith("/fonts/") ||
     path === "/robots.txt" ||
     path === "/sitemap.xml"
   )
@@ -299,6 +300,12 @@ describe("部署与分组切换", () => {
     );
     expect(gateway).toContain("~^/robots\\.txt$");
     expect(gateway).toContain("~^/sitemap\\.xml$");
+    // 前台自带的字体（public/fonts）必须也走 Next：2026-12-31 上线改名时网关没路由 /fonts/，
+    // 印章字体落到后端变成 404，浏览器只能回退到系统宋体。
+    expect(gateway).toContain("~^/fonts/");
+    expect(nextOwned(EMPTY_NEXT_ROUTES, "/fonts/xinjun-seal-700.woff2")).toBe(
+      true,
+    );
   });
 
   it("共享前端构建的就绪检查经过 Next，不再只探后端 healthz", () => {
