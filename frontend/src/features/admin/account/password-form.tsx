@@ -10,7 +10,7 @@ import type { Ack } from "@/lib/api-types";
 const fieldClass =
   "min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-base outline-none focus-visible:border-pink focus-visible:ring-2 focus-visible:ring-pink md:text-sm";
 
-/** 改自己的口令：先验当前口令，两次新口令要一致。 */
+/** 改自己的密码：先验当前密码，两次新密码要一致。 */
 export function PasswordForm() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -22,7 +22,7 @@ export function PasswordForm() {
     event.preventDefault();
     if (busy) return;
     if (newPassword !== confirmPassword) {
-      setError("两次输入的新口令不一样。");
+      setError("两次输入的新密码不一样。");
       return;
     }
 
@@ -34,7 +34,7 @@ export function PasswordForm() {
         newPassword,
         confirmPassword,
       });
-      toast.success("口令已经改好了。");
+      toast.success("密码已经改好了。");
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
@@ -54,7 +54,7 @@ export function PasswordForm() {
       data-js-only=""
     >
       <label className="grid gap-1 text-sm">
-        当前口令
+        当前密码
         <input
           type="password"
           required
@@ -64,20 +64,26 @@ export function PasswordForm() {
           className={fieldClass}
         />
       </label>
-      <label className="grid gap-1 text-sm">
-        新口令（至少 8 位）
+      <div className="grid gap-1 text-sm">
+        <label htmlFor="password-new">新密码（至少 8 位）</label>
         <input
+          id="password-new"
           type="password"
           required
           minLength={8}
           autoComplete="new-password"
+          aria-describedby="password-new-hint"
           value={newPassword}
           onChange={(event) => setNewPassword(event.target.value)}
           className={fieldClass}
         />
-      </label>
+        {/* 只提示不强制：登录接口已经按账号和来源地址限速，别用一眼能猜到的组合就够了。 */}
+        <p id="password-new-hint" className="text-xs text-muted-foreground">
+          别用生日、手机号这类一眼能猜到的组合；长一点的短语更好记也更难猜。
+        </p>
+      </div>
       <label className="grid gap-1 text-sm">
-        再输一次新口令
+        再输一次新密码
         <input
           type="password"
           required
@@ -95,7 +101,7 @@ export function PasswordForm() {
       )}
       <div>
         <Button type="submit" disabled={busy} className="rounded-full px-5">
-          {busy ? "正在保存…" : "修改口令"}
+          {busy ? "正在保存…" : "修改密码"}
         </Button>
       </div>
     </form>

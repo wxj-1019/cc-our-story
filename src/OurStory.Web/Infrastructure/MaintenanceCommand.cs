@@ -34,11 +34,11 @@ public enum MaintenanceAction {
 /// 命令行维护命令
 ///
 /// 站点没有「找回密码」的入口，
-/// 所以口令重置放在命令行上：能敲到这条命令的人，本来就已经能读到数据库文件了
+/// 所以密码重置放在命令行上：能敲到这条命令的人，本来就已经能读到数据库文件了
 /// </summary>
 /// <param name="Action">做什么</param>
 /// <param name="UserName">要重置哪个账号</param>
-/// <param name="NewPassword">指定的新口令；留空则随机生成一串</param>
+/// <param name="NewPassword">指定的新密码；留空则随机生成一串</param>
 /// <param name="OutputPath">导出目录或备份 ZIP 的路径</param>
 public record MaintenanceCommand(MaintenanceAction Action, string UserName = "", string? NewPassword = null, string? OutputPath = null) {
     private const string ResetFlag = "--reset-password";

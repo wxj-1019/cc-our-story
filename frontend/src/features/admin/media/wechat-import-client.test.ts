@@ -601,7 +601,7 @@ describe("login", () => {
     const client = new WechatApiClient(fake.context);
     fake.get.mockResolvedValueOnce(fakeResponse(200, meBody(FIRST_CSRF)));
     fake.post.mockResolvedValueOnce(
-      fakeResponse(401, { ok: false, message: "登录名或口令不对。" }),
+      fakeResponse(401, { ok: false, message: "登录名或密码不对。" }),
     );
 
     const error = await captureError(client.login(TEST_USER, TEST_PASSWORD));
@@ -709,7 +709,7 @@ describe("login", () => {
     const clientA = new WechatApiClient(nonCsrf.context);
     nonCsrf.get.mockResolvedValueOnce(fakeResponse(200, meBody(FIRST_CSRF)));
     nonCsrf.post.mockResolvedValueOnce(
-      fakeResponse(400, { ok: false, message: "登录名或口令不对。" }),
+      fakeResponse(400, { ok: false, message: "登录名或密码不对。" }),
     );
     const errA = await captureError(clientA.login(TEST_USER, TEST_PASSWORD));
     expectNoSecret(errA, TEST_PASSWORD);

@@ -32,22 +32,20 @@
 <!-- TODO-SUMMARY:START -->
 <!-- 本块由 scripts/check-docs.mjs 从 docs/TODO.md 生成，勿手改；更新 TODO 后运行 node scripts/check-docs.mjs --write -->
 **P0 / P1**（6 项）
-- `SEC-01` 登录接口没有失败限速，且当前口令强度弱
+- `SEC-02` 生日日期对外公开，生日做密码可以被一次猜中
 - `UX-01` 停靠的天气卡在 1280 宽几乎贴住女生人物卡
 - `UX-02` 几处文字链接的触控命中区过小
 - `CONTENT-01` 冷启动内容为空，访客看不到核心价值
 - `OPS-01` 生产未配置 HTTPS
 - `OPS-02` 生产备份是手动的
 
-**P2**（8 项）
+**P2**（6 项）
 - `UX-03` 顶栏导航信息密度高
 - `UX-04` 天气卡高度随署名换行变化（275↔298px）
 - `UX-05` 空状态页脚悬浮在半空
-- `UX-06` 登录页缺少「忘记密码」提示
 - `UX-07` 深色主题天气卡署名偏暗
 - `UX-08` 纪念日时间轴三个时间口径并排
 - `UX-09` 超宽屏停靠天气卡偏离视觉重心
-- `UX-10` 后台账号页仍用「口令」措辞
 
 **质量与工程**（5 项）
 - `QA-01` 偶发不稳定测试
@@ -56,7 +54,7 @@
 - `OPS-03` 部署运维手册
 - `OPS-04` 磁盘与镜像清理策略
 
-共 19 项未完成，权威清单见 [`docs/TODO.md`](docs/TODO.md)；已完成记录见 [`docs/DONE.md`](docs/DONE.md)。
+共 17 项未完成，权威清单见 [`docs/TODO.md`](docs/TODO.md)；已完成记录见 [`docs/DONE.md`](docs/DONE.md)。
 <!-- TODO-SUMMARY:END -->
 
 ## 开发与测试命令
@@ -67,7 +65,7 @@ node scripts/check-docs.mjs
 node scripts/check-docs.mjs --write
 
 # 前端（frontend/）
-npx vitest run src            # 单元/组件测试（基线：117 个文件 / 1559 用例）
+npx vitest run src            # 单元/组件测试（基线：117 个文件 / 1566 用例）
 npx tsc --noEmit -p tsconfig.json
 npx eslint src
 npx prettier --check src
@@ -100,5 +98,6 @@ DOTNET_CLI_HOME=/d/A_project/.dotnet-home NUGET_PACKAGES=/d/A_project/.nuget/pac
 - 站点名「心与君」，标识「信珺」朱文印章（内联矢量图，不依赖字体）：`frontend/src/components/layout/brand-seal.tsx` 和 `brand-seal-paths.ts`；标签页与应用图标在 `frontend/public/assets/icons/` 和 `frontend/src/app/favicon.ico`，后端 `src/OurStory.Web/wwwroot` 留有同款副本。改印面要同时改组件和 `frontend/scripts/brand/`，再跑 `npm run brand:icons` 重生成图标（说明见该目录 README）。仓库目录、compose 项目名、数据卷、服务器目录和 `OurStory.*` 命名空间**不随站名改**。
 - 网关按路径分流：`frontend/public/` 下新增顶层目录时，必须在 `docker/nginx/gateway.conf.template` 里把该前缀分给 Next（`deployment.test.ts` 会校验），否则线上请求落到后端变成 404——本地开发没有网关，发现不了。
 - 线上数据改动（设置、纪念日、账号）走 SQLite 前必须先跑备份；设置表有内存缓存，改完 `docker compose restart web`。
-- 账号口令重置用官方维护命令：`docker compose exec -T web dotnet OurStory.Web.dll --reset-password <用户名>`。
+- 账号密码重置用官方维护命令：`docker compose exec -T web dotnet OurStory.Web.dll --reset-password <用户名>`。
+- 登录相关文案统一用「密码」，不用「口令」（2026-12-31 全站改名，历史文档除外）。
 - 保持视觉一致、相册的独特性与全站天气氛围；无障碍（对比度、键盘、减少动态、无 JS）是硬约束。

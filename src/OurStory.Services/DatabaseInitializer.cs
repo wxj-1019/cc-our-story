@@ -21,7 +21,7 @@ namespace OurStory.Services;
 
 /// <summary>表示首次启动时自动创建并写入启动日志的账号信息</summary>
 /// <param name="UserName">登录名</param>
-/// <param name="Password">仅在首次创建时提供的明文口令</param>
+/// <param name="Password">仅在首次创建时提供的明文密码</param>
 /// <param name="Role">账号角色</param>
 public record SeededAccount(string UserName, string Password, UserRole Role);
 

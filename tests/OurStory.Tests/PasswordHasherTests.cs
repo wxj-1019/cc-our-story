@@ -11,20 +11,20 @@ namespace OurStory.Tests;
 /// </summary>
 public class PasswordHasherTests {
     /// <summary>
-    /// 验证同一个口令能校验通过()
+    /// 验证同一个密码能校验通过()
     /// </summary>
     [Fact]
-    public void 同一个口令能校验通过() {
+    public void 同一个密码能校验通过() {
         var hash = PasswordHasher.Hash("我们的小宇宙 2026");
 
         Assert.True(PasswordHasher.Verify("我们的小宇宙 2026", hash));
     }
 
     /// <summary>
-    /// 验证换个口令就通不过()
+    /// 验证换个密码就通不过()
     /// </summary>
     [Fact]
-    public void 换个口令就通不过() {
+    public void 换个密码就通不过() {
         var hash = PasswordHasher.Hash("我们的小宇宙 2026");
 
         Assert.False(PasswordHasher.Verify("我们的小宇宙 2027", hash));
@@ -35,7 +35,7 @@ public class PasswordHasherTests {
     /// </summary>
     [Fact]
     public void 每次散列都带不同的盐() {
-        Assert.NotEqual(PasswordHasher.Hash("同一个口令"), PasswordHasher.Hash("同一个口令"));
+        Assert.NotEqual(PasswordHasher.Hash("同一个密码"), PasswordHasher.Hash("同一个密码"));
     }
 
     /// <summary>
@@ -51,10 +51,10 @@ public class PasswordHasherTests {
     }
 
     /// <summary>
-    /// 验证生成的初始口令长度符合预期()
+    /// 验证生成的初始密码长度符合预期()
     /// </summary>
     [Fact]
-    public void 生成的初始口令长度符合预期() {
+    public void 生成的初始密码长度符合预期() {
         Assert.Equal(14, PasswordHasher.GenerateReadablePassword().Length);
     }
 }

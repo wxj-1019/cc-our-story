@@ -40,7 +40,7 @@ if (profile.resetData !== false) {
   rmSync(profile.dataDir, { recursive: true, force: true });
   mkdirSync(profile.dataDir, { recursive: true });
 
-  // 空库首次启动时按这份配置创建两个账号，口令固定，供测试登录。
+  // 空库首次启动时按这份配置创建两个账号，密码固定，供测试登录。
   const accounts = JSON.parse(
     readFileSync(new URL("./accounts.json", import.meta.url), "utf8"),
   );

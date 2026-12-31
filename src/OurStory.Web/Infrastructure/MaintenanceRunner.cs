@@ -29,11 +29,11 @@ public static class MaintenanceRunner {
 
         using var scope = app.Services.CreateScope();
 
-        // 先把表结构补齐，不然对着一个空文件重置口令会直接报表不存在
+        // 先把表结构补齐，不然对着一个空文件重置密码会直接报表不存在
         _ = await scope.ServiceProvider.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
 
         // 本地跑一个、容器里还跑一个是常态，两边是两个完全独立的库。
-        // 不把路径打出来的话，很容易在这个库上改口令、去另一个站点上登录。
+        // 不把路径打出来的话，很容易在这个库上改密码、去另一个站点上登录。
         var db = scope.ServiceProvider.GetRequiredService<OurStoryDbContext>();
         Console.WriteLine();
         Console.WriteLine($"数据库：{db.Database.GetDbConnection().DataSource}");
@@ -65,7 +65,7 @@ public static class MaintenanceRunner {
         }
 
         Console.WriteLine();
-        Console.WriteLine("重置口令： --reset-password <登录名>");
+        Console.WriteLine("重置密码： --reset-password <登录名>");
         Console.WriteLine();
         return 0;
     }
@@ -79,7 +79,7 @@ public static class MaintenanceRunner {
         }
 
         if (command.NewPassword is { } given && given.Length < 8) {
-            Console.Error.WriteLine("新口令至少 8 位。");
+            Console.Error.WriteLine("新密码至少 8 位。");
             return 1;
         }
 
@@ -88,11 +88,11 @@ public static class MaintenanceRunner {
         await users.ResetPasswordAsync(user.Id, password);
 
         Console.WriteLine();
-        Console.WriteLine($"账号 {user.UserName}（{RoleName(user.Role)}）的口令已经重置为：");
+        Console.WriteLine($"账号 {user.UserName}（{RoleName(user.Role)}）的密码已经重置为：");
         Console.WriteLine();
         Console.WriteLine($"    {password}");
         Console.WriteLine();
-        Console.WriteLine("这串口令只在这里出现一次，登录后请到后台「账号」页改成你自己记得住的。");
+        Console.WriteLine("这串密码只在这里出现一次，登录后请到后台「账号」页改成你自己记得住的。");
         Console.WriteLine();
         return 0;
     }
@@ -114,7 +114,7 @@ public static class MaintenanceRunner {
         var result = await archives.BackupAsync(path);
 
         Console.WriteLine($"完整备份已经生成：{result.ZipPath}（{result.Bytes} 字节）");
-        Console.WriteLine("备份里有口令哈希和密钥，请妥善保管，不要发送到公开位置。");
+        Console.WriteLine("备份里有密码哈希和密钥，请妥善保管，不要发送到公开位置。");
         return 0;
     }
 
@@ -129,9 +129,9 @@ public static class MaintenanceRunner {
 
             维护命令（执行完就退出，不会启动站点）：
               --list-accounts                     列出所有账号
-              --reset-password <登录名>            重置口令，随机生成一串并打印出来
-              --reset-password <登录名> --new-password <口令>
-                                                  重置成指定的口令，至少 8 位
+              --reset-password <登录名>            重置密码，随机生成一串并打印出来
+              --reset-password <登录名> --new-password <密码>
+                                                  重置成指定的密码，至少 8 位
               --export <目录>                      导出 Markdown、JSON 和本地图片，供阅读或迁移
               --backup <文件路径>                  生成完整备份 ZIP，含数据库、上传、密钥和配置
               --help                              这份说明

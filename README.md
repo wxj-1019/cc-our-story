@@ -42,7 +42,7 @@
 - 整站私密：打开一个开关，没登录的人只能看到登录页，图片地址也要登录才能看
 - 个人记录模式：可隐藏心动、心有灵犀、花信如期、心意商城和氛围组，保留记录与回看，随时可恢复
 - 数据导出与备份：内容可导出为通用 Markdown 和 JSON，完整备份可打成 ZIP，也支持命令行定时备份
-- 后台：写记录、管纪念日和留言、传图片、改站点设置与账号口令等
+- 后台：写记录、管纪念日和留言、传图片、改站点设置与账号密码等
 - 深浅色：默认跟随系统，也可以手动固定喜欢的配色
 - 图片懒加载：封面和正文图片用 WebP 派生资源，结合骨架屏和懒加载
 - iPhone 图片：HEIC / HEIF 会在上传前尝试用浏览器转成 JPG；无法解码时会提示先导出 JPG，实际兼容性取决于浏览器和系统
@@ -147,8 +147,8 @@ Next.js 前台、登录页和后台共享同一片天气背景与界面光色。
 
 「后台 → 导出备份」提供两种 ZIP 下载，作用不一样：
 
-- **内容导出**：每条点点滴滴一个 Markdown 文件，包含标题、日期、心情、地点、状态和原始正文；引用的本地图片一并复制，链接改为相对路径。另有 `anniversaries.md`、`comments.json`、`site.json` 和格式说明。内容导出不含密钥、口令、留言邮箱和访客指纹，适合阅读或迁移到其它软件。
-- **完整备份**：站点运行中使用 SQLite 在线备份接口生成的一致性数据库，加上 `uploads/` 原始图片、`keys/` 数据保护密钥和 `ourstory.json` 配置，适合原样恢复。缩略图缓存不包含在内，恢复后会重新生成。**备份里有口令哈希和密钥，必须妥善保管。**
+- **内容导出**：每条点点滴滴一个 Markdown 文件，包含标题、日期、心情、地点、状态和原始正文；引用的本地图片一并复制，链接改为相对路径。另有 `anniversaries.md`、`comments.json`、`site.json` 和格式说明。内容导出不含密钥、密码、留言邮箱和访客指纹，适合阅读或迁移到其它软件。
+- **完整备份**：站点运行中使用 SQLite 在线备份接口生成的一致性数据库，加上 `uploads/` 原始图片、`keys/` 数据保护密钥和 `ourstory.json` 配置，适合原样恢复。缩略图缓存不包含在内，恢复后会重新生成。**备份里有密码哈希和密钥，必须妥善保管。**
 
 服务器上也可以直接执行维护命令，执行完就退出，不启动站点：
 
@@ -192,7 +192,7 @@ npm run wechat:import -- import --dir "D:\A_project\wechat-export" --publish-dra
 ```
 
 - `--publish-draft` 的意思是**实际写入草稿，不是公开发布**。创建和续跑都显式保持 `status: "draft"`、`allowComment: false`，不会触发发布通知或 AI 评论。已发布或后来开启评论的组会被跳过，不会被工具擅自改回草稿。
-- 只有实际导入才需要管理员登录。登录名和口令在执行时交互输入，不接受命令行凭据参数，也不会写入清单。默认连接 `http://127.0.0.1:5080`，复用正在运行的本地后端。
+- 只有实际导入才需要管理员登录。登录名和密码在执行时交互输入，不接受命令行凭据参数，也不会写入清单。默认连接 `http://127.0.0.1:5080`，复用正在运行的本地后端。
 - 支持可真实解码的 JPG/JPEG/PNG/GIF/WebP/AVIF；扩展名与内容不符、视频、缩略图、空文件和加密 `.dat` 不会进入上传。HEIC/HEIF 只在本机浏览器原生支持解码时转换为独立临时 JPG，否则明确列入失败报告；官方导出时优先选择 JPG。
 - 日期使用导入日期（默认中国时区当天），可用 `--moment-date YYYY-MM-DD` 指定；不会把文件修改时间冒充拍摄时间。默认按第一级导出目录分组，每组最多 50 张，可用 `--group` 覆盖组名、`--limit N` 限制本次候选数量。
 - 清单默认在仓库外的 `.tmp/wechat-import/local.json`，包含文件哈希、URL、分组和 Moment 关联，不包含登录凭据。原子写入与单实例锁用于断点续跑；本地还会只读索引现有 `uploads`，远端则通过媒体列表和实际下载字节的 SHA-256 对账。上传超时或 5xx 后不会直接盲目重传。
@@ -251,10 +251,10 @@ dotnet watch --project src/OurStory.Web
 dotnet watch --project src/OurStory.Web --lan
 ```
 
-第一次启动会自动建库，并创建 `boy` / `girl` 两个账号。**口令是随机生成的，只在启动日志里出现这一次**
+第一次启动会自动建库，并创建 `boy` / `girl` 两个账号。**密码是随机生成的，只在启动日志里出现这一次**
 
 ```text
-warn: OurStory.Web.Infrastructure[0]已创建 Boy 账号：登录名 boy，初始口令 xxxxxxxxxxxxxx —— 这串口令只在这里出现一次，登录后请到后台改掉
+warn: OurStory.Web.Infrastructure[0]已创建 Boy 账号：登录名 boy，初始密码 xxxxxxxxxxxxxx —— 这串密码只在这里出现一次，登录后请到后台改掉
 ```
 
 然后到 <http://localhost:5080/login> 登录，后台在 <http://localhost:5080/admin>
@@ -271,7 +271,7 @@ warn: OurStory.Web.Infrastructure[0]已创建 Boy 账号：登录名 boy，初�
 
 - 只在开发环境生效，生产环境配了也不写；
 - 库里只要已经有记录就什么都不做，站点名改过的话也不动站点设置；
-- 上了锁的那篇口令是 `demo-lock`，只适合在本地和测试里用。
+- 上了锁的那篇密码是 `demo-lock`，只适合在本地和测试里用。
 
 ### 方式二：Docker 一键起站
 
@@ -280,7 +280,7 @@ Copy-Item .env.example .env
 docker compose up -d --build
 ```
 
-打开 <http://localhost:8080>。两个账号的初始口令是随机生成的，从日志查看：
+打开 <http://localhost:8080>。两个账号的初始密码是随机生成的，从日志查看：
 
 ```bash
 docker compose logs web
@@ -548,7 +548,7 @@ SMTP 发送基于 MailKit，支持不加密、STARTTLS 与 SSL/TLS，可用于 Q
 - 模型超时、限流或调用失败不会影响正常发布和留言
 - 延迟任务丢失时，后台巡检会尝试补回近期遗漏的互动
 
-## ❓ 忘记口令
+## ❓ 忘记密码
 
 站点没有「找回密码」的页面 —— 只有两个人用，加邮件找回不值当，而且多一个对外入口就多一处能被打的地方。重置放在命令行上：能敲到这条命令的人，本来就已经能读到数据库文件了
 
@@ -565,7 +565,7 @@ docker compose exec web dotnet OurStory.Web.dll --list-accounts
 cd /srv/ourstory && ./OurStory.Web --list-accounts
 ```
 
-重置成一串随机口令（打印出来，只出现这一次）：
+重置成一串随机密码（打印出来，只出现这一次）：
 
 ```bash
 # 本地
@@ -578,7 +578,7 @@ docker compose exec web dotnet OurStory.Web.dll --reset-password boy
 cd /srv/ourstory && ./OurStory.Web --reset-password boy
 ```
 
-想自己指定就再带一个参数（至少 8 位）：`--new-password '新口令'`。维护命令执行完就退出，**不会**启动站点、不会占端口。`--help` 能看到全部
+想自己指定就再带一个参数（至少 8 位）：`--new-password '新密码'`。维护命令执行完就退出，**不会**启动站点、不会占端口。`--help` 能看到全部
 
 ## 🗄️ 数据库
 
@@ -635,14 +635,14 @@ dotnet dotnet-ef migrations add 迁移名 --project src/OurStory.Data
 
 <!-- TODO-SUMMARY:START -->
 <!-- 本块由 scripts/check-docs.mjs 从 docs/TODO.md 生成，勿手改；更新 TODO 后运行 node scripts/check-docs.mjs --write -->
-- `SEC-01` 登录接口没有失败限速，且当前口令强度弱
+- `SEC-02` 生日日期对外公开，生日做密码可以被一次猜中
 - `UX-01` 停靠的天气卡在 1280 宽几乎贴住女生人物卡
 - `UX-02` 几处文字链接的触控命中区过小
 - `CONTENT-01` 冷启动内容为空，访客看不到核心价值
 - `OPS-01` 生产未配置 HTTPS
 - `OPS-02` 生产备份是手动的
 
-共 19 项未完成（P0 / P1 6 项在列），完整清单见 [`docs/TODO.md`](docs/TODO.md)，已完成记录见 [`docs/DONE.md`](docs/DONE.md)，协作流程见 [`AGENTS.md`](AGENTS.md)。
+共 17 项未完成（P0 / P1 6 项在列），完整清单见 [`docs/TODO.md`](docs/TODO.md)，已完成记录见 [`docs/DONE.md`](docs/DONE.md)，协作流程见 [`AGENTS.md`](AGENTS.md)。
 <!-- TODO-SUMMARY:END -->
 
 ## 📄 许可证

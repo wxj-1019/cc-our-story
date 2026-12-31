@@ -17,7 +17,7 @@ namespace OurStory.Web.Pages;
 /// <summary>
 /// 表示 LoginModel
 /// </summary>
-public class LoginModel(IUserService users, ISettingsService settingsService) : PageModel {
+public class LoginModel(IUserService users, ISettingsService settingsService, LoginAttemptLimiter limiter) : PageModel {
     /// <summary>
     /// 获取或设置 UserName
     /// </summary>
@@ -63,12 +63,24 @@ public class LoginModel(IUserService users, ISettingsService settingsService) : 
     public async Task<IActionResult> OnPostAsync(string? returnUrl, CancellationToken cancellationToken) {
         SiteTitle = (await settingsService.GetAsync(cancellationToken)).SiteTitle;
 
+        // 窗口内失败太多次就先拒绝：不去核对密码，猜中一次也不给过。
+        var address = Api.V1.ApiV1Auth.ClientAddress(HttpContext.Connection.RemoteIpAddress);
+        if (!limiter.TryEnter(UserName, address, out var retryAfter)) {
+            Response.Headers.RetryAfter = retryAfter.ToString(CultureInfo.InvariantCulture);
+            Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            Error = LoginAttemptLimiter.Describe(retryAfter);
+            return Page();
+        }
+
         var user = await users.AuthenticateAsync(UserName, Password, cancellationToken);
         if (user is null) {
-            // 不区分「没这个人」和「口令不对」，避免把账号是否存在漏出去
+            // 不区分「没这个人」和「密码不对」，避免把账号是否存在漏出去
+            limiter.RecordFailure(UserName, address);
             Error = "登录名或密码不对。";
             return Page();
         }
+
+        limiter.ResetAccount(UserName);
 
         var claims = new List<Claim>
         {

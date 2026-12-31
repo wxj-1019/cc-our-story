@@ -140,7 +140,7 @@ internal sealed partial class DataArchiveService(
             - moments/<年份>/：每条点点滴滴一个 Markdown 文件，文件头记录标题、日期、心情、地点、状态和封面。
             - anniversaries.md：全部纪念日及故事正文。
             - comments.json：留言正文、作者称呼、回复关系和创建时间，不含邮箱和访客指纹。
-            - site.json：站点名称、两个人、在一起的时间和外观设置，不含任何密钥或口令。
+            - site.json：站点名称、两个人、在一起的时间和外观设置，不含任何密钥或密码。
             - media/：正文和封面引用的本地图片，Markdown 中的链接已经改为指向这里的相对路径。
 
             本次导出：点点滴滴 {moments.Count} 条，纪念日 {anniversaries.Count} 条，留言 {comments.Count} 条，图片 {copied.Count} 个文件。
@@ -198,7 +198,7 @@ internal sealed partial class DataArchiveService(
                 3. 启动站点，确认记录、图片和两个账号的登录状态都正常。
                 4. 验证无误之前不要删除改名后的旧数据目录。
 
-                本备份含口令哈希和密钥，请像保护数据库一样保管，不要发送到公开位置。
+                本备份含密码哈希和密钥，请像保护数据库一样保管，不要发送到公开位置。
                 """);
         } finally {
             if (File.Exists(temporaryDatabase)) {

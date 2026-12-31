@@ -144,6 +144,31 @@ describe("LoginForm", () => {
     expect(screen.getByRole("button", { name: "进入后台" })).toBeEnabled();
   });
 
+  it("失败次数太多（429）：把后端说的等待时间原样告诉人，输入不丢", async () => {
+    renderForm();
+    stubReply(429, { ok: false, message: "尝试次数太多，请 15 分钟后再试。" });
+    await userEvent.type(screen.getByLabelText("登录名"), "boy");
+    await userEvent.type(screen.getByLabelText("密码"), "right");
+    await userEvent.click(screen.getByRole("button", { name: "进入后台" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "尝试次数太多，请 15 分钟后再试。",
+    );
+    expect(screen.getByLabelText("登录名")).toHaveValue("boy");
+  });
+
+  it("忘记密码：默认折叠，点开能看到去哪里重置，触控区够大", async () => {
+    renderForm();
+    const summary = screen.getByText("忘记密码？");
+    const details = summary.closest("details");
+    expect(details).not.toHaveAttribute("open");
+    expect(summary).toHaveClass("min-h-11");
+
+    await userEvent.click(summary);
+    expect(details).toHaveAttribute("open");
+    expect(screen.getByText(/--reset-password/)).toBeVisible();
+  });
+
   it("登录成功：回到来之前的那一页", async () => {
     const { replace, refresh } = renderForm();
     stubReply(200, { ok: true, returnUrl: "/admin" });

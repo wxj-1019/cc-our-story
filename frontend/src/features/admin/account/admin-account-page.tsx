@@ -2,7 +2,7 @@ import { Kicker } from "@/components/ui/kicker";
 import { PasswordForm } from "./password-form";
 import type { AdminAccountPage } from "@/lib/api-types";
 
-/** 账号：两个人各自的登录名、角色、称呼和最近登录；改自己的口令。 */
+/** 账号：两个人各自的登录名、角色、称呼和最近登录；改自己的密码。 */
 export function AdminAccountPageView({ data }: { data: AdminAccountPage }) {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
@@ -11,7 +11,7 @@ export function AdminAccountPageView({ data }: { data: AdminAccountPage }) {
         账号
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        登录名、角色和最近登录都在这里。口令只写不读，不在页面上回显。
+        登录名、角色和最近登录都在这里。密码只写不读，不在页面上回显。
       </p>
 
       {/* 手机上账号是一张张定义列表，长登录名和时间都有完整换行空间。 */}

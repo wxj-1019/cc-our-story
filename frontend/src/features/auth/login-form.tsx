@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, ChevronDown, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -165,6 +165,24 @@ export function LoginForm({ returnUrl }: { returnUrl: string }) {
           登录需要启用 JavaScript。
         </p>
       </noscript>
+
+      {/* 站点没有自助找回：重置只能在服务器上做，这里说清楚去哪里，别让人对着登录框反复试。 */}
+      <details className="group mt-3 text-sm text-muted-foreground">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-xl outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-pink">
+          <ChevronDown
+            className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            aria-hidden="true"
+          />
+          忘记密码？
+        </summary>
+        <p className="pb-2 text-xs leading-relaxed">
+          没有自助找回。需要在服务器上用{" "}
+          <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]">
+            --reset-password
+          </code>{" "}
+          维护命令重置，新密码只打印一次，步骤见 README 的「忘记密码」。
+        </p>
+      </details>
 
       <Link
         href="/"

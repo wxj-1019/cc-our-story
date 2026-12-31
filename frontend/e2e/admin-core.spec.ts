@@ -15,7 +15,7 @@ test.describe("账号、留言后台和导出备份", () => {
     await removeTrackedMoments(baseURL as string);
   });
 
-  test("账号页不显示口令；两次新口令不一致和旧口令错误都会留下输入", async ({
+  test("账号页不显示密码；两次新密码不一致和旧密码错误都会留下输入", async ({
     page,
   }) => {
     await signIn(page);
@@ -36,9 +36,9 @@ test.describe("账号、留言后台和导出备份", () => {
     }
     expect(await page.content()).not.toContain("passwordHash");
 
-    const current = page.getByLabel("当前口令");
-    const next = page.getByLabel("新口令（至少 8 位）");
-    const confirm = page.getByLabel("再输一次新口令");
+    const current = page.getByLabel("当前密码");
+    const next = page.getByLabel("新密码（至少 8 位）");
+    const confirm = page.getByLabel("再输一次新密码");
     if (narrow) {
       for (const input of [current, next, confirm]) {
         expect(
@@ -52,17 +52,17 @@ test.describe("账号、留言后台和导出备份", () => {
     await current.fill("not-the-current-password");
     await next.fill("temporary-password-1");
     await confirm.fill("temporary-password-2");
-    await page.getByRole("button", { name: "修改口令" }).click();
+    await page.getByRole("button", { name: "修改密码" }).click();
     await expect(
       page.locator("form[data-js-only]").getByRole("alert"),
-    ).toContainText("两次输入的新口令不一样");
+    ).toContainText("两次输入的新密码不一样");
     await expect(next).toHaveValue("temporary-password-1");
 
     await confirm.fill("temporary-password-1");
-    await page.getByRole("button", { name: "修改口令" }).click();
+    await page.getByRole("button", { name: "修改密码" }).click();
     await expect(
       page.locator("form[data-js-only]").getByRole("alert"),
-    ).toContainText("当前口令不对");
+    ).toContainText("当前密码不对");
     await expect(current).toHaveValue("not-the-current-password");
     await expect(next).toHaveValue("temporary-password-1");
 

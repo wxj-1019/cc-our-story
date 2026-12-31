@@ -37,7 +37,7 @@ export const WECHAT_CLI_HELP = `微信官方导出照片导入（源文件只读
 
 scan 只扫描并预览；import 未指定 --publish-draft 时仍为 dry-run。
 --publish-draft 只保存草稿（不是公开发布），并显式关闭评论。
-登录名和口令仅在执行时交互输入，不通过命令行参数提供。
+登录名和密码仅在执行时交互输入，不通过命令行参数提供。
 
 参数：
   --dir 目录                  官方导出目录

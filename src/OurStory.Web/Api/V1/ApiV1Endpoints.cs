@@ -364,11 +364,13 @@ public static class ApiV1Endpoints {
             HttpContext context,
             IUserService users,
             IAntiforgery antiforgery,
+            LoginAttemptLimiter limiter,
             ApiV1Auth.LoginRequest request) =>
-            ApiV1Auth.LoginAsync(context, users, request, antiforgery))
+            ApiV1Auth.LoginAsync(context, users, request, antiforgery, limiter))
             .Produces<ApiV1Contracts.LoginResult>()
             .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
             .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status429TooManyRequests)
             .AllowAnonymous();
 
         _ = group.MapPost("/auth/logout", (

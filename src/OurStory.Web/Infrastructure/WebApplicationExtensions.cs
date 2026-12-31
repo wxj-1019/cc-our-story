@@ -59,7 +59,7 @@ public static class WebApplicationExtensions {
 
         foreach (var account in seeded) {
             app.Logger.LogWarning(
-                "已创建 {Role} 账号：登录名 {UserName}，初始口令 {Password} —— 这串口令只在这里出现一次，登录后请到后台改掉。",
+                "已创建 {Role} 账号：登录名 {UserName}，初始密码 {Password} —— 这串密码只在这里出现一次，登录后请到后台改掉。",
                 account.Role,
             account.UserName,
             account.Password);
@@ -72,7 +72,7 @@ public static class WebApplicationExtensions {
             using var demoScope = app.Services.CreateScope();
             if (await demoScope.ServiceProvider.GetRequiredService<DemoSeeder>().SeedAsync()) {
                 app.Logger.LogWarning(
-                    "已按 Site:DemoSeed 写入一组演示内容。其中上了锁的那篇口令是 {Password}，只适合在本地和测试里用。",
+                    "已按 Site:DemoSeed 写入一组演示内容。其中上了锁的那篇密码是 {Password}，只适合在本地和测试里用。",
                     DemoSeeder.LockedPassword);
             }
         }

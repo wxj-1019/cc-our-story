@@ -52,16 +52,16 @@ public class AccountModel(IUserService users) : PageModel {
         }
 
         if (Password.NewPassword != Password.ConfirmPassword) {
-            Error = "两次输入的新口令不一样。";
+            Error = "两次输入的新密码不一样。";
             return Page();
         }
 
         if (!await users.ChangePasswordAsync(me.Id, Password.CurrentPassword, Password.NewPassword, cancellationToken)) {
-            Error = "当前口令不对。";
+            Error = "当前密码不对。";
             return Page();
         }
 
-        TempData["Flash"] = "口令已经改好了。";
+        TempData["Flash"] = "密码已经改好了。";
         return RedirectToPage();
     }
 
@@ -79,20 +79,20 @@ public class AccountModel(IUserService users) : PageModel {
         /// <summary>
         /// 获取或设置 CurrentPassword
         /// </summary>
-        [Required(ErrorMessage = "请输入当前口令")]
+        [Required(ErrorMessage = "请输入当前密码")]
         public string CurrentPassword { get; set; } = string.Empty;
 
         /// <summary>
         /// 获取或设置 NewPassword
         /// </summary>
-        [Required(ErrorMessage = "请输入新口令")]
-        [StringLength(128, MinimumLength = 8, ErrorMessage = "新口令至少 8 位")]
+        [Required(ErrorMessage = "请输入新密码")]
+        [StringLength(128, MinimumLength = 8, ErrorMessage = "新密码至少 8 位")]
         public string NewPassword { get; set; } = string.Empty;
 
         /// <summary>
         /// 获取或设置 ConfirmPassword
         /// </summary>
-        [Required(ErrorMessage = "请再输入一次新口令")]
+        [Required(ErrorMessage = "请再输入一次新密码")]
         public string ConfirmPassword { get; set; } = string.Empty;
     }
 }

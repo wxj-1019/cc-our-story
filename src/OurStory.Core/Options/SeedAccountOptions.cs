@@ -9,7 +9,7 @@ namespace OurStory.Core.Options;
 /// </summary>
 /// <remarks>
 /// 密码留空时随机生成一串并打到启动日志里，绝不会出现「默认密码」这种东西。
-/// 想自己定口令就在第一次启动前把配置文件写好 —— 库一旦建起来，这几项就不再有人看了
+/// 想自己定密码就在第一次启动前把配置文件写好 —— 库一旦建起来，这几项就不再有人看了
 /// </remarks>
 public class SeedAccountOptions {
     /// <summary>

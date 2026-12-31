@@ -19,10 +19,10 @@ public class MaintenanceCommandTests {
     }
 
     /// <summary>
-    /// 验证能认出重置口令的账号名()
+    /// 验证能认出重置密码的账号名()
     /// </summary>
     [Fact]
-    public void 能认出重置口令的账号名() {
+    public void 能认出重置密码的账号名() {
         var command = MaintenanceCommand.Parse(["--reset-password", "boy"]);
 
         Assert.NotNull(command);
@@ -32,10 +32,10 @@ public class MaintenanceCommandTests {
     }
 
     /// <summary>
-    /// 验证能同时认出指定的新口令()
+    /// 验证能同时认出指定的新密码()
     /// </summary>
     [Fact]
-    public void 能同时认出指定的新口令() {
+    public void 能同时认出指定的新密码() {
         var command = MaintenanceCommand.Parse(["--reset-password", "girl", "--new-password", "Recover#2026"]);
 
         Assert.NotNull(command);

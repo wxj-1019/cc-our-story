@@ -35,12 +35,12 @@ test.describe("登录", () => {
     const me = await (await page.request.get("/api/v1/me")).json();
     expect(me.authenticated).toBe(true);
     expect(me.user.userName).toBe(accounts.boy.userName);
-    // 引导数据里不该有口令哈希这类东西。
+    // 引导数据里不该有密码哈希这类东西。
     expect(JSON.stringify(me)).not.toMatch(/password/i);
     expect(consoleErrors).toEqual([]);
   });
 
-  test("口令不对：提示来自后端，登录名还在，焦点回到口令框", async ({
+  test("密码不对：提示来自后端，登录名还在，焦点回到密码框", async ({
     page,
   }) => {
     await page.goto(`/login?returnUrl=${encodeURIComponent(list)}`);

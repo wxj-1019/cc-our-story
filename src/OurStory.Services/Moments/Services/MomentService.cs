@@ -191,7 +191,7 @@ internal class MomentService(
             return null;
         }
 
-        // 访问密码是给自己人用的暗号，不是账号口令，比对明文即可
+        // 访问密码是给自己人用的暗号，不是账号密码，比对明文即可
         return string.Equals(moment.Password, password, StringComparison.Ordinal) ? moment.Id : null;
     }
 

@@ -12,7 +12,7 @@ export function BackupPageView() {
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         内容导出是可以直接读的 Markdown、JSON
         和图片；完整备份则包含数据库、上传目录和 Data Protection 密钥。 两个 ZIP
-        都在请求时现打包，里面可能含有口令哈希和密钥，请只放在自己手上，不要公开分享。
+        都在请求时现打包，里面可能含有密码哈希和密钥，请只放在自己手上，不要公开分享。
       </p>
       <BackupDownloads />
       <noscript>

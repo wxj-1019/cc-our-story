@@ -45,7 +45,7 @@ public sealed class ApiV1AdminCoreTests : IDisposable {
     }
 
     [Fact]
-    public async Task 账号列表没有口令哈希改口令先验当前口令() {
+    public async Task 账号列表没有密码哈希改密码先验当前密码() {
         var users = new UsersStub();
         var settings = new SettingsStub();
 
@@ -61,7 +61,7 @@ public sealed class ApiV1AdminCoreTests : IDisposable {
 
         // 两次输入不一致
         Assert.Equal(422, (await SendAsync(await ApiV1Account.ChangePasswordAsync(Context(), new("old", "new-password-1", "another"), users, new AntiforgeryStub()))).Status);
-        // 当前口令不对
+        // 当前密码不对
         Assert.Equal(400, (await SendAsync(await ApiV1Account.ChangePasswordAsync(Context(), new("wrong", "new-password-1", "new-password-1"), users, new AntiforgeryStub()))).Status);
         // 改对了
         Assert.Equal(200, (await SendAsync(await ApiV1Account.ChangePasswordAsync(Context(), new("old", "new-password-1", "new-password-1"), users, new AntiforgeryStub()))).Status);

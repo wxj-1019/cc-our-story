@@ -84,6 +84,7 @@ builder.Services.AddSingleton<AssetVersionProvider>();
 builder.Services.AddSingleton<DailyVisitLedger>();
 builder.Services.AddSingleton<UnlockAttemptLimiter>();
 builder.Services.AddSingleton<NearbyWeatherLimiter>();
+builder.Services.AddSingleton<LoginAttemptLimiter>();
 builder.Services.AddSingleton<MediaUrls>();
 builder.Services.AddSingleton<ArticleMedia>();
 builder.Services.AddScoped<HeartbeatTokenService>();

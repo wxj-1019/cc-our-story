@@ -7,9 +7,9 @@ using System.Security.Cryptography;
 namespace OurStory.Services.Accounts;
 
 /// <summary>
-/// 口令散列。用 .NET 自带的 PBKDF2，不引入任何第三方依赖。
+/// 密码散列。用 .NET 自带的 PBKDF2，不引入任何第三方依赖。
 ///
-/// 存储格式：<c>pbkdf2-sha256$迭代次数$盐(Base64)$散列(Base64)</c>。迭代次数写在串里，以后调高了也能继续校验旧口令
+/// 存储格式：<c>pbkdf2-sha256$迭代次数$盐(Base64)$散列(Base64)</c>。迭代次数写在串里，以后调高了也能继续校验旧密码
 /// </summary>
 public static class PasswordHasher {
     private const string Prefix = "pbkdf2-sha256";

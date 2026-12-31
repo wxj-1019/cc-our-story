@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { expectNoAxeViolations } from "./helpers";
 
-// 演示数据里上了锁的那一篇（口令见 DemoSeeder.LockedPassword）和唯一的一篇草稿。
+// 演示数据里上了锁的那一篇（密码见 DemoSeeder.LockedPassword）和唯一的一篇草稿。
 // 匿名访客从任何一个入口都不该读到它们的正文。
 const lockedLetter = "这封信写给五年以后的我们";
 const draftFireworks = "跨年夜的烟花";

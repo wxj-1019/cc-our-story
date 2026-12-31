@@ -549,7 +549,7 @@ describe("MomentEditor 编辑", () => {
     });
   });
 
-  it("密码框是密码类型，浏览器别拿登录口令来自动填", () => {
+  it("密码框是密码类型，浏览器别拿登录密码来自动填", () => {
     render(<MomentEditor moment={existing()} />);
 
     expect(screen.getByLabelText("访问密码")).toHaveAttribute(

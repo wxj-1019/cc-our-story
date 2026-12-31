@@ -39,7 +39,7 @@ public class DemoSeeder(
     /// <summary>演示内容里上了锁的那一篇；端到端测试靠它验证「匿名访客读不到正文」。</summary>
     public const string LockedSlug = "letter-to-future";
 
-    /// <summary><see cref="LockedSlug"/> 这一篇的口令。只给本地和测试环境用。</summary>
+    /// <summary><see cref="LockedSlug"/> 这一篇的密码。只给本地和测试环境用。</summary>
     public const string LockedPassword = "demo-lock";
 
     /// <summary>演示内容里唯一的一篇草稿，匿名访客和列表页都不该看到它。</summary>

@@ -1124,7 +1124,7 @@ test.describe("全站天气：代表页面截图", () => {
     // 未登录先拍登录页：登录后访问 /login 会被服务端重定向走，所以顺序先登录页。
     await page.goto("/login");
     await expect(page.getByLabel("登录名")).toBeVisible();
-    await expect(page.getByLabel("口令", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("密码", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "进入后台" })).toBeVisible();
     await captureGlobalWeatherScreenshot(page, "weather-global-login", {
       theme: "light",

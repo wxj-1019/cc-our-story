@@ -6,7 +6,9 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using OurStory.Services.Accounts;
+using OurStory.Web.Infrastructure;
 using System.Globalization;
+using System.Net;
 using System.Security.Claims;
 
 namespace OurStory.Web.Api.V1;
@@ -19,14 +21,25 @@ public static class ApiV1Auth {
         HttpContext context,
         IUserService users,
         LoginRequest request,
-        IAntiforgery antiforgery) {
+        IAntiforgery antiforgery,
+        LoginAttemptLimiter limiter) {
         context.Response.Headers.CacheControl = "no-store";
         if (await ApiV1Protection.ValidateAsync(context, antiforgery) is { } rejected) return rejected;
 
+        // 窗口内失败太多次就先拒绝：不去核对密码，猜中一次也不给过。
+        var address = ClientAddress(context.Connection.RemoteIpAddress);
+        if (!limiter.TryEnter(request.UserName, address, out var retryAfter)) {
+            context.Response.Headers.RetryAfter = retryAfter.ToString(CultureInfo.InvariantCulture);
+            return ApiV1Contracts.Fail(LoginAttemptLimiter.Describe(retryAfter), StatusCodes.Status429TooManyRequests);
+        }
+
         var user = await users.AuthenticateAsync(request.UserName, request.Password, context.RequestAborted);
         if (user is null) {
+            limiter.RecordFailure(request.UserName, address);
             return ApiV1Contracts.Fail("登录名或密码不对。", StatusCodes.Status401Unauthorized);
         }
+
+        limiter.ResetAccount(request.UserName);
 
         var claims = new List<Claim> {
             new(ClaimTypes.NameIdentifier, user.Id.ToString(CultureInfo.InvariantCulture)),
@@ -53,6 +66,12 @@ public static class ApiV1Auth {
         await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return Results.Json(new ApiV1Contracts.Ack(), statusCode: StatusCodes.Status200OK);
     }
+
+    /// <summary>限流用的来源地址：IPv4 映射的 IPv6 还原成 IPv4，两边才落在同一个分区。</summary>
+    public static string ClientAddress(IPAddress? remote) =>
+        remote is null
+            ? "unknown"
+            : (remote.IsIPv4MappedToIPv6 ? remote.MapToIPv4() : remote).ToString();
 
     /// <summary>只接受以单个斜杠开头的站内地址，防止登录后跳往外部站点。</summary>
     public static string SafeReturnUrl(string? returnUrl) {

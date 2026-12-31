@@ -41,15 +41,15 @@
 </div>
 
 <div class="admin-panel">
-    <h2>@Icon("key-round")改口令</h2>
+    <h2>@Icon("key-round")改密码</h2>
     <form method="post" asp-page-handler="Password">
         <div class="field-grid">
             <label class="field">
-                <span>当前口令</span>
+                <span>当前密码</span>
                 <input asp-for="Password.CurrentPassword" type="password" autocomplete="current-password" required>
             </label>
             <label class="field">
-                <span>新口令</span>
+                <span>新密码</span>
                 <input asp-for="Password.NewPassword" type="password" autocomplete="new-password" minlength="8" required>
             </label>
             <label class="field">
@@ -58,7 +58,7 @@
             </label>
         </div>
         <div class="form-actions">
-            <button class="btn" type="submit">@Icon("key-round")换掉口令</button>
+            <button class="btn" type="submit">@Icon("key-round")换掉密码</button>
         </div>
     </form>
 </div>

@@ -5,7 +5,7 @@ import { request } from "@playwright/test";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
-// 沙箱里空库首次启动时按这份配置建两个账号，口令固定，供测试登录（见 e2e/start-backend.mjs）。
+// 沙箱里空库首次启动时按这份配置建两个账号，密码固定，供测试登录（见 e2e/start-backend.mjs）。
 // Playwright 会把测试和它引用的脚本都转成 CommonJS：import.meta 用不了，只能靠 __dirname 找同目录的文件。
 export const accounts: {
   boy: { userName: string; password: string };
@@ -13,7 +13,7 @@ export const accounts: {
 } = JSON.parse(readFileSync(path.join(__dirname, "accounts.json"), "utf8"));
 
 /**
- * 演示内容里谁都能看的一篇、上了锁的一篇（口令见 DemoSeeder.LockedPassword）和唯一的一篇草稿。
+ * 演示内容里谁都能看的一篇、上了锁的一篇（密码见 DemoSeeder.LockedPassword）和唯一的一篇草稿。
  * 匿名访客从任何一个入口都不该读到后两篇的正文。
  */
 export const publicTitle = "海边的下午";
@@ -289,7 +289,7 @@ export async function expectNoAxeViolations(page: Page) {
 }
 
 /**
- * 直接走接口登录（口令是沙箱里固定的那个）。登录状态写进这个浏览器上下文的 Cookie，
+ * 直接走接口登录（密码是沙箱里固定的那个）。登录状态写进这个浏览器上下文的 Cookie，
  * 之后打开页面就是登录后的样子。适合「登录只是前提」的用例；登录页本身的表现由 auth.spec.ts 从页面走。
  */
 export async function signIn(page: Page, who: "boy" | "girl" = "boy") {

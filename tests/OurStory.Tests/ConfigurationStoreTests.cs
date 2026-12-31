@@ -142,7 +142,7 @@ public sealed class ConfigurationStoreTests : IDisposable {
             ["OSS_ACCESS_KEY_ID"] = "id",
             ["OSS_ACCESS_KEY_SECRET"] = "secret",
             ["OSS_PUBLIC_BASE_URL"] = "https://img.example.com",
-            ["OurStory__Seed__GirlPassword"] = "从前的口令"
+            ["OurStory__Seed__GirlPassword"] = "从前的密码"
         };
         var store = new ConfigurationStore(_root, configFilePath: null, contentRootPath: _root);
 
@@ -150,7 +150,7 @@ public sealed class ConfigurationStoreTests : IDisposable {
 
         Assert.Equal(ConfigurationSource.Migrated, result.Source);
         Assert.Equal("our-bucket", result.Configuration.Storage.Oss.Bucket);
-        Assert.Equal("从前的口令", result.Configuration.Site.Seed.GirlPassword);
+        Assert.Equal("从前的密码", result.Configuration.Site.Seed.GirlPassword);
 
         // 老规矩：五项配全了就走 OSS，配置文件里不必显式写 Driver
         Assert.Null(result.Configuration.Storage.Driver);

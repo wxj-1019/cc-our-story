@@ -88,7 +88,7 @@ async function askCredentials() {
   let password = process.env.OURSTORY_ADMIN_PASSWORD ?? "";
   if (!process.stdin.isTTY && (!userName || !password)) {
     throw new Error(
-      "非交互执行需要仅为本次进程提供管理员环境变量；交互执行可直接输入登录名与口令。",
+      "非交互执行需要仅为本次进程提供管理员环境变量；交互执行可直接输入登录名与密码。",
     );
   }
   if (userName && password) return { userName, password };
@@ -109,7 +109,7 @@ async function askCredentials() {
     if (!userName)
       userName = (await readline.question("管理员登录名：")).trim();
     if (!password) {
-      process.stdout.write("管理员口令：");
+      process.stdout.write("管理员密码：");
       muted = true;
       password = await readline.question("");
       muted = false;
@@ -119,7 +119,7 @@ async function askCredentials() {
     muted = false;
     readline.close();
   }
-  if (!userName || !password) throw new Error("管理员登录名和口令不能为空。");
+  if (!userName || !password) throw new Error("管理员登录名和密码不能为空。");
   return { userName, password };
 }
 

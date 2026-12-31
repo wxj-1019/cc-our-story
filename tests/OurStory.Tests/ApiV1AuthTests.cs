@@ -11,6 +11,8 @@ using OurStory.Core;
 using OurStory.Core.Entities;
 using OurStory.Services.Accounts;
 using OurStory.Web.Api.V1;
+using OurStory.Web.Infrastructure;
+using System.Net;
 using System.Security.Claims;
 using Xunit;
 
@@ -31,13 +33,14 @@ public class ApiV1AuthTests {
     }
 
     [Fact]
-    public async Task 口令错误不登录且不泄露账号是否存在() {
+    public async Task 密码错误不登录且不泄露账号是否存在() {
         var context = Context(new UserStub(authenticates: false), new AntiforgeryStub());
         var authentication = (AuthenticationStub)context.RequestServices.GetRequiredService<IAuthenticationService>();
 
         var result = await ApiV1Auth.LoginAsync(context, context.RequestServices.GetRequiredService<IUserService>(),
             new ApiV1Auth.LoginRequest("boy", "wrong", true, "/admin"),
-            context.RequestServices.GetRequiredService<IAntiforgery>());
+            context.RequestServices.GetRequiredService<IAntiforgery>(),
+            context.RequestServices.GetRequiredService<LoginAttemptLimiter>());
 
         Assert.Equal(StatusCodes.Status401Unauthorized, ((IStatusCodeHttpResult)result).StatusCode);
         Assert.False(authentication.SignedIn);
@@ -50,7 +53,8 @@ public class ApiV1AuthTests {
 
         var result = await ApiV1Auth.LoginAsync(context, context.RequestServices.GetRequiredService<IUserService>(),
             new ApiV1Auth.LoginRequest("boy", "right", true, "/moments"),
-            context.RequestServices.GetRequiredService<IAntiforgery>());
+            context.RequestServices.GetRequiredService<IAntiforgery>(),
+            context.RequestServices.GetRequiredService<LoginAttemptLimiter>());
 
         Assert.Equal(StatusCodes.Status200OK, ((IStatusCodeHttpResult)result).StatusCode);
         Assert.True(authentication.SignedIn);
@@ -69,13 +73,73 @@ public class ApiV1AuthTests {
         Assert.False(authentication.SignedOut);
     }
 
-    private static DefaultHttpContext Context(IUserService users, IAntiforgery antiforgery) {
+    [Fact]
+    public async Task 失败太多次后连正确的密码也拒绝_并告诉访客多久再来() {
+        var limiter = NewLimiter();
+        for (var attempt = 0; attempt < 5; attempt++) {
+            var wrong = Context(new UserStub(false), new AntiforgeryStub(), limiter);
+            var result = await ApiV1Auth.LoginAsync(wrong, wrong.RequestServices.GetRequiredService<IUserService>(),
+                new ApiV1Auth.LoginRequest("boy", "wrong"), wrong.RequestServices.GetRequiredService<IAntiforgery>(), limiter);
+            Assert.Equal(StatusCodes.Status401Unauthorized, ((IStatusCodeHttpResult)result).StatusCode);
+        }
+
+        var right = Context(new UserStub(true), new AntiforgeryStub(), limiter);
+        var authentication = (AuthenticationStub)right.RequestServices.GetRequiredService<IAuthenticationService>();
+        var blocked = await ApiV1Auth.LoginAsync(right, right.RequestServices.GetRequiredService<IUserService>(),
+            new ApiV1Auth.LoginRequest("boy", "right"), right.RequestServices.GetRequiredService<IAntiforgery>(), limiter);
+
+        Assert.Equal(StatusCodes.Status429TooManyRequests, ((IStatusCodeHttpResult)blocked).StatusCode);
+        Assert.Equal("900", right.Response.Headers.RetryAfter.ToString());
+        Assert.False(authentication.SignedIn);
+    }
+
+    [Fact]
+    public async Task 登录成功后账号的失败计数从头算() {
+        var limiter = NewLimiter();
+        for (var attempt = 0; attempt < 4; attempt++) {
+            var wrong = Context(new UserStub(false), new AntiforgeryStub(), limiter);
+            _ = await ApiV1Auth.LoginAsync(wrong, wrong.RequestServices.GetRequiredService<IUserService>(),
+                new ApiV1Auth.LoginRequest("boy", "wrong"), wrong.RequestServices.GetRequiredService<IAntiforgery>(), limiter);
+        }
+
+        var ok = Context(new UserStub(true), new AntiforgeryStub(), limiter);
+        _ = await ApiV1Auth.LoginAsync(ok, ok.RequestServices.GetRequiredService<IUserService>(),
+            new ApiV1Auth.LoginRequest("boy", "right"), ok.RequestServices.GetRequiredService<IAntiforgery>(), limiter);
+
+        // 计数已清零：再错五次都还是 401，第六次才拒绝。
+        for (var attempt = 0; attempt < 5; attempt++) {
+            var wrong = Context(new UserStub(false), new AntiforgeryStub(), limiter);
+            var result = await ApiV1Auth.LoginAsync(wrong, wrong.RequestServices.GetRequiredService<IUserService>(),
+                new ApiV1Auth.LoginRequest("boy", "wrong"), wrong.RequestServices.GetRequiredService<IAntiforgery>(), limiter);
+            Assert.Equal(StatusCodes.Status401Unauthorized, ((IStatusCodeHttpResult)result).StatusCode);
+        }
+
+        var sixth = Context(new UserStub(false), new AntiforgeryStub(), limiter);
+        var blocked = await ApiV1Auth.LoginAsync(sixth, sixth.RequestServices.GetRequiredService<IUserService>(),
+            new ApiV1Auth.LoginRequest("boy", "wrong"), sixth.RequestServices.GetRequiredService<IAntiforgery>(), limiter);
+        Assert.Equal(StatusCodes.Status429TooManyRequests, ((IStatusCodeHttpResult)blocked).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("::ffff:203.0.113.9", "203.0.113.9")]
+    [InlineData("2001:db8::1", "2001:db8::1")]
+    public void IPv4映射的IPv6地址按IPv4计数(string input, string expected) {
+        Assert.Equal(expected, ApiV1Auth.ClientAddress(IPAddress.Parse(input)));
+        Assert.Equal("unknown", ApiV1Auth.ClientAddress(null));
+    }
+
+    private static LoginAttemptLimiter NewLimiter() =>
+        new(new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()));
+
+    private static DefaultHttpContext Context(IUserService users, IAntiforgery antiforgery, LoginAttemptLimiter? limiter = null) {
         var services = new ServiceCollection()
             .AddSingleton(users)
             .AddSingleton(antiforgery)
+            .AddSingleton(limiter ?? NewLimiter())
             .AddSingleton<IAuthenticationService>(new AuthenticationStub())
             .BuildServiceProvider();
-        return new DefaultHttpContext { RequestServices = services };
+        // 限流按来源地址分区：给每个请求一个真实的访客地址，而不是空值。
+        return new DefaultHttpContext { RequestServices = services, Connection = { RemoteIpAddress = IPAddress.Parse("203.0.113.9") } };
     }
 
     private sealed class UserStub(bool authenticates) : IUserService {
