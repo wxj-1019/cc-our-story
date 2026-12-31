@@ -97,7 +97,7 @@ DOTNET_CLI_HOME=/d/A_project/.dotnet-home NUGET_PACKAGES=/d/A_project/.nuget/pac
 ## 注意
 
 - 不要提交 `.zcode/`（代理工作区）。
-- 站点名「心与君」，标识「信珺」印章：`frontend/src/components/layout/brand.tsx`，两字字体子集在 `frontend/public/fonts/`，标签页与应用图标在 `frontend/public/assets/icons/` 和 `frontend/src/app/favicon.ico`，后端 `src/OurStory.Web/wwwroot` 留有同款副本。改标识要这几处一起改；仓库目录、compose 项目名、数据卷、服务器目录和 `OurStory.*` 命名空间**不随站名改**。
+- 站点名「心与君」，标识「信珺」朱文印章（内联矢量图，不依赖字体）：`frontend/src/components/layout/brand-seal.tsx` 和 `brand-seal-paths.ts`；标签页与应用图标在 `frontend/public/assets/icons/` 和 `frontend/src/app/favicon.ico`，后端 `src/OurStory.Web/wwwroot` 留有同款副本。改印面要同时改组件和 `frontend/scripts/brand/`，再跑 `npm run brand:icons` 重生成图标（说明见该目录 README）。仓库目录、compose 项目名、数据卷、服务器目录和 `OurStory.*` 命名空间**不随站名改**。
 - 网关按路径分流：`frontend/public/` 下新增顶层目录时，必须在 `docker/nginx/gateway.conf.template` 里把该前缀分给 Next（`deployment.test.ts` 会校验），否则线上请求落到后端变成 404——本地开发没有网关，发现不了。
 - 线上数据改动（设置、纪念日、账号）走 SQLite 前必须先跑备份；设置表有内存缓存，改完 `docker compose restart web`。
 - 账号口令重置用官方维护命令：`docker compose exec -T web dotnet OurStory.Web.dll --reset-password <用户名>`。

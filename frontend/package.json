@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "gen:api": "node scripts/generate-api.mjs",
-    "wechat:import": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/wechat-import.mjs"
+    "wechat:import": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/wechat-import.mjs",
+    "brand:icons": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/brand/make-icons.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
