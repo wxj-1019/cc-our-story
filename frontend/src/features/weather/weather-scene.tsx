@@ -332,7 +332,19 @@ function SceneContent({
     );
   }
 
-  if (condition === "cloudy") return <Clouds />;
+  if (condition === "cloudy")
+    return (
+      <>
+        <Clouds />
+        {/* 阴天专属的层状云幕：两条不同高度 / 厚度 / 速度的瓦片云带（见 .weather-stratus），让天空有层次。 */}
+        <span className="weather-stratus">
+          {/* 鼓胀层：与主带共用云团纹理但速度不同，两层相互穿插，云团轮廓随时间缓慢变化（见 .weather-stratus-swell）。 */}
+          <span className="weather-stratus-swell" />
+        </span>
+        {/* 云隙透光：长周期里偶尔才出现的一束柔光，其余时间完全透明（见 .weather-cloud-break）。 */}
+        <span className="weather-cloud-break" />
+      </>
+    );
   if (condition === "thunderstorm") {
     return (
       <>
@@ -407,6 +419,8 @@ function StaticContent({
         <span className="weather-static-cloud weather-static-cloud-mid" />
         <span className="weather-static-cloud weather-static-cloud-near" />
         <span className="weather-static-detail weather-static-detail-cloudy" />
+        {/* 静态剪影也带层状云带（无 JS / reduce 下不动），阴天的层次不只在动态场景里。 */}
+        <span className="weather-stratus" />
       </>
     );
   }

@@ -1215,3 +1215,97 @@ describe("WeatherScene 氛围层（调色与体积光）", () => {
     expect(staticMarkup).toContain("weather-grade");
   });
 });
+
+describe("WeatherScene 阴天层状云带", () => {
+  it("阴天动态场景渲染 .weather-stratus；雨 / 雪 / 晴 / 雾不渲染；静态 SSR 也保留（静态层）", () => {
+    const { container, unmount } = render(
+      <WeatherScene
+        weather={weather({ condition: "cloudy" })}
+        paused={false}
+      />,
+    );
+    expect(container.querySelector(".weather-stratus")).not.toBeNull();
+    expect(container.querySelector(".weather-cloud-lane")).not.toBeNull();
+    unmount();
+    for (const condition of ["rain", "snow", "clear", "fog", "thunderstorm"]) {
+      const other = render(
+        <WeatherScene weather={weather({ condition })} paused={false} />,
+      );
+      expect(other.container.querySelector(".weather-stratus")).toBeNull();
+      other.unmount();
+    }
+    hydratedMock.mockReturnValue(false);
+    const markup = renderToStaticMarkup(
+      <WeatherScene
+        weather={weather({ condition: "cloudy" })}
+        paused={false}
+      />,
+    );
+    expect(markup).toContain("weather-stratus");
+  });
+});
+
+describe("WeatherScene 云隙透光", () => {
+  it("阴天动态场景渲染 .weather-cloud-break，其它天气与静态 SSR 不渲染", () => {
+    const { container, unmount } = render(
+      <WeatherScene
+        weather={weather({ condition: "cloudy" })}
+        paused={false}
+      />,
+    );
+    expect(container.querySelector(".weather-cloud-break")).not.toBeNull();
+    unmount();
+    for (const condition of ["rain", "snow", "clear", "fog"]) {
+      const other = render(
+        <WeatherScene weather={weather({ condition })} paused={false} />,
+      );
+      expect(other.container.querySelector(".weather-cloud-break")).toBeNull();
+      other.unmount();
+    }
+    hydratedMock.mockReturnValue(false);
+    const markup = renderToStaticMarkup(
+      <WeatherScene
+        weather={weather({ condition: "cloudy" })}
+        paused={false}
+      />,
+    );
+    expect(markup).not.toContain("weather-cloud-break");
+    expect(markup).toContain("weather-stratus");
+  });
+});
+
+describe("WeatherScene 阴天云幕鼓胀层", () => {
+  it("只在阴天动态场景渲染 .weather-stratus-swell，且嵌在 .weather-stratus 里；其它天气与静态 SSR 不渲染", () => {
+    const { container, unmount } = render(
+      <WeatherScene
+        weather={weather({ condition: "cloudy" })}
+        paused={false}
+      />,
+    );
+    const stratus = container.querySelector(".weather-stratus");
+    expect(stratus).not.toBeNull();
+    expect(
+      stratus?.querySelector(":scope > .weather-stratus-swell"),
+    ).not.toBeNull();
+    unmount();
+    for (const condition of ["rain", "snow", "clear", "fog", "thunderstorm"]) {
+      const other = render(
+        <WeatherScene weather={weather({ condition })} paused={false} />,
+      );
+      expect(
+        other.container.querySelector(".weather-stratus-swell"),
+      ).toBeNull();
+      other.unmount();
+    }
+    // 静态（无 JS / reduce）只保留一张静态云幕：鼓胀层是纯动画层，没有自己的静态意义。
+    hydratedMock.mockReturnValue(false);
+    const markup = renderToStaticMarkup(
+      <WeatherScene
+        weather={weather({ condition: "cloudy" })}
+        paused={false}
+      />,
+    );
+    expect(markup).not.toContain("weather-stratus-swell");
+    expect(markup).toContain("weather-stratus");
+  });
+});

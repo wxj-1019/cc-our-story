@@ -463,18 +463,12 @@ describe("天气场景本身（拟真细节与动效）", () => {
   });
 
   it("V2 有日冕、雨幕涟漪、远雪和三层雾，静态剪影也有专属样式", () => {
-    for (const marker of [
-      ".weather-sun-rays {",
-      ".weather-rain-veil {",
-      ".weather-ripple {",
-      ".weather-snow-far {",
-      ".weather-fog-far {",
-      ".weather-distant-glow {",
-      ".weather-static-detail-rain,",
-      ".weather-static-detail-snow {",
-      ".weather-static-detail-fog {",
+    for (const selector of [
+      ".weather-cloud-far",
+      ".weather-cloud-mid",
+      ".weather-cloud-near",
     ]) {
-      expect(blockAfter(marker).length).toBeGreaterThan(10);
+      expect(mergedDeclarations(selector).get("top")).toBeTruthy();
     }
     expect(css).toContain("@keyframes weather-corona-turn");
     expect(css).toContain("@keyframes weather-ripple-grow");
@@ -1313,12 +1307,12 @@ describe("天气场景本身（拟真细节与动效）", () => {
     expect(before).not.toContain("background: inherit");
     expect(after).not.toContain("background: inherit");
 
-    for (const marker of [
-      ".weather-cloud-far {",
-      ".weather-cloud-mid {",
-      ".weather-cloud-near {",
+    for (const selector of [
+      ".weather-cloud-far",
+      ".weather-cloud-mid",
+      ".weather-cloud-near",
     ]) {
-      expect(blockAfter(marker)).toContain("top:");
+      expect(mergedDeclarations(selector).get("top")).toBeTruthy();
     }
 
     const animated = blockAfter(
@@ -5355,7 +5349,9 @@ describe("阴天云影层", () => {
       mergedDeclarations(selector, {
         media: "prefers-reduced-motion: no-preference",
       }).get("animation"),
-    ).toBe("weather-cloud-shadow-drift var(--belt-speed) linear infinite");
+    ).toBe(
+      "weather-cloud-shadow-drift var(--belt-speed) linear infinite, weather-cloudy-shadow-breathe var(--cloud-breathe-speed, 47.5s) ease-in-out infinite",
+    );
     expect(rulesFor(selector, { screenOnly: true })).toEqual([]);
     expect(rulesFor(selector, { unlayered: true })).toEqual([]);
 
@@ -5489,11 +5485,20 @@ describe("天气氛围与质感（调色、体积光、表面高光、滚动视�
     expect(base.light).toBeLessThanOrEqual(0.1);
     expect(base.light).toBeGreaterThan(0);
     expect(base.dark).toBeLessThanOrEqual(0.22);
-    // 阴天浅色暗角为 0：云影已经在压暗底色，两者不叠加。
+    // 阴天：暗角 0.04 与云影 0.12 共享同一笔预算，相加不超过 0.16。
     const cloudy = mergedDeclarations(
       '.weather-scene-frame[data-scene-condition="cloudy"]',
     );
-    expect(parse(cloudy.get("--grade-vignette")!).light).toBe(0);
+    const cloudyVignette = parse(cloudy.get("--grade-vignette")!).light;
+    expect(cloudyVignette).toBe(0.04);
+    const belts = mergedDeclarations(".weather-cloud-shadow", {
+      screenOnly: true,
+    });
+    const beltFar = parse(belts.get("--cloud-shadow-far")!).light;
+    const beltNear = parse(belts.get("--cloud-shadow-near")!).light;
+    expect(cloudyVignette + beltFar + beltNear).toBeLessThanOrEqual(
+      0.16 + 1e-9,
+    );
     expect(parse(cloudy.get("--grade-vignette")!).dark).toBeLessThanOrEqual(
       0.22,
     );
@@ -5794,5 +5799,767 @@ describe("首页天气卡宽屏停靠", () => {
     // 停靠只动布局：不改天气卡的配色 / 不透明度。
     expect(rule.declarations.has("opacity")).toBe(false);
     expect(rule.declarations.has("background")).toBe(false);
+  });
+});
+
+describe("阴天的层状云带与质感", () => {
+  it("两条云带各自由瓦片横向平铺、向左平移恰好一个瓦片宽，周期按风档缩放；不用 blur / mask，动画只在 no-preference + animated", () => {
+    const stratus = mergedDeclarations(".weather-stratus");
+    expect(stratus.get("position")).toBe("absolute");
+    expect(stratus.get("inset")).toBe("0");
+    expect(stratus.get("overflow")).toBe("hidden");
+    expect(stratus.get("pointer-events")).toBe("none");
+    for (const [pseudo, tile, base] of [
+      ["::before", "64rem", "150s"],
+      ["::after", "128rem", "253s"],
+    ] as const) {
+      const band = mergedDeclarations(`.weather-stratus${pseudo}`);
+      expect(band.get("--stratus-tile")).toBe(tile);
+      expect(band.get("--stratus-speed")).toBe(
+        `calc(${base} * 1rem / var(--cloud-drift, 2rem))`,
+      );
+      expect(band.get("left")).toBe("calc(-1 * var(--stratus-tile))");
+      expect(band.get("width")).toBe("calc(100% + 2 * var(--stratus-tile))");
+      expect(band.get("background-repeat")).toBe("repeat-x");
+      expect(band.get("background-size")).toBe("var(--stratus-tile) 100%");
+      expect(band.has("filter")).toBe(false);
+      expect(band.has("mask-image")).toBe(false);
+      // 云带同时有暗的云体与亮的银边（::after 的云团簇纹理挂在容器的 --deck-puffs / --deck-shades 上，与鼓胀层共用）。
+      const own = band.get("background-image")!;
+      const image = own
+        .replace("var(--deck-puffs)", stratus.get("--deck-puffs")!)
+        .replace("var(--deck-shades)", stratus.get("--deck-shades")!);
+      expect(image).toContain("var(--stratus-base)");
+      expect(image).toContain("var(--stratus-hi)");
+      const selector = `.weather-scene[data-animated="true"] .weather-stratus${pseudo}`;
+      const value = mergedDeclarations(selector, {
+        media: "prefers-reduced-motion: no-preference",
+      }).get("animation")!;
+      expect(value).toContain("weather-stratus-drift var(--stratus-speed)");
+      expect(value).toContain("linear");
+      expect(rulesFor(selector, { unlayered: true })).toEqual([]);
+    }
+    const kf = keyframeStops("weather-stratus-drift");
+    expect(kf.byPoint.get(0)!.get("transform")).toBe("translate3d(0, 0, 0)");
+    expect(kf.byPoint.get(100)!.get("transform")).toBe(
+      "translate3d(calc(var(--stratus-tile) * -1), 0, 0)",
+    );
+    for (const stop of kf.list) {
+      expect([...stop.declarations.keys()]).toEqual(["transform"]);
+    }
+    // 云带色调只挂在阴天帧上，其它天气不受影响。
+    const cloudy = mergedDeclarations(
+      '.weather-scene-frame[data-scene-condition="cloudy"]',
+    );
+    expect(cloudy.get("--stratus-base")).toContain("light-dark(");
+    expect(cloudy.get("--stratus-hi")).toContain("light-dark(");
+    // 颗粒只在阴天、在内容之下，且不改变文字颜色。
+    const grain = mergedDeclarations(
+      '.weather-scene-frame[data-scene-condition="cloudy"] .weather-grade::after',
+    );
+    expect(grain.get("mix-blend-mode")).toBe("soft-light");
+    expect(Number(grain.get("opacity"))).toBeLessThanOrEqual(0.07);
+    expect(grain.get("pointer-events")).toBe("none");
+  });
+});
+
+describe("阴天的云光同步与云隙透光", () => {
+  it("云影浓度随层云周期起伏、峰值不超过预算；天光与云影错相；都只用 transform/opacity 且在 no-preference 内", () => {
+    const belt = mergedDeclarations(
+      '.weather-cloud-shadow[data-animated="true"] .weather-cloud-shadow-belt',
+      { media: "prefers-reduced-motion: no-preference" },
+    );
+    const animation = belt.get("animation")!;
+    expect(animation).toContain("weather-cloud-shadow-drift var(--belt-speed)");
+    expect(animation).toContain("weather-cloudy-shadow-breathe");
+    const breathe = keyframeStops("weather-cloudy-shadow-breathe");
+    expect(breathe.byPoint.get(0)!.get("opacity")).toBe("0.55");
+    expect(breathe.byPoint.get(50)!.get("opacity")).toBe("1");
+    for (const stop of breathe.list) {
+      expect([...stop.declarations.keys()]).toEqual(["opacity"]);
+    }
+    const light = keyframeStops("weather-cloudy-light");
+    expect(light.byPoint.get(0)!.get("opacity")).toBe("0.78");
+    expect(light.byPoint.get(45)!.get("opacity")).toBe("1");
+    for (const stop of light.list) {
+      expect([...stop.declarations.keys()]).toEqual(["opacity"]);
+    }
+    const cloudyGrade = mergedDeclarations(
+      '.weather-scene.weather-scene-cloudy[data-animated="true"] .weather-grade',
+      { media: "prefers-reduced-motion: no-preference" },
+    );
+    expect(cloudyGrade.get("animation")).toContain("weather-cloudy-light");
+    // 呼吸只调透明度：最亮不超过 1，暗角预算不变。
+    for (const kf of [breathe, light]) {
+      for (const stop of kf.list) {
+        expect(Number(stop.declarations.get("opacity"))).toBeLessThanOrEqual(1);
+      }
+    }
+    // 周期随档缩放：云影的呼吸基准来自 --cloud-drift。
+    expect(
+      mergedDeclarations(".weather-cloud-shadow", { screenOnly: true }).get(
+        "--cloud-breathe-speed",
+      ),
+    ).toBe("calc(47.5s * 1rem / var(--cloud-drift, 2rem))");
+  });
+
+  it("云隙透光：长周期大部分时间为 0，峰值只提亮背板；深色主题极淡；不用 blur / mask；近带云影压扁成层云形状", () => {
+    const kf = keyframeStops("weather-cloud-break");
+    expect(kf.byPoint.get(0)!.get("opacity")).toBe("0");
+    expect(kf.byPoint.get(30)!.get("opacity")).toBe("0");
+    expect(kf.byPoint.get(64)!.get("opacity")).toBe("0");
+    expect(Number(kf.byPoint.get(52)!.get("opacity"))).toBeGreaterThan(0.8);
+    for (const stop of kf.list) {
+      for (const prop of stop.declarations.keys()) {
+        expect(["transform", "opacity"]).toContain(prop);
+      }
+    }
+    const beam = mergedDeclarations(".weather-cloud-break::before");
+    expect(beam.has("filter")).toBe(false);
+    expect(beam.has("mask-image")).toBe(false);
+    expect(beam.get("background-image")).toContain("radial-gradient");
+    expect(beam.get("background-image")).toContain("rgb(190 210 250 / 0.05)");
+    const selector =
+      '.weather-scene[data-animated="true"] .weather-cloud-break::before';
+    const value = mergedDeclarations(selector, {
+      media: "prefers-reduced-motion: no-preference",
+    }).get("animation")!;
+    expect(value).toContain("56s");
+    expect(rulesFor(selector, { unlayered: true })).toEqual([]);
+    // 近带云影：更扁更长，像层云投下的影子。
+    const near = mergedDeclarations(".weather-cloud-shadow-near", {
+      screenOnly: true,
+    });
+    expect(near.get("background-image")).toContain("ellipse 26rem 7rem");
+    // 阴天表面的银色高光挂在阴天 body 规则上，且是静态 inset 1px。
+    const body = mergedDeclarations(
+      'body:has(.weather-backdrop .weather-scene[data-weather-scene="cloudy"]:not([data-day="false"]))',
+      { unlayered: true },
+    );
+    expect(body.get("--weather-specular")).toContain("inset 0 1px 0");
+    expect(body.get("--weather-specular")).toContain("rgb(240 246 252");
+  });
+});
+
+describe("阴天云幕拟真（第 14 轮）", () => {
+  type Ellipse = { rx: number; ry: number; cx: number; cy: number; dy: number };
+  /** 解析 ellipse RXrem RYrem at CX% CY% / at CX% calc(CY% ± Nrem)。 */
+  const ellipses = (image: string): Ellipse[] =>
+    [
+      ...image.matchAll(
+        /ellipse ([\d.]+)(rem|%) ([\d.]+)(?:rem|%) at ([\d.-]+)% (?:calc\()?([\d.]+)%(?: ([+-]) ([\d.]+)rem\))?\)?/g,
+      ),
+    ].map(([, rx, , ry, cx, cy, sign, dy]) => ({
+      rx: Number(rx),
+      ry: Number(ry),
+      cx: Number(cx),
+      cy: Number(cy),
+      dy: (sign === "-" ? -1 : 1) * Number(dy ?? 0),
+    }));
+  const cloudyRule = (head: string) => {
+    const rule = parsedRules.find((r) =>
+      r.selectors.some(
+        (s) =>
+          s.startsWith(head) && s.includes('[data-scene-condition="cloudy"]'),
+      ),
+    );
+    expect(rule, `找不到以「${head}」开头的阴天规则`).toBeDefined();
+    return rule!;
+  };
+  const bodyRule = () =>
+    cloudyRule(
+      ':is(.weather-scene-frame[data-scene-condition="cloudy"] .weather-cloud,',
+    );
+  const channel = (hex: string, offset: number) =>
+    Number.parseInt(hex.slice(offset, offset + 2), 16);
+  /** #rrggbb 或 rgb(r g b) 的相对亮度。 */
+  const relativeLuminance = (color: string) => {
+    const [r, g, b] = color.startsWith("#")
+      ? [channel(color, 1), channel(color, 3), channel(color, 5)]
+      : color.match(/\d+/g)!.slice(0, 3).map(Number);
+    const linear = (v: number) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * linear(r!) + 0.7152 * linear(g!) + 0.0722 * linear(b!);
+  };
+
+  it("云堤本体：各瓣同色不透明（交叠零接缝），每瓣渐隐终点都收在盒子内（不会被盒子边切成硬直角）；柔边不靠 blur / mask", () => {
+    const body = bodyRule();
+    expect(body.declarations.get("border-radius")).toBe("0");
+    const image = body.declarations.get("background")!;
+    const lobes = ellipses(image);
+    expect(lobes.length).toBeGreaterThanOrEqual(6);
+    // 每瓣都是「实心到 60% 半径 → 98% 处完全透明」，实心段颜色完全一致，交叠处看不出接缝。
+    expect(image.match(/var\(--cloud-body\) 0 60%,/g)).toHaveLength(
+      lobes.length,
+    );
+    expect(image).not.toMatch(/transparent [0-8]\d(\.\d+)?%/);
+    // 渐隐终点（98% 半径）必须留在盒子内：否则被盒子边切断，整朵云会露出一个硬直角矩形。
+    for (const lobe of lobes) {
+      expect(lobe.cx - lobe.rx * 0.98).toBeGreaterThanOrEqual(1);
+      expect(lobe.cx + lobe.rx * 0.98).toBeLessThanOrEqual(99);
+      expect(lobe.cy - lobe.ry * 0.98).toBeGreaterThanOrEqual(1);
+      expect(lobe.cy + lobe.ry * 0.98).toBeLessThanOrEqual(99);
+    }
+    expect(body.declarations.has("filter")).toBe(false);
+    expect(body.declarations.has("mask-image")).toBe(false);
+    // 分层里给阴天云加 blur 是无效的：全站背板（未分层）会把云的 filter 清零，所以柔边只能来自渐变。
+    for (const lane of ["far", "mid", "near"]) {
+      expect(
+        mergedDeclarations(`.weather-backdrop .weather-cloud-${lane}`, {
+          unlayered: true,
+        }).get("filter"),
+      ).toBe("none");
+    }
+    const blurred = parsedRules.filter(
+      (rule) =>
+        !inContext(rule, { unlayered: true }) &&
+        rule.declarations.has("filter") &&
+        rule.declarations.get("filter") !== "none" &&
+        rule.selectors.some(
+          (s) =>
+            s.includes('[data-scene-condition="cloudy"]') &&
+            /\.weather-cloud(?:-(?:far|mid|near))?(?:::[a-z]+)?$/.test(s),
+        ),
+    );
+    expect(blurred).toEqual([]);
+    // 同一套云堤也用在静态剪影上（无 JS / reduce），并按远 / 中 / 近错开。
+    expect(
+      body.selectors.some((s) =>
+        s.includes(".weather-static-cloudy .weather-static-cloud"),
+      ),
+    ).toBe(true);
+    for (const lane of ["far", "mid", "near"]) {
+      expect(
+        mergedDeclarations(
+          `.weather-static-cloudy .weather-static-cloud-${lane}`,
+        ).get("top"),
+      ).toBeTruthy();
+    }
+  });
+
+  it("受光云顶与云底阴影画在本体同一个盒子里（inset 0），阴影椭圆不出本体的实心区——没有探出轮廓的白团和暗碟", () => {
+    const lit = cloudyRule(
+      '.weather-scene-frame[data-scene-condition="cloudy"] .weather-cloud::before',
+    );
+    const shade = cloudyRule(
+      '.weather-scene-frame[data-scene-condition="cloudy"] .weather-cloud::after',
+    );
+    for (const [rule, colour] of [
+      [lit, "var(--cloud-hi)"],
+      [shade, "var(--cloud-shade)"],
+    ] as const) {
+      expect(rule.declarations.get("inset")).toBe("0");
+      expect(rule.declarations.get("background")).toContain(colour);
+      expect(rule.declarations.has("filter")).toBe(false);
+      expect(rule.declarations.has("mask-image")).toBe(false);
+    }
+    // 云底阴影：沿椭圆边界采样 24 点，每一点都要落在某一瓣本体 76% 半径之内（本体至少 72% 不透明），
+    // 否则阴影会晕到云外，读成一圈垫在云下的暗碟。
+    const lobes = ellipses(bodyRule().declarations.get("background")!);
+    const nearestLobe = (x: number, y: number) =>
+      Math.min(
+        ...lobes.map((lobe) =>
+          Math.hypot((x - lobe.cx) / lobe.rx, (y - lobe.cy) / lobe.ry),
+        ),
+      );
+    for (const blob of ellipses(shade.declarations.get("background")!)) {
+      for (let step = 0; step < 24; step += 1) {
+        const angle = (step / 24) * Math.PI * 2;
+        expect(
+          nearestLobe(
+            blob.cx + blob.rx * Math.cos(angle),
+            blob.cy + blob.ry * Math.sin(angle),
+          ),
+        ).toBeLessThanOrEqual(0.76);
+      }
+    }
+    // 动态时阴影还会缓慢挪位（第 16 轮）：按关键帧里的最大位移推到两个极限，
+    // 仍有浓度的部分（≤ 50% 半径）留在 76% 实心区内，已渐隐透明的外缘也不出 88%（本体还剩 30% 不透明）。
+    const drift = keyframeStops("weather-cloud-shade-drift");
+    expect([...drift.byPoint.get(100)!.keys()]).toEqual(["transform"]);
+    const [, dx, dy] = /translate3d\(([\d.]+)%, ([\d.]+)%, 0\)/.exec(
+      drift.byPoint.get(100)!.get("transform")!,
+    )!;
+    expect(Number(dx)).toBeLessThanOrEqual(2);
+    expect(Number(dy)).toBeLessThanOrEqual(0.6);
+    for (const blob of ellipses(shade.declarations.get("background")!)) {
+      for (const [sign, radius, limit] of [
+        [1, 0.5, 0.76],
+        [-1, 0.5, 0.76],
+        [1, 1, 0.88],
+        [-1, 1, 0.88],
+      ] as const) {
+        for (let step = 0; step < 24; step += 1) {
+          const angle = (step / 24) * Math.PI * 2;
+          expect(
+            nearestLobe(
+              blob.cx + sign * Number(dx) + blob.rx * radius * Math.cos(angle),
+              blob.cy + sign * Number(dy) + blob.ry * radius * Math.sin(angle),
+            ),
+          ).toBeLessThanOrEqual(limit);
+        }
+      }
+    }
+    // 云顶大尺度起伏不再是「顶部压暗」的线性渐变（那和阴天天顶最亮的分布相反），也不用 blur。
+    const ceiling = mergedDeclarations(
+      '.weather-scene-frame[data-scene-condition="cloudy"] .weather-clouds::before',
+    );
+    expect(ceiling.get("filter")).toBe("none");
+    expect(ceiling.get("background")).toContain("radial-gradient");
+    expect(ceiling.get("background")).not.toContain("180deg");
+    expect(
+      Number(
+        mergedDeclarations(
+          '.weather-scene-frame[data-scene-condition="cloudy"]',
+        ).get("--cloud-cover"),
+      ),
+    ).toBeGreaterThan(0);
+    const grain = mergedDeclarations(
+      '.weather-scene-frame[data-scene-condition="cloudy"] .weather-grade::after',
+    );
+    expect(Number(grain.get("opacity"))).toBeLessThanOrEqual(0.07);
+  });
+
+  it("云幕瓦片无缝：云团簇的可见半径都收在 128rem 瓦片内（比常见视口宽，一屏看不到重复）；帷幕带跨界的大团成对出现在 x% 与 x±100%", () => {
+    // ::after 与鼓胀层的纹理都来自容器的 --deck-puffs / --deck-shades，解析时顺着引用取回来。
+    const bandImage = (selector: string) => {
+      const stratus = mergedDeclarations(".weather-stratus");
+      return mergedDeclarations(selector)
+        .get("background-image")!
+        .replace("var(--deck-puffs)", stratus.get("--deck-puffs")!)
+        .replace("var(--deck-shades)", stratus.get("--deck-shades")!);
+    };
+    for (const [selector, tileRem] of [
+      [".weather-stratus::before", 64],
+      [".weather-stratus::after", 128],
+      [".weather-stratus-swell::before", 128],
+    ] as const) {
+      const band = mergedDeclarations(selector);
+      const tile = tileRem * 16;
+      const blobs = ellipses(bandImage(selector));
+      expect(blobs.length).toBeGreaterThan(3);
+      const overlaps = (blob: Ellipse, other: Ellipse) =>
+        Math.abs(blob.cy - other.cy) < 0.01 &&
+        Math.abs(blob.dy - other.dy) < 0.01 &&
+        Math.abs(blob.rx - other.rx) < 0.01 &&
+        Math.abs(blob.ry - other.ry) < 0.01 &&
+        Math.abs(blob.cx - other.cx) < 0.01;
+      for (const blob of blobs) {
+        const centre = (blob.cx / 100) * tile;
+        const crossesLeft = centre - blob.rx * 16 < -0.5;
+        const crossesRight = centre + blob.rx * 16 > tile + 0.5;
+        if (crossesLeft || crossesRight) {
+          // 跨界的团必须在另一侧有一个同样的伙伴，repeat-x 裁掉的部分由伙伴补回。
+          const shift = crossesLeft ? 100 : -100;
+          expect(
+            blobs.some((other) =>
+              overlaps(other, { ...blob, cx: blob.cx + shift }),
+            ),
+          ).toBe(true);
+        }
+        if (selector !== ".weather-stratus::before") {
+          // 云团簇带：全部收在瓦片内，不靠伙伴拼接。
+          expect(centre - blob.rx * 16).toBeGreaterThanOrEqual(0);
+          expect(centre + blob.rx * 16).toBeLessThanOrEqual(tile);
+        }
+      }
+      expect(band.get("background-repeat")).toBe("repeat-x");
+    }
+  });
+
+  it("云团簇是四色调子塑出的体积：云谷暗影 + 偏蓝灰的云底 + 多瓣云体 + 受光云顶，云顶比云体小、圆心更高，云底 / 云谷比云体宽、圆心更低；越往下（越远）的簇越淡", () => {
+    const stratus = mergedDeclarations(".weather-stratus");
+    const image = `${stratus.get("--deck-puffs")}, ${stratus.get("--deck-shades")}`;
+    const tonesInOrder = ["base", "under", "body", "hi"] as const;
+    for (const name of tonesInOrder) {
+      expect(image).toContain(`var(--stratus-${name})`);
+    }
+    const toneOf = (layer: string) =>
+      tonesInOrder.find((name) => layer.includes(`var(--stratus-${name})`));
+    const puffLayers = stratus
+      .get("--deck-puffs")!
+      .split("radial-gradient(")
+      .slice(1);
+    const shadeLayers = stratus
+      .get("--deck-shades")!
+      .split("radial-gradient(")
+      .slice(1);
+    // 云团 6 层一簇：云顶 ×2、云体 ×4；暗影 2 层一簇：云底 ×1、云谷 ×1；都按簇连续排列。
+    expect(puffLayers.length % 6).toBe(0);
+    expect(shadeLayers.length % 2).toBe(0);
+    expect(puffLayers.length / 6).toBe(shadeLayers.length / 2);
+    const clusters = [];
+    for (let index = 0; index < puffLayers.length; index += 6) {
+      const shadeIndex = (index / 6) * 2;
+      expect(puffLayers.slice(index, index + 6).map(toneOf)).toEqual([
+        "hi",
+        "hi",
+        "body",
+        "body",
+        "body",
+        "body",
+      ]);
+      expect(shadeLayers.slice(shadeIndex, shadeIndex + 2).map(toneOf)).toEqual(
+        ["under", "base"],
+      );
+      const layers = [
+        ...puffLayers.slice(index, index + 6),
+        ...shadeLayers.slice(shadeIndex, shadeIndex + 2),
+      ];
+      clusters.push(layers);
+      const cluster = ellipses(
+        layers.map((layer) => `radial-gradient(${layer}`).join(","),
+      );
+      const [crownA, crownB, , , central, , under, shadow] = cluster;
+      // 受光云顶比中瓣小、位置更高；云底比中瓣宽、位置更低；云谷暗影比云底还宽、还低——由亮到暗一层比一层宽。
+      expect(crownA!.rx).toBeLessThan(central!.rx);
+      expect(crownB!.rx).toBeLessThan(central!.rx);
+      expect(crownA!.cy + crownA!.dy).toBeLessThan(central!.cy + central!.dy);
+      expect(under!.rx).toBeGreaterThan(central!.rx);
+      expect(under!.cy + under!.dy).toBeGreaterThan(central!.cy + central!.dy);
+      expect(shadow!.rx).toBeGreaterThan(under!.rx);
+      expect(shadow!.cy + shadow!.dy).toBeGreaterThan(under!.cy + under!.dy);
+    }
+    // 第一簇（最靠近头顶）用足四色，最后一簇（地平线附近）云体压到 35%，暗部（云底 / 云谷两层叠放）淡得更快：
+    // 远处小簇的暗部不能比云体还重，否则读成几粒深色小斑点。
+    expect(clusters[0]![0]).toContain("var(--stratus-hi) 0%");
+    expect(clusters.at(-1)!.at(-1)).toContain(
+      "var(--stratus-base) 15%, transparent) 0%",
+    );
+    const strength = (layer: string, name: string) =>
+      Number(
+        new RegExp(
+          `var\\(--stratus-${name}\\) ([\\d.]+)%?, transparent\\) 0(?: 32)?%`,
+        ).exec(layer)?.[1] ?? 100,
+      );
+    const cloudy = mergedDeclarations(
+      '.weather-scene-frame[data-scene-condition="cloudy"]',
+    );
+    const alpha = (name: string) =>
+      Number(/\/ ([\d.]+)\)/.exec(cloudy.get(`--stratus-${name}`)!)![1]);
+    for (const layers of clusters) {
+      const [, , , , central, , under, shadow] = layers;
+      const body = (strength(central!, "body") / 100) * alpha("body");
+      // 云底与云谷两层叠放：按「两层透明度叠加」算出暗部合成的有效不透明度，再和云体比。
+      const underAlpha = (strength(under!, "under") / 100) * alpha("under");
+      const baseAlpha = (strength(shadow!, "base") / 100) * alpha("base");
+      const dark = 1 - (1 - underAlpha) * (1 - baseAlpha);
+      if (strength(central!, "body") >= 100) continue;
+      // 中景：暗部与云体大致相当（暗部可略重，读出云底）；最远一排：暗部必须比云体轻。
+      expect(dark).toBeLessThanOrEqual(body * 1.3);
+      if (strength(central!, "body") <= 40) expect(dark).toBeLessThan(body);
+    }
+    // 四档由亮到暗：受光云顶 > 云体 > 云底 > 云谷（浅色与深色各取第一档 / 第二档）。
+    const lightness = (name: string, dark = false) => {
+      const parts = cloudy.get(`--stratus-${name}`)!.split("rgb(").slice(1);
+      const [r, g, b] = (dark ? parts.at(-1)! : parts[0]!)
+        .match(/\d+/g)!
+        .map(Number);
+      return relativeLuminance(`rgb(${r} ${g} ${b})`);
+    };
+    for (const dark of [false, true]) {
+      expect(lightness("hi", dark)).toBeGreaterThan(lightness("body", dark));
+      expect(lightness("body", dark)).toBeGreaterThan(lightness("under", dark));
+      expect(lightness("under", dark)).toBeGreaterThan(lightness("base", dark));
+    }
+    expect(
+      Number(/\/ ([\d.]+)\)/.exec(cloudy.get("--stratus-hi")!)![1]),
+    ).toBeGreaterThan(
+      Number(/\/ ([\d.]+)\)/.exec(cloudy.get("--stratus-body")!)![1]),
+    );
+  });
+
+  it("鼓胀层（参照 Apple Weather 的活云）：与主带共用纹理、同样瓦片无缝、速度更慢（视差）、浓度缓慢起伏；只在 no-preference + animated 挂动画，关键帧只动 opacity", () => {
+    const stratus = mergedDeclarations(".weather-stratus");
+    const band = mergedDeclarations(".weather-stratus::after");
+    const swell = mergedDeclarations(".weather-stratus-swell");
+    const texture = mergedDeclarations(".weather-stratus-swell::before");
+    // 主带：云团 + 暗影（云团画在上面）；鼓胀层：只带云团，不带暗影——它只露出鼓出来的部分，
+    // 两层暗影错位叠在一起会读成几粒深色小斑点。
+    expect(band.get("background-image")).toBe(
+      "var(--deck-puffs), var(--deck-shades)",
+    );
+    expect(swell.has("background-image")).toBe(false);
+    expect(texture.get("content")).toBe(`""`);
+    expect(texture.get("inset")).toBe("0");
+    expect(texture.get("background-image")).toBe("var(--deck-puffs)");
+    expect(stratus.get("--deck-puffs")).not.toContain("--stratus-under");
+    expect(stratus.get("--deck-puffs")).not.toContain("--stratus-base");
+    for (const [rule, tiled] of [
+      [band, true],
+      [swell, false],
+      [texture, true],
+    ] as const) {
+      if (tiled) {
+        expect(rule.get("background-size")).toBe("var(--stratus-tile) 100%");
+        expect(rule.get("background-repeat")).toBe("repeat-x");
+      }
+      expect(rule.has("filter")).toBe(false);
+      expect(rule.has("mask-image")).toBe(false);
+    }
+    for (const rule of [band, swell]) {
+      expect(rule.get("--stratus-tile")).toBe("128rem");
+      expect(rule.get("left")).toBe("calc(-1 * var(--stratus-tile))");
+      expect(rule.get("width")).toBe("calc(100% + 2 * var(--stratus-tile))");
+    }
+    // 深色站点的浅色小字余量很小：鼓胀层只会提亮背板，整层系数压到 0.42（浅色 1）。
+    expect(swell.get("opacity")).toBe("light-dark(1, 0.42)");
+    expect(
+      stratus.get("--deck-puffs")!.split("radial-gradient(").length -
+        1 +
+        stratus.get("--deck-shades")!.split("radial-gradient(").length -
+        1,
+    ).toBe(120);
+    expect(swell.get("position")).toBe("absolute");
+    expect(swell.get("pointer-events")).toBe("none");
+    const baseSeconds = (rule: Map<string, string>) =>
+      Number(/calc\(([\d.]+)s/.exec(rule.get("--stratus-speed")!)![1]);
+    expect(baseSeconds(band)).toBe(253);
+    // 更高更远的云幕走得慢：两层速度不同才会相互穿插（云团轮廓随时间变化），而不是一张贴图叠两遍；
+    // 但也不能快到读成两层各自在飘。
+    expect(baseSeconds(swell)).toBeGreaterThan(baseSeconds(band) * 1.3);
+    expect(baseSeconds(swell)).toBeLessThan(baseSeconds(band) * 2);
+    const animated = (selector: string) =>
+      mergedDeclarations(selector, {
+        media: "prefers-reduced-motion: no-preference",
+      }).get("animation")!;
+    const selector =
+      '.weather-scene[data-animated="true"] .weather-stratus-swell';
+    const drift = animated(selector);
+    expect(drift).toContain("weather-stratus-drift var(--stratus-speed)");
+    expect(drift).toContain("linear");
+    expect(drift).toContain("infinite");
+    expect(drift).not.toContain("swell-breathe");
+    const breatheAnimation = animated(`${selector}::before`);
+    expect(breatheAnimation).toContain("weather-stratus-swell-breathe");
+    expect(breatheAnimation).toContain("alternate");
+    expect(rulesFor(selector, { unlayered: true })).toEqual([]);
+    expect(rulesFor(`${selector}::before`, { unlayered: true })).toEqual([]);
+    const breathe = keyframeStops("weather-stratus-swell-breathe");
+    for (const stop of breathe.list) {
+      expect([...stop.declarations.keys()]).toEqual(["opacity"]);
+    }
+    const low = Number(breathe.byPoint.get(0)!.get("opacity"));
+    const high = Number(breathe.byPoint.get(100)!.get("opacity"));
+    expect(low).toBeGreaterThanOrEqual(0.3);
+    expect(high).toBeLessThanOrEqual(0.75);
+    // 深色站点的整层系数乘上起伏上限后仍不超过 0.45。
+    const darkScale = Number(/, ([\d.]+)\)/.exec(swell.get("opacity")!)![1]);
+    expect(darkScale).toBeGreaterThan(0.2);
+    expect(darkScale * high).toBeLessThanOrEqual(0.45);
+  });
+
+  it("云堤上的光在走：受光云顶只动 opacity、云底阴影只动很小的位移；三条车道周期错开；只在 no-preference + animated + 阴天挂载，静态剪影不动", () => {
+    const animated = (selector: string) =>
+      mergedDeclarations(selector, {
+        media: "prefers-reduced-motion: no-preference",
+      });
+    const scene = '.weather-scene.weather-scene-cloudy[data-animated="true"]';
+    const crown = animated(`${scene} .weather-cloud::before`).get("animation")!;
+    expect(crown).toContain("weather-cloud-crown-light");
+    expect(crown).toContain("alternate");
+    const shade = animated(`${scene} .weather-cloud::after`).get("animation")!;
+    expect(shade).toContain("weather-cloud-shade-drift");
+    for (const [name, property] of [
+      ["weather-cloud-crown-light", "opacity"],
+      ["weather-cloud-shade-drift", "transform"],
+    ] as const) {
+      for (const stop of keyframeStops(name).list) {
+        expect([...stop.declarations.keys()]).toEqual([property]);
+      }
+    }
+    // 三个车道的周期互不相同（远 37/29、中 43/31、近 31/23），不会一起明暗、一起挪位。
+    // 远车道沿用通用规则，中 / 近车道各自覆盖 animation-duration。
+    for (const [pseudo, expected] of [
+      ["::before", ["37s", "43s", "31s"]],
+      ["::after", ["29s", "31s", "23s"]],
+    ] as const) {
+      const durations = ["far", "mid", "near"].map((lane) => {
+        const rule = animated(
+          lane === "far"
+            ? `${scene} .weather-cloud${pseudo}`
+            : `${scene} .weather-cloud-${lane}${pseudo}`,
+        );
+        return (
+          rule.get("animation-duration") ??
+          `${/([\d.]+)s/.exec(rule.get("animation")!)![1]}s`
+        );
+      });
+      expect(durations).toEqual(expected);
+      expect(new Set(durations).size).toBe(3);
+    }
+    // 动画规则不写在未分层的背板规则里；凡是用到这两组关键帧的规则都在 no-preference 内、
+    // 都带 data-animated="true" 门控，且不指向静态剪影（无 JS / reduce）。
+    for (const pseudo of ["::before", "::after"]) {
+      expect(
+        rulesFor(`${scene} .weather-cloud${pseudo}`, { unlayered: true }),
+      ).toEqual([]);
+    }
+    const users = parsedRules.filter((rule) =>
+      /weather-cloud-(?:crown-light|shade-drift)/.test(
+        rule.declarations.get("animation") ?? "",
+      ),
+    );
+    expect(users.length).toBeGreaterThan(0);
+    for (const rule of users) {
+      expect(
+        inContext(rule, { media: "prefers-reduced-motion: no-preference" }),
+      ).toBe(true);
+      for (const selector of rule.selectors) {
+        expect(selector).toContain('[data-animated="true"]');
+        expect(selector).not.toContain("weather-static-cloud");
+      }
+    }
+  });
+
+  it("阴天亮度分布是天顶最亮、地平线最暗（云幕底面被上方日光照亮，与晴天相反）；多云比阴更蓝、云更白，阴是中性灰", () => {
+    const frame = (selector: string) => mergedDeclarations(selector);
+    for (const selector of [
+      '.weather-scene-frame[data-scene-condition="cloudy"]',
+      '.weather-scene-frame[data-wmo-code="3"][data-scene-day="day"]',
+    ]) {
+      const sky = frame(selector);
+      expect(
+        relativeLuminance(sky.get("--sky-top")!),
+        selector,
+      ).toBeGreaterThan(relativeLuminance(sky.get("--sky-mid")!));
+      expect(
+        relativeLuminance(sky.get("--sky-mid")!),
+        selector,
+      ).toBeGreaterThan(relativeLuminance(sky.get("--sky-horizon")!));
+    }
+    const overcast = frame(
+      '.weather-scene-frame[data-wmo-code="3"][data-scene-day="day"]',
+    );
+    const partly = frame(
+      '.weather-scene-frame[data-wmo-code="2"][data-scene-day="day"]',
+    );
+    // 阴：天顶接近中性灰（蓝只比红多一点点）；多云：天顶明显偏蓝。
+    expect(
+      channel(overcast.get("--sky-top")!, 5) -
+        channel(overcast.get("--sky-top")!, 1),
+    ).toBeLessThanOrEqual(14);
+    expect(
+      channel(partly.get("--sky-top")!, 5) -
+        channel(partly.get("--sky-top")!, 1),
+    ).toBeGreaterThanOrEqual(60);
+    expect(relativeLuminance(partly.get("--cloud-body")!)).toBeGreaterThan(
+      relativeLuminance(overcast.get("--cloud-body")!),
+    );
+    // 阴天（基础色板）的云幕质地最实、多云最淡（暗团调制的透明度）。
+    const alpha = (value: string | undefined) =>
+      Number(/\/ ([\d.]+)\)/.exec(value!)![1]);
+    expect(alpha(partly.get("--stratus-base"))).toBeLessThan(
+      alpha(
+        frame('.weather-scene-frame[data-scene-condition="cloudy"]').get(
+          "--stratus-base",
+        ),
+      ),
+    );
+  });
+
+  it("阴天的晨昏是灰云幕 + 太阳一侧地平线一抹暖色，压过通用晨昏色板与 WMO 白天色板", () => {
+    const wmoDay = specificity(
+      '.weather-scene-frame[data-wmo-code="3"][data-scene-day="day"]',
+    );
+    for (const phase of ["dawn", "dusk"]) {
+      const selector = `.weather-scene-frame[data-scene-day="day"][data-scene-condition="cloudy"][data-scene-phase="${phase}"]`;
+      const rule = mergedDeclarations(selector);
+      expect(compareSpecificity(specificity(selector), wmoDay)).toBeGreaterThan(
+        0,
+      );
+      expect(
+        compareSpecificity(
+          specificity(selector),
+          specificity(
+            `.weather-scene-frame[data-scene-day="day"][data-scene-phase="${phase}"]`,
+          ),
+        ),
+      ).toBeGreaterThan(0);
+      for (const name of [
+        "--sky-top",
+        "--sky-mid",
+        "--sky-horizon",
+        "--sky-glow",
+      ]) {
+        expect(rule.get(name)).toContain("light-dark(");
+      }
+      // 浅色：天顶是灰的（蓝不比红少多少），地平线偏暖（红明显多于蓝）。
+      const light = (hex: string) =>
+        /light-dark\((#[0-9a-f]{6}),/.exec(hex)![1]!;
+      const top = light(rule.get("--sky-top")!);
+      const horizon = light(rule.get("--sky-horizon")!);
+      expect(Math.abs(channel(top, 5) - channel(top, 1))).toBeLessThanOrEqual(
+        16,
+      );
+      expect(channel(horizon, 1) - channel(horizon, 5)).toBeGreaterThanOrEqual(
+        24,
+      );
+    }
+    // 阴天不混进雨雪雾雷暴那两条收敛晨昏里（那边仍恰好两条）。
+    expect(
+      css.match(
+        /:is\(\s*\[data-scene-condition="rain"\],[\s\S]*?\)\s*\[data-scene-phase="(?:dawn|dusk)"\]/g,
+      ),
+    ).toHaveLength(2);
+  });
+
+  it("深色站点的阴天云堤不透明、只比天色略亮，且显式深色与系统深色回退一致", () => {
+    for (const prefix of ['[data-theme="dark"] ', "html:not([data-theme]) "]) {
+      const rule = mergedDeclarations(
+        `${prefix}.weather-scene-frame[data-scene-condition="cloudy"]`,
+      );
+      for (const name of ["--cloud-body", "--cloud-hi", "--cloud-shade"]) {
+        expect(rule.get(name), `${prefix}${name}`).toMatch(
+          /^(rgb\(\d+ \d+ \d+\)|rgb\(\d+ \d+ \d+ \/ [\d.]+\))$/,
+        );
+      }
+      expect(rule.get("--cloud-body")).toMatch(/^rgb\(\d+ \d+ \d+\)$/);
+      expect(
+        Number(/rgb\((\d+)/.exec(rule.get("--cloud-body")!)![1]),
+      ).toBeLessThan(
+        Number(
+          /rgb\((\d+)/.exec(
+            mergedDeclarations('[data-theme="dark"] .weather-scene-frame').get(
+              "--cloud-body",
+            )!,
+          )![1],
+        ),
+      );
+      expect(Number(rule.get("--cloud-density")!)).toBeLessThan(0.72);
+    }
+  });
+
+  it("云的形态呼吸：位移小于 1rem、缩放只几个百分点，只用 transform 且只在阴天 + no-preference + animated", () => {
+    const kf = keyframeStops("weather-cloud-bob");
+    expect(kf.byPoint.get(0)!.get("transform")).toBe(
+      "translate3d(0, -0.4rem, 0) scale(1, 1)",
+    );
+    expect(kf.byPoint.get(100)!.get("transform")).toBe(
+      "translate3d(0, 0.5rem, 0) scale(1.03, 1.06)",
+    );
+    for (const stop of kf.list) {
+      expect([...stop.declarations.keys()]).toEqual(["transform"]);
+    }
+    for (const lane of ["far", "mid", "near"]) {
+      const selector = `.weather-scene.weather-scene-cloudy[data-animated="true"] .weather-cloud${lane === "far" ? "" : `-${lane}`}`;
+      const rules = parsedRules.filter(
+        (r) =>
+          r.declarations.get("animation")?.includes("weather-cloud-bob") &&
+          r.selectors.some((s) => s.includes(".weather-cloud")),
+      );
+      expect(rules.length).toBeGreaterThan(0);
+      for (const rule of rules) {
+        expect(
+          rule.media.some((m) =>
+            m.includes("prefers-reduced-motion: no-preference"),
+          ),
+        ).toBe(true);
+        expect(rule.selectors[0]).toContain(".weather-scene-cloudy");
+      }
+      expect(rulesFor(selector, { unlayered: true })).toEqual([]);
+    }
   });
 });

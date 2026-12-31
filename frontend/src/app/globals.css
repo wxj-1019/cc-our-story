@@ -729,15 +729,935 @@
     overflow: hidden;
   }
 
+  /*
+   * 阴天 = 一整片云幕，而不是「蓝底上飘着几朵云」。真实阴天的亮度分布是「天顶最亮、地平线最暗」：
+   * 云幕底面被上方日光均匀照亮，越靠近地平线看得越远、越灰，和晴天的「上深下亮」正好相反。
+   * 天色取低饱和的中性灰，最亮的一片在云后太阳的位置（--sky-glow）。
+   * 云体（--cloud-body）各瓣同色且完全不透明，瓣与瓣交叠处才看不出接缝；透明度只由车道给。
+   */
   .weather-scene-frame[data-scene-condition="cloudy"] {
-    --sky-top: #93a8c0;
-    --sky-mid: #bccadb;
-    --sky-horizon: #dae4ec;
-    --sky-glow: rgb(244 247 250 / 0.34);
-    --cloud-density: 0.94;
-    --cloud-hi: rgb(252 253 255 / 0.92);
-    --cloud-body: light-dark(rgb(184 197 213 / 0.92), rgb(156 176 202 / 0.68));
-    --cloud-shade: light-dark(rgb(84 102 128 / 0.46), rgb(20 30 48 / 0.42));
+    --sky-top: #c6ccd3;
+    --sky-mid: #bdc5cd;
+    --sky-horizon: #a9b4bf;
+    --sky-glow: rgb(255 247 230 / 0.4);
+    --cloud-density: 0.8;
+    --cloud-hi: light-dark(rgb(255 255 255 / 0.7), rgb(176 196 226 / 0.16));
+    --cloud-body: light-dark(rgb(208 217 227), rgb(54 68 90));
+    --cloud-shade: light-dark(rgb(84 104 132 / 0.42), rgb(0 0 0 / 0.26));
+    /*
+     * 云幕团块的四色调子（由亮到暗）：--stratus-hi 受光的云顶、--stratus-body 云体、--stratus-under 偏蓝灰的云底、
+     * --stratus-base 云谷暗影。云底这一档垫在云体和云谷之间，受光面到背光面的过渡才顺，不会从白直接掉到灰蓝。
+     * 浅色站点要读得出体积，明暗跨度是实打实的；深色站点落在背板上的浅色文字对比度余量很小，
+     * 所以亮部只轻微提亮，体积主要靠暗影压出来。
+     */
+    --stratus-hi: light-dark(rgb(255 255 255 / 0.95), rgb(176 198 232 / 0.2));
+    --stratus-body: light-dark(
+      rgb(238 243 248 / 0.72),
+      rgb(104 126 158 / 0.16)
+    );
+    --stratus-under: light-dark(rgb(150 165 184 / 0.45), rgb(30 42 62 / 0.5));
+    --stratus-base: light-dark(rgb(84 104 132 / 0.55), rgb(0 0 0 / 0.5));
+  }
+
+  /*
+   * 阴天云幕的质地（.weather-stratus，只在阴天场景渲染；动态场景与静态剪影都有）：
+   * 两条瓦片云带叠出两种尺度的明暗——上带是很大很软的高层云帷幕（64rem / 150s），
+   * 下带是成排的层积云云胞（48rem / 95s）：受光的亮团之间夹着下凹的暗缝，越靠下越扁越淡，像云幕往地平线退远。
+   * 两带速度不同，叠出来的花纹不会重复。各自向左匀速平移恰好一个瓦片宽后循环，与云车道、云影同向，周期按风档缩放。
+   * 跨过瓦片边界的团块成对出现在 x% 与 x+100%（repeat-x 会把每片瓦片外的部分裁掉，所以拼起来正好是完整的一团）。
+   * 只用渐变 + transform，没有 blur / mask。
+   */
+  .weather-stratus {
+    /*
+     * 云团簇纹理分两份：--deck-puffs 是受光云顶 + 多瓣云体，--deck-shades 是云底 + 云谷暗影。
+     * 主带 ::after 两份都用（云团画在暗影之上）；鼓胀层只用云团（见 .weather-stratus-swell）。
+     */
+    --deck-puffs:
+      radial-gradient(
+        ellipse 12.96rem 5.4rem at 18.16% calc(10% - 3.6rem),
+        var(--stratus-hi) 0%,
+        color-mix(in srgb, var(--stratus-hi) 55%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 7.56rem 3.6rem at 20.41% calc(10% - 6.48rem),
+        var(--stratus-hi) 0%,
+        color-mix(in srgb, var(--stratus-hi) 50%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 12.28rem 6.12rem at 11.27% calc(10% + 1.8rem),
+        var(--stratus-body) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 10.69rem 6.48rem at 25.96% calc(10% + 1.26rem),
+        var(--stratus-body) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 18rem 7.92rem at 19% calc(10% - 0.36rem),
+        var(--stratus-body) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 9rem 5.4rem at 20.13% calc(10% - 5.4rem),
+        var(--stratus-body) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 12.96rem 5.4rem at 49.16% calc(12% - 3.6rem),
+        var(--stratus-hi) 0%,
+        color-mix(in srgb, var(--stratus-hi) 55%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 7.56rem 3.6rem at 48.59% calc(12% - 6.48rem),
+        var(--stratus-hi) 0%,
+        color-mix(in srgb, var(--stratus-hi) 50%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 9.49rem 6.12rem at 44.02% calc(12% + 1.8rem),
+        var(--stratus-body) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 13.66rem 6.48rem at 58.89% calc(12% + 1.26rem),
+        var(--stratus-body) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 18rem 7.92rem at 50% calc(12% - 0.36rem),
+        var(--stratus-body) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 9rem 5.4rem at 48.88% calc(12% - 5.4rem),
+        var(--stratus-body) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 12.96rem 5.4rem at 80.16% calc(9% - 3.6rem),
+        var(--stratus-hi) 0%,
+        color-mix(in srgb, var(--stratus-hi) 55%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 7.56rem 3.6rem at 82.41% calc(9% - 6.48rem),
+        var(--stratus-hi) 0%,
+        color-mix(in srgb, var(--stratus-hi) 50%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 13.39rem 6.12rem at 72.56% calc(9% + 1.8rem),
+        var(--stratus-body) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 10.69rem 6.48rem at 87.96% calc(9% + 1.26rem),
+        var(--stratus-body) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 18rem 7.92rem at 81% calc(9% - 0.36rem),
+        var(--stratus-body) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 9rem 5.4rem at 82.13% calc(9% - 5.4rem),
+        var(--stratus-body) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 8.64rem 3.6rem at 13.44% calc(30% - 2.4rem),
+        color-mix(in srgb, var(--stratus-hi) 85%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 47%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 5.04rem 2.4rem at 14.94% calc(30% - 4.32rem),
+        color-mix(in srgb, var(--stratus-hi) 85%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 43%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 6.7rem 4.08rem at 9.78% calc(30% + 1.2rem),
+        color-mix(in srgb, var(--stratus-body) 85%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 47%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 9.5rem 4.32rem at 20.19% calc(30% + 0.84rem),
+        color-mix(in srgb, var(--stratus-body) 85%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 47%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 12rem 5.28rem at 14% calc(30% - 0.24rem),
+        color-mix(in srgb, var(--stratus-body) 85%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 47%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 6rem 3.6rem at 14.75% calc(30% - 3.6rem),
+        color-mix(in srgb, var(--stratus-body) 85%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 47%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 8.64rem 3.6rem at 38.44% calc(34% - 2.4rem),
+        color-mix(in srgb, var(--stratus-hi) 85%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 47%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 5.04rem 2.4rem at 38.06% calc(34% - 4.32rem),
+        color-mix(in srgb, var(--stratus-hi) 85%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 43%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 8.56rem 4.08rem at 33.61% calc(34% + 1.2rem),
+        color-mix(in srgb, var(--stratus-body) 85%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 47%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 6.73rem 4.32rem at 43.38% calc(34% + 0.84rem),
+        color-mix(in srgb, var(--stratus-body) 85%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 47%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 12rem 5.28rem at 39% calc(34% - 0.24rem),
+        color-mix(in srgb, var(--stratus-body) 85%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 47%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 6rem 3.6rem at 38.25% calc(34% - 3.6rem),
+        color-mix(in srgb, var(--stratus-body) 85%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 47%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 8.64rem 3.6rem at 62.44% calc(28% - 2.4rem),
+        color-mix(in srgb, var(--stratus-hi) 85%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 47%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 5.04rem 2.4rem at 63.94% calc(28% - 4.32rem),
+        color-mix(in srgb, var(--stratus-hi) 85%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 43%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 7.07rem 4.08rem at 58.55% calc(28% + 1.2rem),
+        color-mix(in srgb, var(--stratus-body) 85%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 47%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 8.71rem 4.32rem at 68.67% calc(28% + 0.84rem),
+        color-mix(in srgb, var(--stratus-body) 85%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 47%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 12rem 5.28rem at 63% calc(28% - 0.24rem),
+        color-mix(in srgb, var(--stratus-body) 85%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 47%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 6rem 3.6rem at 63.75% calc(28% - 3.6rem),
+        color-mix(in srgb, var(--stratus-body) 85%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 47%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 8.64rem 3.6rem at 85.44% calc(35% - 2.4rem),
+        color-mix(in srgb, var(--stratus-hi) 85%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 47%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 5.04rem 2.4rem at 85.06% calc(35% - 4.32rem),
+        color-mix(in srgb, var(--stratus-hi) 85%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 43%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 8.93rem 4.08rem at 80.38% calc(35% + 1.2rem),
+        color-mix(in srgb, var(--stratus-body) 85%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 47%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 7.13rem 4.32rem at 90.64% calc(35% + 0.84rem),
+        color-mix(in srgb, var(--stratus-body) 85%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 47%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 12rem 5.28rem at 86% calc(35% - 0.24rem),
+        color-mix(in srgb, var(--stratus-body) 85%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 47%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 6rem 3.6rem at 85.25% calc(35% - 3.6rem),
+        color-mix(in srgb, var(--stratus-body) 85%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 47%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 5.76rem 2.4rem at 9.63% calc(47% - 1.6rem),
+        color-mix(in srgb, var(--stratus-hi) 55%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 30%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 3.36rem 1.6rem at 10.63% calc(47% - 2.88rem),
+        color-mix(in srgb, var(--stratus-hi) 55%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 28%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 4.46rem 2.72rem at 7.19% calc(47% + 0.8rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 5.81rem 2.88rem at 13.78% calc(47% + 0.56rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 8rem 3.52rem at 10% calc(47% - 0.16rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 4rem 2.4rem at 10.5% calc(47% - 2.4rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 5.76rem 2.4rem at 30.63% calc(53% - 1.6rem),
+        color-mix(in srgb, var(--stratus-hi) 55%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 30%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 3.36rem 1.6rem at 30.38% calc(53% - 2.88rem),
+        color-mix(in srgb, var(--stratus-hi) 55%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 28%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 5.46rem 2.72rem at 27.56% calc(53% + 0.8rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 4.75rem 2.88rem at 34.09% calc(53% + 0.56rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 8rem 3.52rem at 31% calc(53% - 0.16rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 4rem 2.4rem at 30.5% calc(53% - 2.4rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 5.76rem 2.4rem at 51.63% calc(46% - 1.6rem),
+        color-mix(in srgb, var(--stratus-hi) 55%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 30%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 3.36rem 1.6rem at 52.63% calc(46% - 2.88rem),
+        color-mix(in srgb, var(--stratus-hi) 55%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 28%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 4.96rem 2.72rem at 48.88% calc(46% + 0.8rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 6.07rem 2.88rem at 55.95% calc(46% + 0.56rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 8rem 3.52rem at 52% calc(46% - 0.16rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 4rem 2.4rem at 52.5% calc(46% - 2.4rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 5.76rem 2.4rem at 71.63% calc(55% - 1.6rem),
+        color-mix(in srgb, var(--stratus-hi) 55%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 30%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 3.36rem 1.6rem at 71.38% calc(55% - 2.88rem),
+        color-mix(in srgb, var(--stratus-hi) 55%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 28%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 4.46rem 2.72rem at 69.19% calc(55% + 0.8rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 6.34rem 2.88rem at 76.13% calc(55% + 0.56rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 8rem 3.52rem at 72% calc(55% - 0.16rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 4rem 2.4rem at 71.5% calc(55% - 2.4rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 5.76rem 2.4rem at 90.63% calc(48% - 1.6rem),
+        color-mix(in srgb, var(--stratus-hi) 55%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 30%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 3.36rem 1.6rem at 91.63% calc(48% - 2.88rem),
+        color-mix(in srgb, var(--stratus-hi) 55%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 28%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 5.7rem 2.72rem at 87.41% calc(48% + 0.8rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 4.49rem 2.88rem at 93.92% calc(48% + 0.56rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 8rem 3.52rem at 91% calc(48% - 0.16rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 4rem 2.4rem at 91.5% calc(48% - 2.4rem),
+        color-mix(in srgb, var(--stratus-body) 55%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 30%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 4.32rem 1.8rem at 12.72% calc(66% - 1.2rem),
+        color-mix(in srgb, var(--stratus-hi) 35%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 19%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 2.52rem 1.2rem at 13.47% calc(66% - 2.16rem),
+        color-mix(in srgb, var(--stratus-hi) 35%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 18%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 3.72rem 2.04rem at 10.66% calc(66% + 0.6rem),
+        color-mix(in srgb, var(--stratus-body) 35%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 19%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 4.36rem 2.16rem at 15.84% calc(66% + 0.42rem),
+        color-mix(in srgb, var(--stratus-body) 35%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 19%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 6rem 2.64rem at 13% calc(66% - 0.12rem),
+        color-mix(in srgb, var(--stratus-body) 35%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 19%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 3rem 1.8rem at 13.38% calc(66% - 1.8rem),
+        color-mix(in srgb, var(--stratus-body) 35%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 19%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 4.32rem 1.8rem at 44.72% calc(73% - 1.2rem),
+        color-mix(in srgb, var(--stratus-hi) 35%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 19%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 2.52rem 1.2rem at 44.53% calc(73% - 2.16rem),
+        color-mix(in srgb, var(--stratus-hi) 35%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 18%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 4.09rem 2.04rem at 42.42% calc(73% + 0.6rem),
+        color-mix(in srgb, var(--stratus-body) 35%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 19%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 3.56rem 2.16rem at 47.32% calc(73% + 0.42rem),
+        color-mix(in srgb, var(--stratus-body) 35%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 19%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 6rem 2.64rem at 45% calc(73% - 0.12rem),
+        color-mix(in srgb, var(--stratus-body) 35%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 19%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 3rem 1.8rem at 44.63% calc(73% - 1.8rem),
+        color-mix(in srgb, var(--stratus-body) 35%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 19%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 4.32rem 1.8rem at 77.72% calc(67% - 1.2rem),
+        color-mix(in srgb, var(--stratus-hi) 35%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 19%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 2.52rem 1.2rem at 78.47% calc(67% - 2.16rem),
+        color-mix(in srgb, var(--stratus-hi) 35%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 18%, transparent) 55%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 3.53rem 2.04rem at 75.77% calc(67% + 0.6rem),
+        color-mix(in srgb, var(--stratus-body) 35%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 19%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 4.55rem 2.16rem at 80.96% calc(67% + 0.42rem),
+        color-mix(in srgb, var(--stratus-body) 35%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 19%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 6rem 2.64rem at 78% calc(67% - 0.12rem),
+        color-mix(in srgb, var(--stratus-body) 35%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 19%, transparent) 66%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 3rem 1.8rem at 78.38% calc(67% - 1.8rem),
+        color-mix(in srgb, var(--stratus-body) 35%, transparent) 0 32%,
+        color-mix(in srgb, var(--stratus-body) 19%, transparent) 66%,
+        transparent 100%
+      );
+    --deck-shades:
+      radial-gradient(
+        ellipse 19.44rem 6.48rem at 19% calc(10% + 4.32rem),
+        var(--stratus-under) 0%,
+        color-mix(in srgb, var(--stratus-under) 50%, transparent) 50%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 22.5rem 7.56rem at 19% calc(10% + 6.48rem),
+        var(--stratus-base) 0%,
+        color-mix(in srgb, var(--stratus-base) 55%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 19.44rem 6.48rem at 50% calc(12% + 4.32rem),
+        var(--stratus-under) 0%,
+        color-mix(in srgb, var(--stratus-under) 50%, transparent) 50%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 22.5rem 7.56rem at 50% calc(12% + 6.48rem),
+        var(--stratus-base) 0%,
+        color-mix(in srgb, var(--stratus-base) 55%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 19.44rem 6.48rem at 81% calc(9% + 4.32rem),
+        var(--stratus-under) 0%,
+        color-mix(in srgb, var(--stratus-under) 50%, transparent) 50%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 22.5rem 7.56rem at 81% calc(9% + 6.48rem),
+        var(--stratus-base) 0%,
+        color-mix(in srgb, var(--stratus-base) 55%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 12.96rem 4.32rem at 14% calc(30% + 2.71rem),
+        color-mix(in srgb, var(--stratus-under) 75%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-under) 37%, transparent) 50%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 15rem 5.04rem at 14% calc(30% + 4.06rem),
+        color-mix(in srgb, var(--stratus-base) 75%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-base) 41%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 12.96rem 4.32rem at 39% calc(34% + 2.71rem),
+        color-mix(in srgb, var(--stratus-under) 75%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-under) 37%, transparent) 50%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 15rem 5.04rem at 39% calc(34% + 4.06rem),
+        color-mix(in srgb, var(--stratus-base) 75%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-base) 41%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 12.96rem 4.32rem at 63% calc(28% + 2.71rem),
+        color-mix(in srgb, var(--stratus-under) 75%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-under) 37%, transparent) 50%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 15rem 5.04rem at 63% calc(28% + 4.06rem),
+        color-mix(in srgb, var(--stratus-base) 75%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-base) 41%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 12.96rem 4.32rem at 86% calc(35% + 2.71rem),
+        color-mix(in srgb, var(--stratus-under) 75%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-under) 37%, transparent) 50%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 15rem 5.04rem at 86% calc(35% + 4.06rem),
+        color-mix(in srgb, var(--stratus-base) 75%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-base) 41%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 8.64rem 2.88rem at 10% calc(47% + 1.57rem),
+        color-mix(in srgb, var(--stratus-under) 34%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-under) 17%, transparent) 50%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 10rem 3.36rem at 10% calc(47% + 2.36rem),
+        color-mix(in srgb, var(--stratus-base) 34%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-base) 19%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 8.64rem 2.88rem at 31% calc(53% + 1.57rem),
+        color-mix(in srgb, var(--stratus-under) 34%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-under) 17%, transparent) 50%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 10rem 3.36rem at 31% calc(53% + 2.36rem),
+        color-mix(in srgb, var(--stratus-base) 34%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-base) 19%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 8.64rem 2.88rem at 52% calc(46% + 1.57rem),
+        color-mix(in srgb, var(--stratus-under) 34%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-under) 17%, transparent) 50%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 10rem 3.36rem at 52% calc(46% + 2.36rem),
+        color-mix(in srgb, var(--stratus-base) 34%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-base) 19%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 8.64rem 2.88rem at 72% calc(55% + 1.57rem),
+        color-mix(in srgb, var(--stratus-under) 34%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-under) 17%, transparent) 50%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 10rem 3.36rem at 72% calc(55% + 2.36rem),
+        color-mix(in srgb, var(--stratus-base) 34%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-base) 19%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 8.64rem 2.88rem at 91% calc(48% + 1.57rem),
+        color-mix(in srgb, var(--stratus-under) 34%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-under) 17%, transparent) 50%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 10rem 3.36rem at 91% calc(48% + 2.36rem),
+        color-mix(in srgb, var(--stratus-base) 34%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-base) 19%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 6.48rem 2.16rem at 13% calc(66% + 1.07rem),
+        color-mix(in srgb, var(--stratus-under) 15%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-under) 8%, transparent) 50%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 7.5rem 2.52rem at 13% calc(66% + 1.6rem),
+        color-mix(in srgb, var(--stratus-base) 15%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-base) 8%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 6.48rem 2.16rem at 45% calc(73% + 1.07rem),
+        color-mix(in srgb, var(--stratus-under) 15%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-under) 8%, transparent) 50%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 7.5rem 2.52rem at 45% calc(73% + 1.6rem),
+        color-mix(in srgb, var(--stratus-base) 15%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-base) 8%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 6.48rem 2.16rem at 78% calc(67% + 1.07rem),
+        color-mix(in srgb, var(--stratus-under) 15%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-under) 8%, transparent) 50%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 7.5rem 2.52rem at 78% calc(67% + 1.6rem),
+        color-mix(in srgb, var(--stratus-base) 15%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-base) 8%, transparent) 45%,
+        transparent 100%
+      );
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .weather-stratus::before,
+  .weather-stratus::after {
+    content: "";
+    position: absolute;
+    top: -10%;
+    bottom: -10%;
+    left: calc(-1 * var(--stratus-tile));
+    width: calc(100% + 2 * var(--stratus-tile));
+    background-repeat: repeat-x;
+    background-size: var(--stratus-tile) 100%;
+  }
+
+  .weather-stratus::before {
+    /* 第 16 轮：云团簇已经扛起体积，这里的暗团减弱（55→30%）并加高，只留大尺度的明暗起伏，不再读成一条条横纹。 */
+    --stratus-tile: 64rem;
+    --stratus-speed: calc(150s * 1rem / var(--cloud-drift, 2rem));
+    /* 高层云帷幕：几团很大、几乎看不出边的明暗（0→100% 线性渐隐），给云幕定下大尺度的起伏；暗团都避开天顶，天顶保持最亮。 */
+    background-image:
+      radial-gradient(
+        ellipse 34rem 16.8rem at 6% 22%,
+        color-mix(in srgb, var(--stratus-base) 30%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-base) 20%, transparent) 38%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 34rem 16.8rem at 106% 22%,
+        color-mix(in srgb, var(--stratus-base) 30%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-base) 20%, transparent) 38%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 30rem 11rem at 56% 24%,
+        color-mix(in srgb, var(--stratus-hi) 55%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 40%, transparent) 38%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 30rem 11rem at -44% 24%,
+        color-mix(in srgb, var(--stratus-hi) 55%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 40%, transparent) 38%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 28rem 12.6rem at 88% 15%,
+        color-mix(in srgb, var(--stratus-base) 30%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-base) 20%, transparent) 38%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 28rem 12.6rem at -12% 15%,
+        color-mix(in srgb, var(--stratus-base) 30%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-base) 20%, transparent) 38%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 30rem 9rem at 30% 40%,
+        color-mix(in srgb, var(--stratus-hi) 55%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 40%, transparent) 38%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 30rem 9rem at 130% 40%,
+        color-mix(in srgb, var(--stratus-hi) 55%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-hi) 40%, transparent) 38%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 26rem 11.2rem at 72% 46%,
+        color-mix(in srgb, var(--stratus-base) 30%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-base) 20%, transparent) 38%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 26rem 11.2rem at -28% 46%,
+        color-mix(in srgb, var(--stratus-base) 30%, transparent) 0%,
+        color-mix(in srgb, var(--stratus-base) 20%, transparent) 38%,
+        transparent 100%
+      );
+  }
+
+  .weather-stratus::after {
+    --stratus-tile: 128rem;
+    --stratus-speed: calc(253s * 1rem / var(--cloud-drift, 2rem));
+    background-image: var(--deck-puffs), var(--deck-shades);
+  }
+
+  /*
+   * 鼓胀层（只在阴天动态场景渲染）：主带的云团纹理（只有云顶 + 云体，不带暗影），垫在 ::after 主带下面，
+   * 速度比主带慢（视差：更高更远的云幕走得慢），两层云团缓慢地相互穿插，云团的轮廓随时间鼓起又收回——
+   * 云是活的，不是一张平移的贴图。它只露出鼓出来的部分，所以不带暗影（两层暗影错位叠在一起会读成深色小斑点）。
+   * 纹理和浓度起伏挂在 ::before 上（0.4–0.72）；本体只负责平移，并按主题给整层一个总系数：
+   * 深色站点落在背板上的浅色小字余量很小，鼓胀层只会提亮，所以压到 0.42。
+   * 同样向左平移恰好一个瓦片宽后循环，瓦片内所有团块都不跨界，所以循环无缝。
+   */
+  .weather-stratus-swell {
+    --stratus-tile: 128rem;
+    --stratus-speed: calc(397s * 1rem / var(--cloud-drift, 2rem));
+    position: absolute;
+    top: -10%;
+    bottom: -10%;
+    left: calc(-1 * var(--stratus-tile));
+    width: calc(100% + 2 * var(--stratus-tile));
+    opacity: light-dark(1, 0.42);
+    pointer-events: none;
+  }
+
+  .weather-stratus-swell::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: var(--deck-puffs);
+    background-repeat: repeat-x;
+    background-size: var(--stratus-tile) 100%;
+  }
+
+  /*
+   * 云隙透光（.weather-cloud-break，只在阴天动态场景渲染）：
+   * 一束很宽很淡的柔光，长周期里只有一小段出现，其余时间完全透明；只让背板更亮，所以深色文字对比度只会更好。
+   * 与晴天体积光同手法：径向渐变软带，没有 blur / mask。
+   */
+  .weather-cloud-break {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .weather-cloud-break::before {
+    content: "";
+    position: absolute;
+    top: -25%;
+    left: var(--celestial-x, 78%);
+    width: 16rem;
+    height: 160%;
+    transform-origin: 50% 0;
+    background-image: radial-gradient(
+      ellipse 50% 50% at 50% 50%,
+      light-dark(rgb(255 250 235 / 0.5), rgb(190 210 250 / 0.05)) 0%,
+      transparent 70%
+    );
+    opacity: 0;
+    transform: translateX(-50%) rotate(18deg);
+  }
+
+  /*
+   * 云后的太阳：一团很宽很软的亮区盖在云幕团簇之上（静态），靠近太阳一侧的云团整体更亮，读出光源的方向；
+   * 它只会提亮背板，所以落在背板上的深色 / 粉色文字对比度只会更好。
+   */
+  .weather-cloud-break::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(
+      ellipse 44rem 17rem at var(--celestial-x, 78%) var(--celestial-y, 24%),
+      light-dark(rgb(255 251 242 / 0.55), rgb(150 176 220 / 0.07)) 0%,
+      transparent 100%
+    );
   }
 
   /* 雨天天顶更深、地平线更亮：阴天的「上暗下亮」是真实天空的层次，面纱会按这个分布重新配平（见 body:has 规则）。 */
@@ -778,36 +1698,46 @@
     --cloud-shade: rgb(28 38 58 / 0.48);
   }
 
-  /* WMO 2 多云有蓝天缝隙与透光，WMO 3 阴为更厚的层云幕；同时兼容属性挂在 Scene 或 frame。 */
+  /*
+   * WMO 2 多云：蓝天缝隙里透光，是几团受光的积云，云幕质地很淡；WMO 3 阴：更厚的云幕，天色更灰更匀，云胞质地最实。
+   * 同时兼容属性挂在 Scene 或 frame。云体各瓣同色不透明（见阴天云堤）。
+   */
   :where(.weather-scene[data-wmo-code="2"]) .weather-scene-frame,
   .weather-scene-frame[data-wmo-code="2"] {
-    --cloud-density: 0.68;
+    --cloud-density: 0.9;
     --cloud-cover: 0.06;
   }
 
   :where(.weather-scene[data-wmo-code="3"]) .weather-scene-frame,
   .weather-scene-frame[data-wmo-code="3"] {
-    --cloud-density: 1;
-    --cloud-cover: 0.38;
+    --cloud-density: 0.85;
+    --cloud-cover: 0.62;
   }
 
   .weather-scene-frame[data-wmo-code="2"][data-scene-day="day"],
   .weather-scene[data-wmo-code="2"] .weather-scene-frame[data-scene-day="day"] {
-    --sky-top: #a3cbec;
-    --sky-mid: #d1e6f5;
-    --sky-horizon: #eef3f6;
+    --sky-top: #86b4e0;
+    --sky-mid: #bfd8ee;
+    --sky-horizon: #e4edf3;
     --sky-glow: rgb(255 245 214 / 0.5);
+    --cloud-hi: rgb(255 255 255 / 0.9);
+    --cloud-body: rgb(240 245 250);
+    --cloud-shade: light-dark(rgb(98 120 148 / 0.42), rgb(0 0 0 / 0.3));
+    --stratus-hi: light-dark(rgb(255 255 255 / 0.4), rgb(160 184 220 / 0.08));
+    --stratus-body: light-dark(rgb(236 242 248 / 0.28), rgb(96 118 150 / 0.08));
+    --stratus-under: light-dark(rgb(120 146 176 / 0.2), rgb(60 80 112 / 0.1));
+    --stratus-base: light-dark(rgb(70 96 128 / 0.24), rgb(0 0 0 / 0.26));
   }
 
   .weather-scene-frame[data-wmo-code="3"][data-scene-day="day"],
   .weather-scene[data-wmo-code="3"] .weather-scene-frame[data-scene-day="day"] {
-    --sky-top: #98a9ba;
-    --sky-mid: #bbc7d2;
-    --sky-horizon: #d5dee6;
-    --sky-glow: rgb(226 232 238 / 0.16);
-    --cloud-hi: rgb(224 231 239 / 0.8);
-    --cloud-body: rgb(168 182 198 / 0.88);
-    --cloud-shade: rgb(78 94 118 / 0.38);
+    --sky-top: #c9ced4;
+    --sky-mid: #c0c7ce;
+    --sky-horizon: #adb7c1;
+    --sky-glow: rgb(255 247 232 / 0.34);
+    --cloud-hi: rgb(255 255 255 / 0.8);
+    --cloud-body: rgb(214 222 231);
+    --cloud-shade: rgb(84 104 132 / 0.45);
   }
 
   .weather-scene-frame[data-scene-day="night"] {
@@ -888,9 +1818,21 @@
       );
   }
 
-  /* 阴天：云影已经在压暗内容周围的底色，浅色暗角让位（深色保留）。 */
+  /* 阴天：暗角与云影共享同一笔对比度预算——云影降到 0.12，暗角补 0.04，相加仍 ≤ 0.16。 */
   .weather-scene-frame[data-scene-condition="cloudy"] {
-    --grade-vignette: light-dark(rgb(30 46 76 / 0), rgb(0 0 0 / 0.22));
+    --grade-vignette: light-dark(rgb(30 46 76 / 0.04), rgb(0 0 0 / 0.22));
+    --grade-bloom: light-dark(rgb(255 250 238 / 0.22), rgb(150 190 255 / 0.05));
+  }
+
+  /* 阴天的胶片颗粒：极轻的 soft-light 噪点，只给天空一点「齿感」，在内容之下，不影响文字。 */
+  .weather-scene-frame[data-scene-condition="cloudy"] .weather-grade::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.07;
+    mix-blend-mode: soft-light;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
   }
 
   /* 雨 / 雷暴：天色更暗、底色文字更接近 4.5:1，浅色暗角收到 0.05；雾天 0.08。 */
@@ -1479,6 +2421,199 @@
       var(--cloud-shade) 36%,
       transparent 82%
     );
+  }
+
+  /*
+   * 阴天云幕里的大团云堤（第 14 轮）：本体由六团「同色且完全不透明」的椭圆叠成底部较平、顶部起伏的一道云堤。
+   * 各瓣同色不透明，交叠处颜色完全一致，看不出任何接缝——只有朝向天空的外轮廓是柔边（渐变在 60%→98% 半径里渐隐）。
+   * 柔边全部来自渐变本身：全站背板里 .weather-backdrop 会把云的 filter 清零，靠 blur 的柔边在那里根本不生效。
+   * 受光的云顶与云底阴影都收在本体的实心范围内（伪元素 inset 0，椭圆比本体瓣更小），不再像以前那样
+   * 顶着几团探出轮廓的白团、垫着一圈探出轮廓的暗碟。
+   * 选择器用 :is() 包起来，避免文本标记「.weather-static-cloud {」先命中这里（测试按这个标记找基础规则）。
+   */
+  :is(
+    .weather-scene-frame[data-scene-condition="cloudy"] .weather-cloud,
+    .weather-scene-frame.weather-static-cloudy .weather-static-cloud
+  ) {
+    border-radius: 0;
+    /* 每团椭圆的渐隐终点都收在盒子内（左右 ≥ 2%、上下 ≥ 2%），否则被盒子边切断会露出一圈硬直角。 */
+    background:
+      radial-gradient(
+        ellipse 14% 28% at 16% 70%,
+        var(--cloud-body) 0 60%,
+        color-mix(in srgb, var(--cloud-body) 72%, transparent) 76%,
+        color-mix(in srgb, var(--cloud-body) 30%, transparent) 88%,
+        transparent 98%
+      ),
+      radial-gradient(
+        ellipse 16% 36% at 30% 58%,
+        var(--cloud-body) 0 60%,
+        color-mix(in srgb, var(--cloud-body) 72%, transparent) 76%,
+        color-mix(in srgb, var(--cloud-body) 30%, transparent) 88%,
+        transparent 98%
+      ),
+      radial-gradient(
+        ellipse 17% 44% at 43% 48%,
+        var(--cloud-body) 0 60%,
+        color-mix(in srgb, var(--cloud-body) 72%, transparent) 76%,
+        color-mix(in srgb, var(--cloud-body) 30%, transparent) 88%,
+        transparent 98%
+      ),
+      radial-gradient(
+        ellipse 9% 24% at 50% 40%,
+        var(--cloud-body) 0 60%,
+        color-mix(in srgb, var(--cloud-body) 72%, transparent) 76%,
+        color-mix(in srgb, var(--cloud-body) 30%, transparent) 88%,
+        transparent 98%
+      ),
+      radial-gradient(
+        ellipse 16% 42% at 58% 50%,
+        var(--cloud-body) 0 60%,
+        color-mix(in srgb, var(--cloud-body) 72%, transparent) 76%,
+        color-mix(in srgb, var(--cloud-body) 30%, transparent) 88%,
+        transparent 98%
+      ),
+      radial-gradient(
+        ellipse 15% 34% at 71% 58%,
+        var(--cloud-body) 0 60%,
+        color-mix(in srgb, var(--cloud-body) 72%, transparent) 76%,
+        color-mix(in srgb, var(--cloud-body) 30%, transparent) 88%,
+        transparent 98%
+      ),
+      radial-gradient(
+        ellipse 13% 26% at 84% 70%,
+        var(--cloud-body) 0 60%,
+        color-mix(in srgb, var(--cloud-body) 72%, transparent) 76%,
+        color-mix(in srgb, var(--cloud-body) 30%, transparent) 88%,
+        transparent 98%
+      ),
+      radial-gradient(
+        ellipse 47% 24% at 51% 74%,
+        var(--cloud-body) 0 60%,
+        color-mix(in srgb, var(--cloud-body) 72%, transparent) 76%,
+        color-mix(in srgb, var(--cloud-body) 30%, transparent) 88%,
+        transparent 98%
+      );
+  }
+
+  /* 受光的云顶：每团亮部都比对应的本体瓣小、圆心略高，边缘在本体实心区里就渐隐干净。 */
+  .weather-scene-frame[data-scene-condition="cloudy"] .weather-cloud::before,
+  .weather-scene-frame.weather-static-cloudy .weather-static-cloud::before {
+    inset: 0;
+    border-radius: 0;
+    background:
+      radial-gradient(
+        ellipse 10% 18% at 16% 62%,
+        var(--cloud-hi) 0%,
+        color-mix(in srgb, var(--cloud-hi) 50%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 12% 26% at 30% 46%,
+        var(--cloud-hi) 0%,
+        color-mix(in srgb, var(--cloud-hi) 50%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 13% 30% at 43% 34%,
+        var(--cloud-hi) 0%,
+        color-mix(in srgb, var(--cloud-hi) 50%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 7% 14% at 50% 30%,
+        var(--cloud-hi) 0%,
+        color-mix(in srgb, var(--cloud-hi) 50%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 12% 28% at 58% 36%,
+        var(--cloud-hi) 0%,
+        color-mix(in srgb, var(--cloud-hi) 50%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 11% 24% at 71% 46%,
+        var(--cloud-hi) 0%,
+        color-mix(in srgb, var(--cloud-hi) 50%, transparent) 45%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 9% 16% at 84% 62%,
+        var(--cloud-hi) 0%,
+        color-mix(in srgb, var(--cloud-hi) 50%, transparent) 45%,
+        transparent 100%
+      );
+  }
+
+  /* 云底阴影：贴着平坦云底的一长条 + 两团凹处，全部落在本体瓣的实心区内，不会在云外晕出一圈暗边。 */
+  .weather-scene-frame[data-scene-condition="cloudy"] .weather-cloud::after,
+  .weather-scene-frame.weather-static-cloudy .weather-static-cloud::after {
+    inset: 0;
+    border-radius: 0;
+    background:
+      radial-gradient(
+        ellipse 32% 11% at 51% 79%,
+        var(--cloud-shade) 0%,
+        color-mix(in srgb, var(--cloud-shade) 55%, transparent) 50%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 9% 8% at 36% 66%,
+        var(--cloud-shade) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 9% 9% at 65% 64%,
+        var(--cloud-shade) 0%,
+        transparent 100%
+      );
+  }
+
+  /*
+   * 云幕的大尺度起伏（静态，不随车道走）：几团很大很软的明暗铺在上半屏，浓度由 --cloud-cover 决定
+   * （WMO 3 最实、WMO 2 几乎没有）。以前这里是「顶部压暗」的线性渐变，和阴天天顶最亮的亮度分布是反的。
+   */
+  .weather-scene-frame[data-scene-condition="cloudy"] {
+    --cloud-cover: 0.62;
+  }
+
+  .weather-scene-frame[data-scene-condition="cloudy"] .weather-clouds::before {
+    inset: 0;
+    filter: none;
+    /* 第 16 轮：体积已由云团簇承担，这里的暗团只留很淡的大尺度起伏（以前 60% / 50% 会读成几块横着的灰渍）。 */
+    background:
+      radial-gradient(
+        ellipse 58rem 20rem at 20% 20%,
+        color-mix(in srgb, var(--stratus-base) 22%, transparent) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 50rem 13rem at 66% 6%,
+        color-mix(in srgb, var(--stratus-hi) 60%, transparent) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 46rem 16rem at 42% 34%,
+        color-mix(in srgb, var(--stratus-base) 18%, transparent) 0%,
+        transparent 100%
+      );
+  }
+
+  /* 静态剪影（无 JS / reduce）的三团云也分远近错开，和动态车道一样有层次。 */
+  .weather-static-cloudy .weather-static-cloud-far {
+    top: 8%;
+    left: 4%;
+  }
+
+  .weather-static-cloudy .weather-static-cloud-mid {
+    top: 20%;
+    left: 30%;
+  }
+
+  .weather-static-cloudy .weather-static-cloud-near {
+    top: 38%;
+    left: 56%;
   }
 
   .weather-cloud-far {
@@ -2552,10 +3687,15 @@
     --cloud-density: 0.6;
   }
 
+  /*
+   * 深色站点的阴天：云幕是一整片深蓝灰，云堤只比天色略亮一点、不透明（交叠无接缝），云顶受光与云底阴影都很克制，
+   * 不再是一张张发亮的浅灰碟片；质地主要靠云胞明暗（--stratus-*）读出来。
+   */
   [data-theme="dark"] .weather-scene-frame[data-scene-condition="cloudy"] {
-    --cloud-hi: rgb(196 212 236 / 0.7);
-    --cloud-body: rgb(130 148 176 / 0.7);
-    --cloud-shade: rgb(6 10 18 / 0.46);
+    --cloud-density: 0.5;
+    --cloud-hi: rgb(176 196 226 / 0.2);
+    --cloud-body: rgb(54 68 90);
+    --cloud-shade: rgb(0 0 0 / 0.26);
   }
 
   [data-theme="dark"] .weather-scene-frame[data-scene-condition="fog"] {
@@ -2660,9 +3800,10 @@
     }
 
     html:not([data-theme]) .weather-scene-frame[data-scene-condition="cloudy"] {
-      --cloud-hi: rgb(196 212 236 / 0.7);
-      --cloud-body: rgb(130 148 176 / 0.7);
-      --cloud-shade: rgb(6 10 18 / 0.46);
+      --cloud-density: 0.5;
+      --cloud-hi: rgb(176 196 226 / 0.2);
+      --cloud-body: rgb(54 68 90);
+      --cloud-shade: rgb(0 0 0 / 0.26);
     }
 
     html:not([data-theme]) .weather-scene-frame[data-scene-condition="fog"] {
@@ -2717,6 +3858,24 @@
     --sky-top: light-dark(#56637f, #26324e);
     --sky-mid: light-dark(#9a94a6, #4f5378);
     --sky-horizon: light-dark(#d8b49c, #8f7380);
+  }
+
+  /*
+   * 阴天的晨昏：云幕把日光揉成一片灰，天顶依然是云幕的灰，只有太阳那一侧的地平线透出一抹很淡的暖色，
+   * 没有晴天那种粉紫渐变。特异性高于按 WMO 分的白天色板，所以阴天（多云 / 阴）都能看到。
+   */
+  .weather-scene-frame[data-scene-day="day"][data-scene-condition="cloudy"][data-scene-phase="dawn"] {
+    --sky-top: light-dark(#a4a9b3, #1d2233);
+    --sky-mid: light-dark(#bfc2ca, #272a3b);
+    --sky-horizon: light-dark(#dcc8bc, #4e4149);
+    --sky-glow: light-dark(rgb(255 214 186 / 0.4), rgb(255 190 160 / 0.12));
+  }
+
+  .weather-scene-frame[data-scene-day="day"][data-scene-condition="cloudy"][data-scene-phase="dusk"] {
+    --sky-top: light-dark(#a0a5b0, #1c1f31);
+    --sky-mid: light-dark(#bab7c3, #262739);
+    --sky-horizon: light-dark(#dfc0b1, #53424a);
+    --sky-glow: light-dark(rgb(255 198 164 / 0.42), rgb(255 176 140 / 0.13));
   }
 
   /* 所有天气循环动画只在「用户允许动态 + 场景 ambient 开启动画」时挂载。 */
@@ -2790,9 +3949,101 @@
         both;
     }
 
+    /* 阴天的两条层状云带：各自 linear 无缝左移，近带更快。 */
+    .weather-scene[data-animated="true"] .weather-stratus::before {
+      animation: weather-stratus-drift var(--stratus-speed) linear -37s infinite;
+    }
+
+    .weather-scene[data-animated="true"] .weather-stratus::after {
+      animation: weather-stratus-drift var(--stratus-speed) linear -12s infinite;
+    }
+
+    /*
+     * 鼓胀层：比主带慢（视差），两层云团相互穿插；纹理层（::before）的浓度在 0.4–0.72 之间缓慢起伏，
+     * 鼓起的轮廓时实时虚。位移同样是一个瓦片宽，循环无缝；深色站点的整层系数见 .weather-stratus-swell。
+     */
+    .weather-scene[data-animated="true"] .weather-stratus-swell {
+      animation: weather-stratus-drift var(--stratus-speed) linear -131s
+        infinite;
+    }
+
+    .weather-scene[data-animated="true"] .weather-stratus-swell::before {
+      animation: weather-stratus-swell-breathe 41s ease-in-out -17s infinite
+        alternate;
+    }
+
     /* 天光晕的慢呼吸：26s 一个往返，只动整层透明度（合成器），暗角最坏情况仍按不透明上限审计。 */
     .weather-scene[data-animated="true"] .weather-grade {
       animation: weather-grade-breathe 26s ease-in-out -9s infinite alternate;
+    }
+
+    /* 云的形态呼吸：非常慢地上下浮动并轻微鼓起，不像贴纸平移；同一车道的两份副本同相，循环仍无缝。 */
+    .weather-scene.weather-scene-cloudy[data-animated="true"] .weather-cloud {
+      animation: weather-cloud-bob var(--cloud-bob-speed, 19s) ease-in-out
+        infinite alternate;
+    }
+
+    .weather-scene.weather-scene-cloudy[data-animated="true"]
+      .weather-cloud-mid {
+      --cloud-bob-speed: 23s;
+      animation-delay: -8s;
+    }
+
+    .weather-scene.weather-scene-cloudy[data-animated="true"]
+      .weather-cloud-near {
+      --cloud-bob-speed: 17s;
+      animation-delay: -5s;
+    }
+
+    /* 阴天的天光跟着云走：云遮住太阳时暗下来、云散开时亮回去（与云影的起伏错相，形成云遮日）。 */
+    .weather-scene.weather-scene-cloudy[data-animated="true"] .weather-grade {
+      animation: weather-cloudy-light 47.5s ease-in-out -11s infinite;
+    }
+
+    /*
+     * 云堤上的光在走（参照 Apple Weather）：受光的云顶整层明暗起伏（只动 opacity），
+     * 云底阴影在本体实心区内缓慢挪位（位移不超过盒宽 2% / 盒高 0.6%）；三个车道周期错开，读不出同步。
+     * 同一车道的回声副本同相，车道循环仍无缝。
+     */
+    .weather-scene.weather-scene-cloudy[data-animated="true"]
+      .weather-cloud::before {
+      animation: weather-cloud-crown-light 37s ease-in-out -13s infinite
+        alternate;
+    }
+
+    .weather-scene.weather-scene-cloudy[data-animated="true"]
+      .weather-cloud::after {
+      animation: weather-cloud-shade-drift 29s ease-in-out -6s infinite
+        alternate;
+    }
+
+    .weather-scene.weather-scene-cloudy[data-animated="true"]
+      .weather-cloud-mid::before {
+      animation-duration: 43s;
+      animation-delay: -27s;
+    }
+
+    .weather-scene.weather-scene-cloudy[data-animated="true"]
+      .weather-cloud-mid::after {
+      animation-duration: 31s;
+      animation-delay: -19s;
+    }
+
+    .weather-scene.weather-scene-cloudy[data-animated="true"]
+      .weather-cloud-near::before {
+      animation-duration: 31s;
+      animation-delay: -5s;
+    }
+
+    .weather-scene.weather-scene-cloudy[data-animated="true"]
+      .weather-cloud-near::after {
+      animation-duration: 23s;
+      animation-delay: -11s;
+    }
+
+    /* 云隙透光：长周期里只有 40–64% 这一段亮起，其余时间透明。 */
+    .weather-scene[data-animated="true"] .weather-cloud-break::before {
+      animation: weather-cloud-break 56s ease-in-out -18s infinite;
     }
 
     /* 体积光缓慢漂移：十几秒才走几像素，像云缝里的光在动。 */
@@ -2962,6 +4213,105 @@
     }
     to {
       transform: rotate(var(--rain-angle, 12deg)) translate3d(0, 0, 0);
+    }
+  }
+
+  /* 层状云带：位移恰好一个瓦片宽，linear 循环无缝。 */
+  @keyframes weather-stratus-drift {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(calc(var(--stratus-tile) * -1), 0, 0);
+    }
+  }
+
+  /* 云的形态呼吸：位移不到 1rem、缩放只有几个百分点，慢到只能余光察觉。 */
+  @keyframes weather-cloud-bob {
+    from {
+      transform: translate3d(0, -0.4rem, 0) scale(1, 1);
+    }
+    to {
+      transform: translate3d(0, 0.5rem, 0) scale(1.03, 1.06);
+    }
+  }
+
+  /* 云顶受光的明暗起伏：云后面的太阳时隐时现，只动整层透明度。 */
+  @keyframes weather-cloud-crown-light {
+    from {
+      opacity: 0.5;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  /*
+   * 云底阴影缓慢挪位：位移只有盒宽 2% / 盒高 0.6%。阴影还有浓度的部分（≤ 50% 半径）始终留在云体 76% 半径的实心区内，
+   * 已渐隐到透明的外缘也不出云体 88% 半径，不会在云外晕出一圈暗边（见样式表测试）。
+   */
+  @keyframes weather-cloud-shade-drift {
+    from {
+      transform: translate3d(-2%, -0.6%, 0);
+    }
+    to {
+      transform: translate3d(2%, 0.6%, 0);
+    }
+  }
+
+  /* 鼓胀层浓度起伏：最淡 0.4、最实 0.72，云团鼓起又收回。 */
+  @keyframes weather-stratus-swell-breathe {
+    from {
+      opacity: 0.4;
+    }
+    to {
+      opacity: 0.72;
+    }
+  }
+
+  /* 云影浓度起伏：最淡 0.55、最实 1，峰值不突破预算。 */
+  @keyframes weather-cloudy-shadow-breathe {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  /* 阴天天光：与云影错相，云散时更亮。 */
+  @keyframes weather-cloudy-light {
+    0%,
+    100% {
+      opacity: 0.78;
+    }
+    45% {
+      opacity: 1;
+    }
+    60% {
+      opacity: 0.9;
+    }
+  }
+
+  /* 云隙透光：缓慢亮起又散去，其余周期完全透明；位移与转角都很小。 */
+  @keyframes weather-cloud-break {
+    0%,
+    30% {
+      transform: translateX(-50%) rotate(18deg) translate3d(0, 0, 0);
+      opacity: 0;
+    }
+    46% {
+      opacity: 0.85;
+    }
+    52% {
+      transform: translateX(-50%) rotate(20deg) translate3d(-1.5rem, 0, 0);
+      opacity: 0.9;
+    }
+    64%,
+    100% {
+      transform: translateX(-50%) rotate(21deg) translate3d(-2rem, 0, 0);
+      opacity: 0;
     }
   }
 
@@ -6280,12 +7630,16 @@ body:has(
     .weather-scene[data-weather-scene="cloudy"]:not([data-day="false"])
 ) {
   --weather-tint: #9bb4cc;
-  --weather-veil-top: light-dark(rgb(226 233 241 / 0.44), rgb(18 28 44 / 0.5));
-  --weather-veil-mid: light-dark(rgb(224 232 240 / 0.46), rgb(18 28 44 / 0.54));
+  /* 天顶本来就亮，少盖一点让云幕质地读出来；地平线更暗，多盖一点保住 hero 区的亮度。 */
+  --weather-veil-top: light-dark(rgb(226 233 241 / 0.24), rgb(18 28 44 / 0.5));
+  --weather-veil-mid: light-dark(rgb(224 232 240 / 0.3), rgb(18 28 44 / 0.54));
   --weather-veil-bottom: light-dark(
-    rgb(232 238 245 / 0.6),
+    rgb(232 238 245 / 0.56),
     rgb(18 28 44 / 0.64)
   );
+  /* 阴天的银光也落到表面：卡片 / 页头 / 底栏顶缘一线冷银高光（静态，在文字之下）。 */
+  --weather-specular: inset 0 1px 0
+    light-dark(rgb(240 246 252 / 0.65), rgb(198 220 255 / 0.12));
 }
 
 body:has(
@@ -7340,17 +8694,18 @@ body:has(
  */
 @media screen {
   .weather-cloud-shadow {
+    --cloud-breathe-speed: calc(47.5s * 1rem / var(--cloud-drift, 2rem));
     position: fixed;
     inset: 0;
     z-index: 0;
     overflow: hidden;
     pointer-events: none;
     --cloud-shadow-far: light-dark(
-      rgb(38 66 118 / 0.075),
+      rgb(38 66 118 / 0.055),
       rgb(70 92 140 / 0.09)
     );
     --cloud-shadow-near: light-dark(
-      rgb(38 66 118 / 0.085),
+      rgb(38 66 118 / 0.065),
       rgb(70 92 140 / 0.11)
     );
   }
@@ -7395,19 +8750,19 @@ body:has(
     --belt-speed: calc(72s * 1rem / var(--cloud-drift, 2rem));
     background-image:
       radial-gradient(
-        ellipse 22rem 13rem at 36% 60%,
+        ellipse 26rem 7rem at 40% 60%,
         var(--cloud-shadow-near) 0%,
         var(--cloud-shadow-near) 48%,
         transparent 70%
       ),
       radial-gradient(
-        ellipse 16rem 10rem at 70% 32%,
+        ellipse 20rem 5rem at 70% 32%,
         var(--cloud-shadow-near) 0%,
         var(--cloud-shadow-near) 48%,
         transparent 70%
       ),
       radial-gradient(
-        ellipse 12rem 8rem at 24% 14%,
+        ellipse 16rem 4rem at 24% 14%,
         var(--cloud-shadow-near) 0%,
         var(--cloud-shadow-near) 48%,
         transparent 70%
@@ -7416,9 +8771,9 @@ body:has(
 
   /* 阴天力度 3（最阴）：远带再深一点、近带收一点，两带峰值相加保持 ≤ 0.16（深色 0.2）。 */
   .weather-cloud-shadow[data-weather-force="3"] {
-    --cloud-shadow-far: light-dark(rgb(38 66 118 / 0.08), rgb(70 92 140 / 0.1));
+    --cloud-shadow-far: light-dark(rgb(38 66 118 / 0.06), rgb(70 92 140 / 0.1));
     --cloud-shadow-near: light-dark(
-      rgb(38 66 118 / 0.08),
+      rgb(38 66 118 / 0.06),
       rgb(70 92 140 / 0.1)
     );
   }
@@ -7426,8 +8781,15 @@ body:has(
   /* 云影只在允许动态效果时移动；两条带用不同的负延迟错开相位，挂载时不会同时从瓦片起点出发。
      远带在 1440 宽视口下约 18px/s，与远处云车道（160s 走完一个视口宽）同速；近带更快，保留视差。 */
   @media (prefers-reduced-motion: no-preference) {
+    /*
+     * 云影的浓度随层云周期起伏（与近带云带同一基准周期 95s / 风档）：云过来时影子更实，云散开时影子变淡。
+     * 只调透明度，峰值不超过既有对比度预算；与平移动画叠加，互不影响。
+     */
     .weather-cloud-shadow[data-animated="true"] .weather-cloud-shadow-belt {
-      animation: weather-cloud-shadow-drift var(--belt-speed) linear infinite;
+      animation:
+        weather-cloud-shadow-drift var(--belt-speed) linear infinite,
+        weather-cloudy-shadow-breathe var(--cloud-breathe-speed, 47.5s)
+          ease-in-out infinite;
     }
 
     .weather-cloud-shadow[data-animated="true"] .weather-cloud-shadow-far {
