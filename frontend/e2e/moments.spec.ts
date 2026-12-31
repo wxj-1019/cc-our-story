@@ -363,7 +363,7 @@ test.describe("记录详情", () => {
   }) => {
     await page.goto(`/login?returnUrl=${encodeURIComponent(list)}`);
     await page.getByLabel("登录名").fill(accounts.boy.userName);
-    await page.getByLabel("口令", { exact: true }).fill(accounts.boy.password);
+    await page.getByLabel("密码", { exact: true }).fill(accounts.boy.password);
     await page.getByRole("button", { name: "进入后台" }).click();
     await page.waitForURL(list);
 

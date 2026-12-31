@@ -66,7 +66,7 @@ public class LoginModel(IUserService users, ISettingsService settingsService) : 
         var user = await users.AuthenticateAsync(UserName, Password, cancellationToken);
         if (user is null) {
             // 不区分「没这个人」和「口令不对」，避免把账号是否存在漏出去
-            Error = "登录名或口令不对。";
+            Error = "登录名或密码不对。";
             return Page();
         }
 

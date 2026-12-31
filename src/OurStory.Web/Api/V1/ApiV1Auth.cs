@@ -25,7 +25,7 @@ public static class ApiV1Auth {
 
         var user = await users.AuthenticateAsync(request.UserName, request.Password, context.RequestAborted);
         if (user is null) {
-            return ApiV1Contracts.Fail("登录名或口令不对。", StatusCodes.Status401Unauthorized);
+            return ApiV1Contracts.Fail("登录名或密码不对。", StatusCodes.Status401Unauthorized);
         }
 
         var claims = new List<Claim> {

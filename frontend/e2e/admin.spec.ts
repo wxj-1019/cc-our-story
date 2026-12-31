@@ -77,7 +77,7 @@ test.describe("后台记录", () => {
     expect(new URL(page.url()).searchParams.get("returnUrl")).toBe(listPath);
 
     await page.getByLabel("登录名").fill(accounts.boy.userName);
-    await page.getByLabel("口令", { exact: true }).fill(accounts.boy.password);
+    await page.getByLabel("密码", { exact: true }).fill(accounts.boy.password);
     await page.getByRole("button", { name: "进入后台" }).click();
     await page.waitForURL(listPath);
 

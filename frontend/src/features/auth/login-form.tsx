@@ -21,7 +21,7 @@ const schema = z.object({
     .trim()
     .min(1, "请填写登录名。")
     .max(32, "登录名不能超过 32 个字符。"),
-  password: z.string().min(1, "请填写口令。"),
+  password: z.string().min(1, "请填写密码。"),
   rememberMe: z.boolean(),
 });
 
@@ -58,7 +58,7 @@ export function LoginForm({ returnUrl }: { returnUrl: string }) {
       setFailure(
         error instanceof ApiError ? error.message : GENERIC_ERROR_MESSAGE,
       );
-      // 多半是口令敲错了，直接把焦点交给口令框。
+      // 多半是密码敲错了，直接把焦点交给密码框。
       setFocus("password");
     }
   });
@@ -112,7 +112,7 @@ export function LoginForm({ returnUrl }: { returnUrl: string }) {
         </div>
 
         <div className="flex flex-col gap-2">
-          <Label htmlFor="login-password">口令</Label>
+          <Label htmlFor="login-password">密码</Label>
           <div className="relative">
             <Input
               id="login-password"
@@ -128,7 +128,7 @@ export function LoginForm({ returnUrl }: { returnUrl: string }) {
               variant="ghost"
               size="icon"
               className="absolute top-0 right-0 rounded-xl"
-              aria-label={showPassword ? "隐藏口令" : "显示口令"}
+              aria-label={showPassword ? "隐藏密码" : "显示密码"}
               aria-pressed={showPassword}
               onClick={() => setShowPassword((visible) => !visible)}
             >

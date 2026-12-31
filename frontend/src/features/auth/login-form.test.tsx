@@ -75,7 +75,7 @@ describe("LoginForm", () => {
       "autocomplete",
       "username",
     );
-    expect(screen.getByLabelText("口令")).toHaveAttribute("type", "password");
+    expect(screen.getByLabelText("密码")).toHaveAttribute("type", "password");
     expect(screen.getByLabelText("三十天内不用再登录")).toBeChecked();
     expect(screen.getByRole("button", { name: "进入后台" })).toHaveAttribute(
       "type",
@@ -94,7 +94,7 @@ describe("LoginForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "进入后台" }));
 
     expect(await screen.findByText("请填写登录名。")).toBeVisible();
-    expect(screen.getByText("请填写口令。")).toBeVisible();
+    expect(screen.getByText("请填写密码。")).toBeVisible();
     expect(screen.getByLabelText("登录名")).toHaveAttribute(
       "aria-invalid",
       "true",
@@ -108,11 +108,11 @@ describe("LoginForm", () => {
   it("提交时带上防伪令牌和要回去的地址", async () => {
     const fetchMock = stubReply(401, {
       ok: false,
-      message: "登录名或口令不对。",
+      message: "登录名或密码不对。",
     });
     renderForm("/moments/sea?page=2");
     await userEvent.type(screen.getByLabelText("登录名"), "boy");
-    await userEvent.type(screen.getByLabelText("口令"), "wrong");
+    await userEvent.type(screen.getByLabelText("密码"), "wrong");
     await userEvent.click(screen.getByRole("button", { name: "进入后台" }));
 
     await screen.findByRole("alert");
@@ -129,16 +129,16 @@ describe("LoginForm", () => {
     });
   });
 
-  it("口令不对：显示后端的提示，焦点回到口令框", async () => {
+  it("密码不对：显示后端的提示，焦点回到密码框", async () => {
     renderForm();
-    stubReply(401, { ok: false, message: "登录名或口令不对。" });
+    stubReply(401, { ok: false, message: "登录名或密码不对。" });
     await userEvent.type(screen.getByLabelText("登录名"), "boy");
-    await userEvent.type(screen.getByLabelText("口令"), "wrong");
+    await userEvent.type(screen.getByLabelText("密码"), "wrong");
     await userEvent.click(screen.getByRole("button", { name: "进入后台" }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("登录名或口令不对。");
-    await waitFor(() => expect(screen.getByLabelText("口令")).toHaveFocus());
+    expect(alert).toHaveTextContent("登录名或密码不对。");
+    await waitFor(() => expect(screen.getByLabelText("密码")).toHaveFocus());
     // 输入的内容还在，不用从头再填
     expect(screen.getByLabelText("登录名")).toHaveValue("boy");
     expect(screen.getByRole("button", { name: "进入后台" })).toBeEnabled();
@@ -148,21 +148,21 @@ describe("LoginForm", () => {
     const { replace, refresh } = renderForm();
     stubReply(200, { ok: true, returnUrl: "/admin" });
     await userEvent.type(screen.getByLabelText("登录名"), "boy");
-    await userEvent.type(screen.getByLabelText("口令"), "right");
+    await userEvent.type(screen.getByLabelText("密码"), "right");
     await userEvent.click(screen.getByRole("button", { name: "进入后台" }));
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/admin"));
     expect(refresh).toHaveBeenCalledOnce();
   });
 
-  it("防伪令牌一直配不上：自动重试一次后提示刷新，而不是说口令不对", async () => {
+  it("防伪令牌一直配不上：自动重试一次后提示刷新，而不是说密码不对", async () => {
     renderForm();
     const fetchMock = stubReply(400, {
       ok: false,
       message: "页面已过期，请刷新后重试。",
     });
     await userEvent.type(screen.getByLabelText("登录名"), "boy");
-    await userEvent.type(screen.getByLabelText("口令"), "right");
+    await userEvent.type(screen.getByLabelText("密码"), "right");
     await userEvent.click(screen.getByRole("button", { name: "进入后台" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -176,26 +176,26 @@ describe("LoginForm", () => {
     const fetchMock = stubReply(200, { ok: true, returnUrl: "/admin" });
     renderForm();
     await userEvent.type(screen.getByLabelText("登录名"), "boy");
-    await userEvent.type(screen.getByLabelText("口令"), "right");
+    await userEvent.type(screen.getByLabelText("密码"), "right");
     await userEvent.dblClick(screen.getByRole("button", { name: "进入后台" }));
 
     await waitFor(() => expect(writes(fetchMock)).toHaveLength(1));
   });
 
-  it("口令可以显示出来核对，也可以再藏起来", async () => {
+  it("密码可以显示出来核对，也可以再藏起来", async () => {
     renderForm();
-    const password = screen.getByLabelText("口令");
-    const toggle = screen.getByRole("button", { name: "显示口令" });
+    const password = screen.getByLabelText("密码");
+    const toggle = screen.getByRole("button", { name: "显示密码" });
     expect(toggle).toHaveAttribute("aria-pressed", "false");
 
     await userEvent.click(toggle);
     expect(password).toHaveAttribute("type", "text");
-    expect(screen.getByRole("button", { name: "隐藏口令" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "隐藏密码" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "隐藏口令" }));
+    await userEvent.click(screen.getByRole("button", { name: "隐藏密码" }));
     expect(password).toHaveAttribute("type", "password");
   });
 });
@@ -235,6 +235,6 @@ describe("AuthShell 天气承载", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "进入后台" }));
     expect(await screen.findByText("请填写登录名。")).toBeVisible();
-    expect(screen.getByText("请填写口令。")).toBeVisible();
+    expect(screen.getByText("请填写密码。")).toBeVisible();
   });
 });

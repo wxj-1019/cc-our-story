@@ -13,7 +13,7 @@ async function login(
 ) {
   await page.goto(`/login?returnUrl=${encodeURIComponent(returnUrl)}`);
   await page.getByLabel("登录名").fill(accounts.boy.userName);
-  await page.getByLabel("口令", { exact: true }).fill(password);
+  await page.getByLabel("密码", { exact: true }).fill(password);
   await page.getByRole("button", { name: "进入后台" }).click();
 }
 
@@ -45,17 +45,17 @@ test.describe("登录", () => {
   }) => {
     await page.goto(`/login?returnUrl=${encodeURIComponent(list)}`);
     await page.getByLabel("登录名").fill(accounts.boy.userName);
-    await page.getByLabel("口令", { exact: true }).fill("not-the-password");
+    await page.getByLabel("密码", { exact: true }).fill("not-the-password");
     await page.getByRole("button", { name: "进入后台" }).click();
 
     const alert = page.locator("form [role='alert']");
-    await expect(alert).toHaveText("登录名或口令不对。");
+    await expect(alert).toHaveText("登录名或密码不对。");
     await expect(page.getByLabel("登录名")).toHaveValue(accounts.boy.userName);
-    await expect(page.getByLabel("口令", { exact: true })).toBeFocused();
+    await expect(page.getByLabel("密码", { exact: true })).toBeFocused();
     expect(new URL(page.url()).pathname).toBe("/login");
 
     // 改对之后不用重新加载页面就能进去。
-    await page.getByLabel("口令", { exact: true }).fill(accounts.boy.password);
+    await page.getByLabel("密码", { exact: true }).fill(accounts.boy.password);
     await page.getByRole("button", { name: "进入后台" }).click();
     await page.waitForURL(list);
     await expect(page.getByRole("link", { name: "记录这一刻" })).toBeVisible();
