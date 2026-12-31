@@ -11,6 +11,7 @@ import {
   LogIn,
   Menu,
   Search,
+  Sparkles,
   Store,
   X,
 } from "lucide-react";
@@ -59,6 +60,7 @@ export function SiteShell({
       ? [{ href: "/cycles", label: "花信如期", icon: CalendarDays }]
       : []),
     ...(couple ? [{ href: "/shop", label: "心意商城", icon: Store }] : []),
+    { href: "/tarot", label: "塔罗占卜", icon: Sparkles },
     { href: "/review", label: "年度回顾", icon: History },
   ];
   const coreItems = items.filter(({ href }) =>

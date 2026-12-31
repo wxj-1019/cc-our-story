@@ -4,6 +4,7 @@
 
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using OurStory.Core;
 using OurStory.Core.Configuration;
@@ -18,6 +19,8 @@ using OurStory.Services.LlmAtmosphere;
 using OurStory.Services.Moments;
 using OurStory.Services.Notifications;
 using OurStory.Services.Settings;
+using OurStory.Services.Tarot;
+using OurStory.Services.Tarot.Services;
 
 namespace OurStory.Tests;
 
@@ -55,6 +58,19 @@ internal static class TestDoubles {
 
     /// <summary>提供由测试控制的时钟，避免等待真实计时器。</summary>
     public static FakeTimeProvider Time() => new();
+
+    /// <summary>搭一套塔罗服务：不连模型的解读替身、内存里的洗牌暂存、默认的站点设置。</summary>
+    public static TarotService Tarot(
+        OurStoryDbContext db,
+        ITarotInterpreter? interpreter = null,
+        ISettingsService? settings = null,
+        TarotShuffleStore? shuffles = null) =>
+        new(
+            db,
+            Clock(),
+            settings ?? new SettingsStub(),
+            shuffles ?? new TarotShuffleStore(new MemoryCache(new MemoryCacheOptions())),
+            interpreter ?? new TarotInterpreterStub());
 }
 
 /// <summary>
@@ -378,4 +394,29 @@ internal sealed class CycleInsightStub(string? text = null) : ICycleInsightServi
         Task.FromResult(text is null
             ? CycleInsightProbe.Failed("测试替身未配置模型返回内容。")
             : CycleInsightProbe.Success(text));
+}
+
+/// <summary>
+/// 不连接模型的塔罗解读替身：给了文字就报「可用」，每次都把这段文字当解读写回去
+/// </summary>
+/// <remarks>业务测试只验证排队、落库和展示，不调用外部模型服务。</remarks>
+internal sealed class TarotInterpreterStub(string? text = null) : ITarotInterpreter {
+    /// <summary>获取写解读的调用次数。</summary>
+    public int Calls { get; private set; }
+
+    /// <summary>获取每次写解读时收到的占卜。</summary>
+    public List<TarotReadingView> Readings { get; } = [];
+
+    public bool IsUsable => text is not null;
+
+    public TarotEndpointInfo Describe() =>
+        new(text is null ? "none" : "tarot", text is null ? string.Empty : "tarot-model", text is not null, text is not null);
+
+    public Task<TarotAiText> WriteAsync(TarotReadingView reading, CancellationToken cancellationToken = default) {
+        Calls++;
+        Readings.Add(reading);
+        return Task.FromResult(text is null
+            ? new TarotAiText(string.Empty, false)
+            : new TarotAiText(text, true));
+    }
 }

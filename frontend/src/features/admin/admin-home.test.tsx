@@ -108,16 +108,16 @@ describe("AdminHomePage", () => {
     renderHome(page([card()]));
 
     const others = screen.getByRole("region", { name: "其余栏目" });
-    expect(within(others).getAllByRole("listitem")).toHaveLength(10);
+    expect(within(others).getAllByRole("listitem")).toHaveLength(11);
     expect(within(others).queryByText("迁移中")).toBeNull();
-    expect(within(others).queryAllByRole("link")).toHaveLength(10);
+    expect(within(others).queryAllByRole("link")).toHaveLength(11);
   });
 
   it("个人模式下不留情侣栏目", () => {
     renderHome(page([card()]), true);
 
     const others = screen.getByRole("region", { name: "其余栏目" });
-    expect(within(others).getAllByRole("listitem")).toHaveLength(7);
+    expect(within(others).getAllByRole("listitem")).toHaveLength(8);
     for (const label of ["心意商城", "氛围组", "花信如期"]) {
       expect(within(others).queryByText(label)).toBeNull();
     }

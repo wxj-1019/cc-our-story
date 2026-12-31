@@ -25,6 +25,7 @@ using OurStory.Services.Reviews;
 using OurStory.Services.Search;
 using OurStory.Services.Settings;
 using OurStory.Services.Shop;
+using OurStory.Services.Tarot;
 using OurStory.Services.Storage;
 using OurStory.Services.Weather;
 using System.Security.Cryptography;
@@ -70,6 +71,7 @@ public static class ApiV1Endpoints {
             IHeartbeatService heartbeats,
             IShopService shop,
             ICycleService cycles,
+            ITarotService tarot,
             VisitorIdentityAccessor visitors,
             HeartbeatTokenService tokens,
             MomentUnlockStore unlocks,
@@ -89,6 +91,8 @@ public static class ApiV1Endpoints {
             var heartbeatToken = string.Empty;
             var loveLetter = string.Empty;
             var cycleStatus = "登录后查看 · 仅限情侣";
+            // 塔罗占卜个人模式也有，所以不在下面的 if 里
+            var tarotStatus = await tarot.GetHomeStatusAsync(context.User.UserId(), context.RequestAborted);
 
             if (!site.PersonalMode) {
                 var shopViewer = new ShopViewer(context.User.Role(), context.User.UserId());
@@ -121,6 +125,7 @@ public static class ApiV1Endpoints {
                 heartbeatToken,
                 loveLetter,
                 cycleStatus,
+                tarotStatus,
                 LoveTimeline.DayNumber(clock.LocalNow, site.LoveStartedAt),
                 DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
                 clock.ToUtc(site.LoveStartedAt).ToUnixTimeMilliseconds(),
@@ -520,6 +525,88 @@ public static class ApiV1Endpoints {
             ApiV1Admin.MarkdownPreviewRequest request) =>
             ApiV1Admin.PreviewAsync(context, request, markdown, articleMedia, antiforgery))
             .Produces<ApiV1Contracts.MarkdownPreview>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized);
+
+        // ---------- 塔罗占卜 ----------
+        _ = group.MapGet("/tarot", (
+            HttpContext context,
+            string? page,
+            ITarotService tarot,
+            SiteClock clock) => ApiV1Tarot.PageAsync(context, page, tarot, clock))
+            .Produces<ApiV1Contracts.TarotPage>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status403Forbidden);
+
+        _ = group.MapPost("/tarot/shuffles", (
+            HttpContext context,
+            ITarotService tarot,
+            IAntiforgery antiforgery) => ApiV1Tarot.ShuffleAsync(context, tarot, antiforgery))
+            .Produces<ApiV1Contracts.TarotShuffleData>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status403Forbidden);
+
+        _ = group.MapPost("/tarot/readings", (
+            HttpContext context,
+            ITarotService tarot,
+            IAntiforgery antiforgery,
+            ApiV1Tarot.TarotDrawRequest request) => ApiV1Tarot.DrawAsync(context, request, tarot, antiforgery))
+            .Produces<ApiV1Contracts.TarotReadingSaved>(StatusCodes.Status201Created)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status403Forbidden)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status409Conflict)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status422UnprocessableEntity)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status429TooManyRequests);
+
+        _ = group.MapGet("/tarot/readings/{id:long}", (
+            HttpContext context,
+            long id,
+            ITarotService tarot,
+            SiteClock clock) => ApiV1Tarot.ReadingAsync(context, id, tarot, clock))
+            .Produces<ApiV1Contracts.TarotReadingResponse>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status403Forbidden)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status404NotFound);
+
+        _ = group.MapPost("/tarot/readings/{id:long}/interpret", (
+            HttpContext context,
+            long id,
+            ITarotService tarot,
+            SiteClock clock,
+            IAntiforgery antiforgery) => ApiV1Tarot.InterpretAsync(context, id, tarot, clock, antiforgery))
+            .Produces<ApiV1Contracts.TarotReadingResponse>(StatusCodes.Status202Accepted)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status403Forbidden)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status404NotFound)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status409Conflict)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status429TooManyRequests);
+
+        _ = admin.MapGet("/tarot", (
+            HttpContext context,
+            ActiveConfiguration configuration,
+            ITarotInterpreter interpreter) => ApiV1Tarot.Settings(context, configuration, interpreter))
+            .Produces<ApiV1Contracts.TarotSettingsData>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized);
+
+        _ = admin.MapPost("/tarot", (
+            HttpContext context,
+            ApiV1Tarot.TarotSettingsRequest request,
+            ActiveConfiguration configuration,
+            IAntiforgery antiforgery) => ApiV1Tarot.SaveSettingsAsync(context, request, configuration, antiforgery))
+            .Produces<ApiV1Contracts.Ack>()
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status422UnprocessableEntity)
+            .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status500InternalServerError);
+
+        _ = admin.MapPost("/tarot/probe", (
+            HttpContext context,
+            ITarotInterpreter interpreter,
+            IAntiforgery antiforgery) => ApiV1Tarot.ProbeAsync(context, interpreter, antiforgery))
+            .Produces<ApiV1Contracts.TarotProbeData>()
             .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status400BadRequest)
             .Produces<ApiV1Contracts.ApiFailure>(StatusCodes.Status401Unauthorized);
 

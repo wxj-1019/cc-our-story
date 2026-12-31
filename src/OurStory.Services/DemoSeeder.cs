@@ -15,6 +15,7 @@ using OurStory.Services.Shop;
 using OurStory.Services.Storage;
 using SkiaSharp;
 using System.Globalization;
+using System.Text.Json;
 
 namespace OurStory.Services;
 
@@ -149,7 +150,27 @@ public class DemoSeeder(
             IsPrivate = true
         }, girl.Id, cancellationToken);
 
+        // 塔罗占卜：三次固定的历史记录，牌面写死，让页面和年度回顾有东西可看
+        db.TarotReadings.AddRange(
+            Reading(boy.Id, UserRole.Boy, now.AddDays(-6), TarotSpread.Timeline, "新的一年我们的关系会怎么走？", [(0, false), (17, false), (19, true)]),
+            Reading(girl.Id, UserRole.Girl, now.AddDays(-3), TarotSpread.Single, string.Empty, [(2, false)]),
+            Reading(boy.Id, UserRole.Boy, now.AddDays(-1), TarotSpread.Us, "最近我们是不是都太忙了？", [(6, false), (10, true), (21, false)]));
+        _ = await db.SaveChangesAsync(cancellationToken);
+
         return true;
+    }
+
+    private TarotReading Reading(int userId, UserRole role, DateTime at, TarotSpread spread, string question, (int Index, bool Reversed)[] cards) {
+        var created = clock.ToUtc(at);
+        return new TarotReading {
+            UserId = userId,
+            Role = role,
+            Day = clock.DayKey(created),
+            Spread = spread,
+            Question = question,
+            CardsJson = JsonSerializer.Serialize(cards.Select(card => new { index = card.Index, reversed = card.Reversed })),
+            CreatedAt = created
+        };
     }
 
     private async Task PublishAsync(ShopPublishModel model, int sellerId, CancellationToken cancellationToken) {

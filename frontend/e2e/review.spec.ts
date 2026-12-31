@@ -21,6 +21,7 @@ type ReviewApi = {
   commentCount: number;
   heartbeatCount: number;
   loveDays: number;
+  tarotCount: number;
   months: { month: number; count: number }[];
   topMoods: { mood: string; count: number }[];
   mostViewed: { title: string; url: string } | null;
@@ -49,6 +50,10 @@ function expectedStats(source: ReviewApi): [string, string, number][] {
   ];
   if (source.loveDays > 0) {
     lines.push(["到年底在一起", "天", source.loveDays]);
+  }
+  // 抽牌只给登录的成员看，这一年没抽过就不占一格。
+  if (source.tarotCount > 0) {
+    lines.push(["抽牌", "次", source.tarotCount]);
   }
   return lines;
 }

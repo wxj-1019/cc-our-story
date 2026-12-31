@@ -9,3 +9,5 @@ next-env.d.ts
 # 由 npm run gen:api 生成
 src/lib/api-schema.d.ts
 openapi/v1.json
+# 由 npm run tarot:cards 生成
+src/features/tarot/card-art.generated.ts

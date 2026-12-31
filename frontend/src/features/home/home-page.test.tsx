@@ -141,6 +141,7 @@ describe("HomePage 双人模式", () => {
       [/^花信如期/, "/cycles"],
       [/^纪念日/, "/anniversaries"],
       [/^心意商城/, "/shop"],
+      [/^塔罗占卜/, "/tarot"],
     ];
     for (const [name, href] of targets) {
       expect(within(space).getByRole("link", { name })).toHaveAttribute(
@@ -155,6 +156,12 @@ describe("HomePage 双人模式", () => {
     ).toBeInTheDocument();
     expect(within(space).getByText("已记录 4 个重要日子")).toBeInTheDocument();
     expect(within(space).getByText("2 件心愿在架上")).toBeInTheDocument();
+    expect(within(space).getByText("登录后抽一张")).toBeInTheDocument();
+    // 五张入口卡多出一张单数：最后一张（塔罗）通栏，不留半行空着。
+    const items = within(space).getAllByRole("listitem");
+    expect(items).toHaveLength(5);
+    expect(items.at(-1)).toHaveClass("sm:col-span-2", "lg:col-span-6");
+    expect(items[0]).not.toHaveClass("lg:col-span-6");
     expect(screen.queryByText("留言信箱")).not.toBeInTheDocument();
   });
 
@@ -298,7 +305,7 @@ describe("HomePage 个人模式", () => {
     expect(text).not.toContain("小予");
   });
 
-  it("栏目只剩点点滴滴和纪念日，今日小记换了说法", () => {
+  it("栏目只剩点点滴滴、纪念日和塔罗占卜（个人模式下也保留），今日小记换了说法", () => {
     renderPage(personalPayload);
 
     const space = screen.getByRole("region", { name: "专属空间" });
@@ -306,7 +313,7 @@ describe("HomePage 个人模式", () => {
       within(space)
         .getAllByRole("link")
         .map((link) => link.getAttribute("href")),
-    ).toEqual(["/moments", "/anniversaries"]);
+    ).toEqual(["/moments", "/anniversaries", "/tarot"]);
     expect(screen.getByText(/今日小记/).textContent).toBe("— 今日小记");
     expect(
       screen.getByText("想和你一起，把柴米油盐过成诗。"),

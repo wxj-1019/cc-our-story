@@ -2173,6 +2173,141 @@
         }
       }
     },
+    "/api/v1/admin/tarot": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TarotSettingsData"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TarotSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/tarot/probe": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TarotProbeData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/weather": {
       "get": {
         "tags": [
@@ -3648,6 +3783,344 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WarehousePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tarot": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TarotPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tarot/readings": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TarotDrawRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TarotReadingSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tarot/readings/{id}": {
+      "get": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TarotReadingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tarot/readings/{id}/interpret": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TarotReadingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tarot/shuffles": {
+      "post": {
+        "tags": [
+          "OurStory v1"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TarotShuffleData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFailure"
                 }
               }
             }
@@ -6852,7 +7325,8 @@
           "onThisDay",
           "roleName",
           "shopCount",
-          "site"
+          "site",
+          "tarotStatus"
         ],
         "type": "object",
         "properties": {
@@ -6899,6 +7373,9 @@
             "type": "string"
           },
           "cycleStatus": {
+            "type": "string"
+          },
+          "tarotStatus": {
             "type": "string"
           },
           "isGuest": {
@@ -8237,6 +8714,7 @@
           "mostViewed",
           "ok",
           "personalMode",
+          "tarotCount",
           "topMoods",
           "wordCount",
           "year",
@@ -8279,6 +8757,10 @@
             "format": "int32"
           },
           "loveDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tarotCount": {
             "type": "integer",
             "format": "int32"
           },
@@ -8995,6 +9477,551 @@
           },
           "hasValue": {
             "type": "boolean"
+          }
+        }
+      },
+      "TarotCardData": {
+        "required": [
+          "index",
+          "key",
+          "name",
+          "english",
+          "arcana",
+          "rank",
+          "numeral",
+          "upright",
+          "reversed",
+          "love",
+          "loveReversed"
+        ],
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "english": {
+            "type": "string"
+          },
+          "arcana": {
+            "type": "string"
+          },
+          "rank": {
+            "type": "string"
+          },
+          "numeral": {
+            "type": "string"
+          },
+          "upright": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reversed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "love": {
+            "type": "string"
+          },
+          "loveReversed": {
+            "type": "string"
+          }
+        }
+      },
+      "TarotDrawRequest": {
+        "required": [
+          "shuffleId",
+          "question",
+          "spread",
+          "picks"
+        ],
+        "type": "object",
+        "properties": {
+          "shuffleId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "question": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "spread": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "picks": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        }
+      },
+      "TarotPage": {
+        "required": [
+          "aiEnabled",
+          "cards",
+          "hasNext",
+          "hasPrevious",
+          "history",
+          "majorCardCount",
+          "ok",
+          "page",
+          "pageSize",
+          "spreads",
+          "todayReadings",
+          "todayStatus",
+          "topCards",
+          "totalCount",
+          "totalPages",
+          "totalReadings"
+        ],
+        "type": "object",
+        "properties": {
+          "spreads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TarotSpreadData"
+            }
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TarotCardData"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TarotReadingData"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasPrevious": {
+            "type": "boolean"
+          },
+          "hasNext": {
+            "type": "boolean"
+          },
+          "totalReadings": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "todayReadings": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "majorCardCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "topCards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TarotTopCardData"
+            }
+          },
+          "aiEnabled": {
+            "type": "boolean"
+          },
+          "todayStatus": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TarotPlacedData": {
+        "required": [
+          "position",
+          "positionName",
+          "index",
+          "key",
+          "name",
+          "english",
+          "arcana",
+          "numeral",
+          "reversed",
+          "line"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "positionName": {
+            "type": "string"
+          },
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "english": {
+            "type": "string"
+          },
+          "arcana": {
+            "type": "string"
+          },
+          "numeral": {
+            "type": "string"
+          },
+          "reversed": {
+            "type": "boolean"
+          },
+          "line": {
+            "type": "string"
+          }
+        }
+      },
+      "TarotProbeData": {
+        "required": [
+          "message",
+          "ok",
+          "success",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TarotReadingData": {
+        "required": [
+          "id",
+          "userId",
+          "authorName",
+          "spread",
+          "spreadName",
+          "question",
+          "day",
+          "createdAt",
+          "cards",
+          "summary",
+          "aiStatus",
+          "aiText",
+          "aiUpdatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "spread": {
+            "type": "string"
+          },
+          "spreadName": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "day": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TarotPlacedData"
+            }
+          },
+          "summary": {
+            "type": "string"
+          },
+          "aiStatus": {
+            "type": "string"
+          },
+          "aiText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "aiUpdatedAt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "TarotReadingResponse": {
+        "required": [
+          "aiEnabled",
+          "ok",
+          "reading"
+        ],
+        "type": "object",
+        "properties": {
+          "reading": {
+            "$ref": "#/components/schemas/TarotReadingData"
+          },
+          "aiEnabled": {
+            "type": "boolean"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TarotReadingSaved": {
+        "required": [
+          "id",
+          "ok"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TarotSettingsData": {
+        "required": [
+          "baseUrl",
+          "enabled",
+          "hasApiKey",
+          "isUsable",
+          "maxOutputTokens",
+          "model",
+          "ok",
+          "source",
+          "sourceHasApiKey",
+          "sourceModel",
+          "timeoutSeconds",
+          "tone"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "baseUrl": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "hasApiKey": {
+            "type": "boolean"
+          },
+          "tone": {
+            "type": "string"
+          },
+          "timeoutSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxOutputTokens": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceModel": {
+            "type": "string"
+          },
+          "sourceHasApiKey": {
+            "type": "boolean"
+          },
+          "isUsable": {
+            "type": "boolean"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TarotSettingsRequest": {
+        "required": [
+          "enabled",
+          "baseUrl",
+          "model",
+          "apiKey",
+          "tone",
+          "timeoutSeconds",
+          "maxOutputTokens"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "baseUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "apiKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeoutSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxOutputTokens": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "TarotShuffleData": {
+        "required": [
+          "cardCount",
+          "ok",
+          "shuffleId"
+        ],
+        "type": "object",
+        "properties": {
+          "shuffleId": {
+            "type": "string"
+          },
+          "cardCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TarotSpreadData": {
+        "required": [
+          "key",
+          "name",
+          "description",
+          "positions",
+          "coupleOnly"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "coupleOnly": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TarotTopCardData": {
+        "required": [
+          "index",
+          "key",
+          "name",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

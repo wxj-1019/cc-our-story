@@ -115,6 +115,29 @@ internal sealed partial class DataArchiveService(
             new UTF8Encoding(false),
             cancellationToken);
 
+        // 塔罗占卜记录：谁、哪天、问了什么、抽到什么牌和写好的解读。内部指纹不导出。
+        var readings = await db.TarotReadings.AsNoTracking()
+            .OrderBy(reading => reading.CreatedAt)
+            .ThenBy(reading => reading.Id)
+            .ToListAsync(cancellationToken);
+        var tarotData = readings.Select(reading => new {
+            id = reading.Id,
+            userId = reading.UserId,
+            role = reading.Role.ToString(),
+            day = reading.Day,
+            spread = reading.Spread.ToString(),
+            question = reading.Question,
+            cards = CardsOf(reading.CardsJson),
+            aiStatus = reading.AiStatus.ToString(),
+            aiText = reading.AiText,
+            createdAt = reading.CreatedAt
+        });
+        await File.WriteAllTextAsync(
+            Path.Combine(root, "tarot.json"),
+            JsonSerializer.Serialize(tarotData, new JsonSerializerOptions { WriteIndented = true }),
+            new UTF8Encoding(false),
+            cancellationToken);
+
         var site = await settings.GetAsync(cancellationToken);
         var safeSite = new {
             siteTitle = site.SiteTitle,
@@ -140,10 +163,11 @@ internal sealed partial class DataArchiveService(
             - moments/<年份>/：每条点点滴滴一个 Markdown 文件，文件头记录标题、日期、心情、地点、状态和封面。
             - anniversaries.md：全部纪念日及故事正文。
             - comments.json：留言正文、作者称呼、回复关系和创建时间，不含邮箱和访客指纹。
+            - tarot.json：塔罗占卜的问题、牌阵、牌面与正逆位，以及写好的 AI 解读。
             - site.json：站点名称、两个人、在一起的时间和外观设置，不含任何密钥或密码。
             - media/：正文和封面引用的本地图片，Markdown 中的链接已经改为指向这里的相对路径。
 
-            本次导出：点点滴滴 {moments.Count} 条，纪念日 {anniversaries.Count} 条，留言 {comments.Count} 条，图片 {copied.Count} 个文件。
+            本次导出：点点滴滴 {moments.Count} 条，纪念日 {anniversaries.Count} 条，留言 {comments.Count} 条，塔罗占卜 {readings.Count} 次，图片 {copied.Count} 个文件。
             找不到源文件、因此没能复制的图片：{missing.Count} 个。它们的链接仍保留为 media/ 下的预期位置，方便以后补回。
             外部网址（https://...）保持原样，不属于本次本地媒体复制范围。
 
@@ -249,6 +273,15 @@ internal sealed partial class DataArchiveService(
         }
 
         return RewriteMedia(url, root, copied, missing);
+    }
+
+    /// <summary>牌面存的是 JSON 字符串，导出时还原成数组；坏了就按原样留空。</summary>
+    private static System.Text.Json.JsonElement? CardsOf(string json) {
+        try {
+            return System.Text.Json.JsonDocument.Parse(json).RootElement.Clone();
+        } catch (System.Text.Json.JsonException) {
+            return null;
+        }
     }
 
     private static void AddDirectory(ZipArchive archive, string directory, string prefix, string zipPath, string temporaryDatabase) {

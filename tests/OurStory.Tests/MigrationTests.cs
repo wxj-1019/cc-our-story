@@ -90,6 +90,65 @@ public class MigrationTests {
         Assert.Contains("Cycle", columns);
     }
 
+    [Fact]
+    public async Task 塔罗迁移只加一张表和四个索引不动别的() {
+        await using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        await using var db = new OurStoryDbContext(
+            new DbContextOptionsBuilder<OurStoryDbContext>().UseSqlite(connection).Options);
+
+        // 先停在加塔罗之前的版本
+        await db.Database.MigrateAsync("20261231184552_RemoveAffinity");
+        var before = await TablesAsync(db);
+        Assert.DoesNotContain("tarot_readings", before);
+
+        await db.Database.MigrateAsync();
+
+        var after = await TablesAsync(db);
+        Assert.Equal(before.Count + 1, after.Count);
+        Assert.Equal(before.Append("tarot_readings").Order(StringComparer.Ordinal).ToList(), after.Order(StringComparer.Ordinal).ToList());
+        Assert.Equal(
+            ["IX_tarot_readings_AiStatus", "IX_tarot_readings_Day", "IX_tarot_readings_UserId_CreatedAt", "IX_tarot_readings_UserId_Day"],
+            await TarotIndexesAsync(db));
+        var columns = await TarotColumnsAsync(db);
+        Assert.Contains("AiStamp", columns);
+        Assert.Contains("AiUpdatedAt", columns);
+
+        // 迁移建出来的表能直接读写，删用户时记录跟着删
+        var boy = new User { UserName = "boy", Role = UserRole.Boy, PasswordHash = "test" };
+        _ = db.Users.Add(boy);
+        _ = db.TarotReadings.Add(new TarotReading {
+            User = boy,
+            Role = UserRole.Boy,
+            Day = "2026-01-01",
+            Spread = TarotSpread.Single,
+            CardsJson = "[{\"index\":0,\"reversed\":false}]"
+        });
+        _ = await db.SaveChangesAsync();
+        Assert.Equal(1, await db.TarotReadings.CountAsync());
+        _ = db.Users.Remove(boy);
+        _ = await db.SaveChangesAsync();
+        Assert.Equal(0, await db.TarotReadings.CountAsync());
+    }
+
+    private static async Task<List<string>> TablesAsync(OurStoryDbContext db) {
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name";
+        return await ReadAsync(command);
+    }
+
+    private static async Task<List<string>> TarotIndexesAsync(OurStoryDbContext db) {
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText = "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'tarot_readings' AND name LIKE 'IX_%' ORDER BY name";
+        return await ReadAsync(command);
+    }
+
+    private static async Task<List<string>> TarotColumnsAsync(OurStoryDbContext db) {
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText = "PRAGMA table_info(tarot_readings)";
+        return await ReadAsync(command, 1);
+    }
+
     private static async Task<List<string>> AffinityTablesAsync(OurStoryDbContext db) {
         await using var command = db.Database.GetDbConnection().CreateCommand();
         command.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'affinity_%' ORDER BY name";

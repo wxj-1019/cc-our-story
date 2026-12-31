@@ -210,6 +210,7 @@ public class ApiV1DiscoverTests {
             WordCount = 3456,
             CommentCount = 9,
             HeartbeatCount = 800,
+            TarotCount = 5,
             LoveDays = 2447,
             Months = [new MonthCount(1, 0), new MonthCount(2, 3), new MonthCount(12, 4)],
             TopMoods = [new MoodCount("开心", 3), new MoodCount("日常", 2)],
@@ -226,6 +227,7 @@ public class ApiV1DiscoverTests {
         Assert.Equal(3456, json.GetProperty("wordCount").GetInt32());
         Assert.Equal(9, json.GetProperty("commentCount").GetInt32());
         Assert.Equal(800, json.GetProperty("heartbeatCount").GetInt32());
+        Assert.Equal(5, json.GetProperty("tarotCount").GetInt32());
         Assert.Equal(2447, json.GetProperty("loveDays").GetInt32());
         Assert.Equal(2, json.GetProperty("months")[1].GetProperty("month").GetInt32());
         Assert.Equal(3, json.GetProperty("months")[1].GetProperty("count").GetInt32());
@@ -243,6 +245,7 @@ public class ApiV1DiscoverTests {
             Year = 2026,
             MomentCount = 3,
             HeartbeatCount = 800,
+            TarotCount = 5,
             LoveDays = 2447,
             MostViewed = null
         };
@@ -251,6 +254,7 @@ public class ApiV1DiscoverTests {
 
         Assert.True(json.GetProperty("personalMode").GetBoolean());
         Assert.Equal(0, json.GetProperty("heartbeatCount").GetInt32());
+        Assert.Equal(0, json.GetProperty("tarotCount").GetInt32());
         Assert.Equal(0, json.GetProperty("loveDays").GetInt32());
         Assert.Equal(3, json.GetProperty("momentCount").GetInt32());
         Assert.Equal(JsonValueKind.Null, json.GetProperty("mostViewed").ValueKind);

@@ -85,6 +85,11 @@ public class OurStoryDbContext(DbContextOptions<OurStoryDbContext> options) : Db
     public DbSet<NotificationSetting> NotificationSettings => Set<NotificationSetting>();
 
     /// <summary>
+    /// 获取塔罗占卜记录数据集合
+    /// </summary>
+    public DbSet<TarotReading> TarotReadings => Set<TarotReading>();
+
+    /// <summary>
     /// 执行模型创建配置
     /// </summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder) {

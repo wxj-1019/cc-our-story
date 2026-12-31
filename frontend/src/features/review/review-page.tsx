@@ -110,11 +110,14 @@ export function ReviewPageView({ review }: { review: Review }) {
         </section>
       ) : (
         <>
-          {/* 个人模式固定四项：三列会让第四张孤零零落在第二行，凑成一行四列。 */}
+          {/* 个人模式固定四项：三列会让第四张孤零零落在第二行，凑成一行四列。
+              七项（加上抽牌）用四列排成 4+3，比三列的 3+3+1 少一个孤零零。 */}
           <dl
             className={cn(
               "mt-10 grid grid-cols-2 gap-3 sm:gap-4 print:break-inside-avoid",
-              stats.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3",
+              stats.length === 4 || stats.length >= 7
+                ? "lg:grid-cols-4"
+                : "lg:grid-cols-3",
             )}
           >
             {stats.map(({ label, unit, value }) => (

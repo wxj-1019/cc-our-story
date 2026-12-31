@@ -9617,3 +9617,396 @@ body:has(
     --weather-specular: var(--weather-specular-lit);
   }
 }
+
+/*
+ * ---------- 塔罗占卜 ----------
+ * 牌桌上的几张纸片：牌背 / 牌面、扇形牌堆、翻牌。
+ * 单张牌不挂 [data-slot="card"]、也不用 bg-card：它是手里的一张小纸片，不接卡片的光边和雨层；牌桌本身仍是普通卡片。
+ * 牌面图片由站长按需放进 src/features/tarot/cards/（命名见那里的 README）；没放图的牌用这里的占位牌面。
+ */
+
+/* 牌：7:12 的纸片。宽度由使用处用 --tarot-width 给，高度跟着比例走，图没到之前也不跳。 */
+.tarot-card {
+  --tarot-paper: light-dark(#fffdfb, #221f29);
+  --tarot-paper-deep: light-dark(#f8efea, #26222c);
+  --tarot-ink: light-dark(#302d37, #eae6f0);
+  --tarot-ink-soft: light-dark(#6b6473, #a49cae);
+  --tarot-rose: var(--pink);
+  --tarot-rose-deep: var(--pink-dark);
+  --tarot-radius: 0.7rem;
+  position: relative;
+  width: var(--tarot-width, 5rem);
+  aspect-ratio: 7 / 12;
+  perspective: 60rem;
+  border-radius: var(--tarot-radius);
+  /* 牌面上的字随牌宽缩放（容器查询单位），同一张牌在牌堆里和结果里都能排得下。 */
+  container-type: inline-size;
+}
+
+.tarot-card-inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  border-radius: inherit;
+}
+
+.tarot-card-side {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--tarot-rose) 45%, transparent),
+    0 1px 2px rgb(23 20 30 / 0.2),
+    0 8px 16px -10px rgb(45 33 49 / 0.5);
+}
+
+.tarot-card-front {
+  transform: rotateY(180deg);
+}
+
+.tarot-card[data-flipped] .tarot-card-inner {
+  transform: rotateY(180deg);
+}
+
+/* 翻牌：0.6s、和弹层同一条缓动；多张牌按 --tarot-delay 错开。reduce 下没有过渡，直接是翻开的。 */
+@media (prefers-reduced-motion: no-preference) {
+  .tarot-card-inner {
+    transition: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+    transition-delay: var(--tarot-delay, 0ms);
+  }
+}
+
+/* 牌背：纸色底 + 一层很淡的斜纹 + 中央一团微光；双线框收边，中间是站点的印章。 */
+.tarot-back {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      color-mix(in srgb, var(--tarot-rose) 16%, transparent),
+      transparent 62%
+    ),
+    repeating-linear-gradient(
+      45deg,
+      transparent 0,
+      transparent 0.35rem,
+      color-mix(in srgb, var(--tarot-rose) 9%, transparent) 0.35rem,
+      color-mix(in srgb, var(--tarot-rose) 9%, transparent) calc(0.35rem + 1px)
+    ),
+    var(--tarot-paper);
+}
+
+.tarot-back::before,
+.tarot-back::after {
+  content: "";
+  position: absolute;
+  border-radius: calc(var(--tarot-radius) * 0.7);
+  pointer-events: none;
+}
+
+.tarot-back::before {
+  inset: 0.28rem;
+  border: 1px solid color-mix(in srgb, var(--tarot-rose) 65%, transparent);
+}
+
+.tarot-back::after {
+  inset: 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--tarot-rose) 30%, transparent);
+}
+
+.tarot-back-seal {
+  width: 38%;
+  color: var(--tarot-rose-deep);
+  opacity: 0.6;
+}
+
+/* 站长放了牌背图时盖满整面，盖住上面画的牌背。 */
+.tarot-back-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 牌面画在这一层；逆位时这一层转 180°，「逆位」标签在它外面，不跟着转。 */
+.tarot-card-art {
+  position: absolute;
+  inset: 0;
+}
+
+.tarot-card[data-reversed] .tarot-card-art {
+  transform: rotate(180deg);
+}
+
+.tarot-face-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 占位牌面：纸色渐变底、上下各一道细线、中间一个细圈；牌名和数字用衬线。 */
+.tarot-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9% 7%;
+  text-align: center;
+  color: var(--tarot-ink);
+  background: linear-gradient(
+    172deg,
+    var(--tarot-paper),
+    var(--tarot-paper-deep)
+  );
+}
+
+.tarot-face::before,
+.tarot-face::after {
+  content: "";
+  width: 46%;
+  height: 1px;
+  background: color-mix(in srgb, var(--tarot-rose) 55%, transparent);
+}
+
+.tarot-face-arcana {
+  font-size: clamp(0.5rem, 11cqw, 0.75rem);
+  letter-spacing: 0.28em;
+  color: var(--tarot-ink-soft);
+}
+
+.tarot-face-ring {
+  display: grid;
+  place-items: center;
+  width: 54cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--tarot-rose) 55%, transparent);
+}
+
+.tarot-face-numeral {
+  font-family: var(--font-serif);
+  font-size: clamp(0.9rem, 26cqw, 1.6rem);
+  line-height: 1;
+}
+
+.tarot-face-name {
+  font-family: var(--font-serif);
+  font-size: clamp(0.72rem, 17cqw, 1.05rem);
+  line-height: 1.25;
+}
+
+.tarot-face-english {
+  font-size: clamp(0.45rem, 9cqw, 0.68rem);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tarot-ink-soft);
+}
+
+/* 缩略（历史列表里的小牌）：地方不够，英文名不写。 */
+.tarot-card[data-compact] .tarot-face-english {
+  display: none;
+}
+
+/* 「逆位」标签骑在牌的上沿（不盖住牌面上的字），只有翻开后才出现；它不跟着牌面转。 */
+.tarot-reversed-tag {
+  position: absolute;
+  top: -0.6em;
+  right: 0.3rem;
+  z-index: 2;
+  padding: 0.05em 0.5em;
+  border-radius: 999px;
+  background: var(--tarot-rose-deep);
+  color: light-dark(#fffdfb, #24141a);
+  box-shadow: 0 0 0 2px var(--tarot-paper);
+  font-size: clamp(0.55rem, 13cqw, 0.72rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.6;
+  opacity: 0;
+}
+
+.tarot-card[data-flipped] .tarot-reversed-tag {
+  opacity: 1;
+}
+
+/* 位置槽和摆好的牌阵：1 张或 3 张并排。 */
+.tarot-slots {
+  display: grid;
+  grid-template-columns: repeat(var(--tarot-slots, 3), minmax(0, 1fr));
+  gap: 0.75rem;
+  width: min(
+    100%,
+    calc(var(--tarot-slots, 3) * 9rem + (var(--tarot-slots, 3) - 1) * 0.75rem)
+  );
+  margin-inline: auto;
+}
+
+.tarot-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.tarot-slot-label {
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  color: var(--muted-foreground);
+}
+
+.tarot-slot .tarot-card {
+  --tarot-width: 100%;
+  max-width: 9rem;
+}
+
+/* 每个位置的牌意：手机上一列，宽屏按牌阵的张数并排。 */
+.tarot-lines {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 48rem) {
+  .tarot-lines {
+    grid-template-columns: repeat(var(--tarot-slots, 3), minmax(0, 1fr));
+  }
+}
+
+.tarot-slot-empty {
+  width: 100%;
+  max-width: 9rem;
+  aspect-ratio: 7 / 12;
+  border-radius: var(--radius-md);
+  border: 1px dashed color-mix(in srgb, var(--pink) 50%, transparent);
+  background: color-mix(in srgb, var(--pink) 6%, transparent);
+}
+
+/* 扇形牌堆：22 张背面朝上的牌，中间高、两端低；每张的转角和下沉由组件算好，用 --rot / --lift / --z 交给这里。
+   手机上横向滚动（每张露出来的宽度 ≥ 44px，点得到）；≥48rem 一整排摆得下，不再滚动。 */
+.tarot-fan {
+  --tarot-fan-width: 4rem;
+  --tarot-fan-step: calc(var(--tarot-fan-width) * 0.7);
+}
+
+@media (min-width: 48rem) {
+  .tarot-fan {
+    --tarot-fan-width: clamp(3.75rem, 6.6vw, 5.25rem);
+    /* 21 步 + 一张牌宽（1280 宽约 820px，加上转角摊开的部分）要放得进 max-w-5xl 的牌桌里 */
+    --tarot-fan-step: calc(var(--tarot-fan-width) * 0.42);
+  }
+}
+
+.tarot-fan-scroller {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  margin-inline: calc(var(--card-spacing, 1rem) * -1);
+  padding: 0.75rem var(--card-spacing, 1rem) 0;
+}
+
+@media (min-width: 48rem) {
+  .tarot-fan-scroller {
+    overflow: visible;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+
+.tarot-fan-list {
+  display: flex;
+  align-items: flex-start;
+  width: max-content;
+  margin-inline: auto;
+}
+
+.tarot-pick {
+  --tarot-width: var(--tarot-fan-width);
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--tarot-fan-width);
+  aspect-ratio: 7 / 12;
+  margin-left: calc(var(--tarot-fan-step) - var(--tarot-fan-width));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: pointer;
+  transform: rotate(var(--rot, 0deg)) translateY(var(--lift, 0px));
+  transform-origin: 50% 140%;
+  z-index: var(--z, 1);
+}
+
+.tarot-pick:first-child {
+  margin-left: 0;
+}
+
+.tarot-pick:focus-visible {
+  outline: none;
+  z-index: 40;
+}
+
+.tarot-pick:focus-visible .tarot-card-side {
+  box-shadow:
+    0 0 0 3px var(--background),
+    0 0 0 6px var(--ring),
+    inset 0 0 0 1px color-mix(in srgb, var(--pink) 45%, transparent);
+}
+
+/* 点过的牌从牌堆里消失；reduce 下直接不见，没有过渡。 */
+.tarot-pick[aria-pressed="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tarot-pick:disabled:not([aria-pressed="true"]) {
+  cursor: default;
+}
+
+/* 点过的牌从牌堆里消失、悬停时抬起：都只在 no-preference 下有过渡；reduce 下点过的牌直接不见。 */
+@media (prefers-reduced-motion: no-preference) {
+  .tarot-pick {
+    transition:
+      transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1),
+      opacity 0.3s ease;
+  }
+
+  .tarot-pick[aria-pressed="true"] {
+    transform: rotate(var(--rot)) translateY(calc(var(--lift) - 1.5rem))
+      scale(0.9);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tarot-pick:hover:not([aria-pressed="true"]):not(:disabled) {
+    transform: rotate(var(--rot)) translateY(calc(var(--lift) - 0.6rem));
+  }
+}
+
+/* AI 解读：待写时的三道浅条，和全站的骨架一个节奏。 */
+.tarot-ai-skeleton {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.tarot-ai-skeleton span {
+  display: block;
+  height: 0.75rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted-foreground) 14%, transparent);
+}
+
+.tarot-ai-skeleton span:last-child {
+  width: 62%;
+}

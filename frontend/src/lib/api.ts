@@ -32,6 +32,9 @@ import type {
   AdminSettingsData,
   HomeWeatherData,
   WeatherSettingsData,
+  TarotPage,
+  TarotReadingResponse,
+  TarotSettingsData,
 } from "./api-types";
 
 export { ApiError };
@@ -206,6 +209,23 @@ export const getCycles = cache((query: string): Promise<CyclePage> =>
 
 export const getCycleSettings = cache((): Promise<CycleSettingsData> =>
   apiFetch<CycleSettingsData>("/api/v1/admin/cycles"),
+);
+
+// ---------- 塔罗占卜 ----------
+// 只给两个人（个人模式也保留）：访客先去登录。
+// 牌阵、牌库、历史和统计一次取齐；单次占卜另有地址，另一人能从记录里点开。
+
+export const getTarot = cache((page: number): Promise<TarotPage> =>
+  apiFetch<TarotPage>(`/api/v1/tarot?page=${pageOrDefault(page)}`),
+);
+
+export const getTarotReading = cache(
+  (id: number): Promise<TarotReadingResponse> =>
+    apiFetch<TarotReadingResponse>(`/api/v1/tarot/readings/${itemId(id)}`),
+);
+
+export const getTarotSettings = cache((): Promise<TarotSettingsData> =>
+  apiFetch<TarotSettingsData>("/api/v1/admin/tarot"),
 );
 
 // ---------- 心意商城 ----------

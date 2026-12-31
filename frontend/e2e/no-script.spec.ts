@@ -194,6 +194,7 @@ test.describe("禁用 JavaScript", () => {
       ["点点滴滴", "/moments"],
       ["照片墙", "/album"],
       ["纪念日", "/anniversaries"],
+      ["塔罗占卜", "/tarot"],
       ["年度回顾", "/review"],
     ]) {
       await expect(nav.getByRole("link", { name: label })).toHaveAttribute(
@@ -588,4 +589,45 @@ test("禁用 JavaScript 的桌面宽度：常驻导航和登录入口可用，�
   await expect(
     page.locator("noscript nav[aria-label='站点栏目']"),
   ).toBeHidden();
+});
+
+test("塔罗占卜：抽牌的牌桌收起来，换成一句提示；抽过的牌和牌义读得到，详情页也在", async ({
+  page,
+}) => {
+  await signIn(page);
+  const response = await page.goto("/tarot");
+  expect(response?.status()).toBe(200);
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: "塔罗占卜" }),
+  ).toBeVisible();
+  // 牌桌全靠脚本：收起来，换成一句提示
+  await expect(page.getByRole("button", { name: "洗牌" })).toHaveCount(0);
+  await expect(page.locator("main noscript .noscript-note")).toContainText(
+    "抽牌需要启用 JavaScript",
+  );
+  await expect(
+    page.getByRole("heading", { name: "我们抽过的牌" }),
+  ).toBeVisible();
+
+  // 演示数据里有三次占卜：历史里的牌面（翻开的小牌）是服务端渲染好的
+  const history = page.getByRole("region", { name: "我们抽过的牌" });
+  await expect(
+    history.locator(".tarot-card[data-flipped]").first(),
+  ).toBeVisible();
+
+  // 点进一条看牌意
+  const first = history.getByRole("link").first();
+  await first.click();
+  await expect(page).toHaveURL(/\/tarot\/readings\/\d+$/);
+  await expect(page.locator(".tarot-lines")).toBeVisible();
+  await expect(page.locator(".tarot-lines dt").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "回到塔罗占卜" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "洗牌" })).toHaveCount(0);
+
+  const sizes = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    inner: window.innerWidth,
+  }));
+  expect(sizes.scroll).toBeLessThanOrEqual(sizes.inner);
 });

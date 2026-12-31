@@ -55,6 +55,10 @@ internal class AnnualReviewService(
                 cancellationToken);
         var heartbeatCount = await db.Heartbeats
             .CountAsync(beat => beat.CreatedAt >= start && beat.CreatedAt < end, cancellationToken);
+        // 占卜记录是两个人的私事，访客不看这个数字
+        var tarotCount = viewer.IsOwner
+            ? await db.TarotReadings.CountAsync(reading => reading.CreatedAt >= start && reading.CreatedAt < end, cancellationToken)
+            : 0;
         var site = await settings.GetAsync(cancellationToken);
 
         return new AnnualReview {
@@ -64,6 +68,7 @@ internal class AnnualReviewService(
             WordCount = visible.Sum(moment => ReviewHelper.CountWords(moment.ContentHtml)),
             CommentCount = commentCount,
             HeartbeatCount = heartbeatCount,
+            TarotCount = tarotCount,
             LoveDays = LoveTimeline.DayNumber(new DateTime(year, 12, 31), site.LoveStartedAt),
             Months = Months(visible),
             TopMoods = TopMoods(visible),

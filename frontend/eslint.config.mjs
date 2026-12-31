@@ -18,6 +18,8 @@ const eslintConfig = defineConfig([
     "test-results/**",
     // 由 npm run gen:api 从后端接口文档生成的类型
     "src/lib/api-schema.d.ts",
+    // 由 npm run tarot:cards 按牌面图片生成的索引
+    "src/features/tarot/card-art.generated.ts",
   ]),
 ]);
 

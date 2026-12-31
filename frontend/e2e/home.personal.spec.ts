@@ -62,9 +62,9 @@ test("首页是个人版：标题是站名，没有双人区块、情侣栏目�
     await expect(page.locator(`a[href^='${href}']`)).toHaveCount(0);
   }
 
-  // 栏目卡片只有点点滴滴和纪念日两张。
+  // 栏目卡片只有点点滴滴、纪念日和塔罗占卜三张（相册、年度回顾、心意商城属于情侣阵）。
   const space = page.getByRole("region", { name: "专属空间" });
-  await expect(space.getByRole("link")).toHaveCount(2);
+  await expect(space.getByRole("link")).toHaveCount(3);
   await expect(space.getByRole("link", { name: /^点点滴滴/ })).toHaveAttribute(
     "href",
     "/moments",
@@ -72,6 +72,10 @@ test("首页是个人版：标题是站名，没有双人区块、情侣栏目�
   await expect(space.getByRole("link", { name: /^纪念日/ })).toHaveAttribute(
     "href",
     "/anniversaries",
+  );
+  await expect(space.getByRole("link", { name: /^塔罗占卜/ })).toHaveAttribute(
+    "href",
+    "/tarot",
   );
 
   // 页面底部的落款换了说法。
@@ -101,6 +105,7 @@ test("导航里没有情侣栏目", async ({ page }) => {
         name: "移动站内导航",
       });
 
+  // 塔罗占卜在个人模式下也保留（只隐藏情侣牌阵），排在年度回顾前面。
   const hrefs = await navigation
     .getByRole("link")
     .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
@@ -109,6 +114,7 @@ test("导航里没有情侣栏目", async ({ page }) => {
     "/moments",
     "/album",
     "/anniversaries",
+    "/tarot",
     "/review",
   ]);
 });

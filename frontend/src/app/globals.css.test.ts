@@ -7132,3 +7132,133 @@ describe("晴天落到卡片上（第 18 轮）：太阳一侧的光边、受光
     }
   });
 });
+
+describe("塔罗占卜：牌、牌堆、翻牌", () => {
+  it("单张牌不是卡片：不挂 data-slot=card、不用 bg-card，所以不接天气光边和雨层", () => {
+    const card = mergedDeclarations(".tarot-card");
+    expect(card.has("--tarot-radius")).toBe(true);
+    expect(card.get("aspect-ratio")).toBe("7 / 12");
+    expect(card.get("container-type")).toBe("inline-size");
+    // 选择器里没有任何一条把 .tarot-card 和卡片材质绑在一起
+    for (const rule of parsedRules) {
+      for (const selector of rule.selectors) {
+        if (!selector.includes(".tarot-")) continue;
+        expect(selector).not.toContain('[data-slot="card"]');
+        expect(selector).not.toContain("bg-card");
+      }
+    }
+  });
+
+  it("翻开只是转 180°；翻牌的过渡和错开延迟只在 no-preference 里，reduce 下直接是翻开的", () => {
+    const flipped = mergedDeclarations(
+      ".tarot-card[data-flipped] .tarot-card-inner",
+    );
+    expect(flipped.get("transform")).toBe("rotateY(180deg)");
+    const front = mergedDeclarations(".tarot-card-front");
+    expect(front.get("transform")).toBe("rotateY(180deg)");
+    expect(
+      mergedDeclarations(".tarot-card-side").get("backface-visibility"),
+    ).toBe("hidden");
+
+    const transitions = parsedRules.filter(
+      (r) =>
+        r.selectors.includes(".tarot-card-inner") &&
+        r.declarations.has("transition"),
+    );
+    expect(transitions.length).toBeGreaterThan(0);
+    for (const rule of transitions) {
+      expect(
+        rule.media.some((m) =>
+          m.includes("prefers-reduced-motion: no-preference"),
+        ),
+      ).toBe(true);
+      expect(rule.declarations.get("transition")).toContain("transform 0.6s");
+      expect(rule.declarations.get("transition-delay")).toBe(
+        "var(--tarot-delay, 0ms)",
+      );
+    }
+    // reduce 下没有任何残留的过渡
+    for (const rule of parsedRules) {
+      if (!rule.selectors.some((s) => s.startsWith(".tarot-"))) continue;
+      if (rule.media.some((m) => m.includes("no-preference"))) continue;
+      expect(
+        rule.declarations.has("transition"),
+        rule.selectors.join(", "),
+      ).toBe(false);
+    }
+  });
+
+  it("逆位：牌面那一层转 180°，标签不转、翻开前不出现", () => {
+    const rotated = mergedDeclarations(
+      ".tarot-card[data-reversed] .tarot-card-art",
+    );
+    expect(rotated.get("transform")).toBe("rotate(180deg)");
+    const tag = mergedDeclarations(".tarot-reversed-tag");
+    expect(tag.get("opacity")).toBe("0");
+    expect(tag.get("transform")).toBeUndefined();
+    expect(
+      mergedDeclarations(".tarot-card[data-flipped] .tarot-reversed-tag").get(
+        "opacity",
+      ),
+    ).toBe("1");
+  });
+
+  it("牌堆：点走的牌消失；过渡和悬停抬起都只在 no-preference（悬停还要精确指针）", () => {
+    expect(
+      mergedDeclarations('.tarot-pick[aria-pressed="true"]').get("opacity"),
+    ).toBe("0");
+    const rules = parsedRules.filter((r) =>
+      r.selectors.some((s) => s.startsWith(".tarot-pick")),
+    );
+    expect(rules.length).toBeGreaterThan(0);
+    for (const rule of rules) {
+      const moving =
+        rule.declarations.has("transition") ||
+        (rule.declarations.has("transform") &&
+          !rule.selectors.includes(".tarot-pick"));
+      if (!moving) continue;
+      expect(
+        rule.media.some((m) =>
+          m.includes("prefers-reduced-motion: no-preference"),
+        ),
+        rule.selectors.join(", "),
+      ).toBe(true);
+    }
+    const hover = rules.filter((r) =>
+      r.selectors.some((s) => s.includes(":hover")),
+    );
+    for (const rule of hover) {
+      expect(rule.media.some((m) => m.includes("(hover: hover)"))).toBe(true);
+    }
+    // 手机上每张牌露出来的宽度：64px × 0.7 ≈ 45px，够 44px 的手指目标
+    const fan = mergedDeclarations(".tarot-fan", { unlayered: true });
+    expect(fan.get("--tarot-fan-width")).toBe("4rem");
+    expect(fan.get("--tarot-fan-step")).toBe(
+      "calc(var(--tarot-fan-width) * 0.7)",
+    );
+    // ≥48rem：21 步 + 一张牌宽要放得进 max-w-5xl 的牌桌（944px）：
+    // 1280 宽时牌宽 84px、步长 35px → 21 × 35 + 84 = 819px，转角摊开后仍在 944 以内
+    const wide = mergedDeclarations(".tarot-fan", {
+      media: "(min-width: 48rem)",
+    });
+    expect(wide.get("--tarot-fan-width")).toBe(
+      "clamp(3.75rem, 6.6vw, 5.25rem)",
+    );
+    expect(wide.get("--tarot-fan-step")).toBe(
+      "calc(var(--tarot-fan-width) * 0.42)",
+    );
+    expect(21 * 84 * 0.42 + 84).toBeLessThan(944);
+  });
+
+  it("缩略牌面不写英文名；牌意按牌阵张数并排", () => {
+    const compact = parsedRules.find((r) =>
+      r.selectors.includes(".tarot-card[data-compact] .tarot-face-english"),
+    );
+    expect(compact?.declarations.get("display")).toBe("none");
+    expect(
+      mergedDeclarations(".tarot-lines", { media: "(min-width: 48rem)" }).get(
+        "grid-template-columns",
+      ),
+    ).toBe("repeat(var(--tarot-slots, 3), minmax(0, 1fr))");
+  });
+});

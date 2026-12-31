@@ -22,6 +22,7 @@ public static class ApiV1Home {
         string heartbeatToken,
         string loveLetter,
         string cycleStatus,
+        string tarotStatus,
         int loveDays,
         long nowUnixMs,
         long loveStartedAtUnixMs,
@@ -42,6 +43,7 @@ public static class ApiV1Home {
             personal ? string.Empty : heartbeatToken,
             personal ? string.Empty : loveLetter,
             cycleStatus,
+            tarotStatus,
             heartbeat.Role == "guest",
             heartbeat.Role switch {
                 "boy" => site.BoyName,

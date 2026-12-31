@@ -58,6 +58,18 @@ public class DataArchiveServiceTests {
                 Content = "真好",
                 CreatedAt = new DateTimeOffset(2024, 5, 21, 1, 0, 0, TimeSpan.Zero)
             });
+            db.TarotReadings.Add(new TarotReading {
+                UserId = 1,
+                Role = UserRole.Boy,
+                Day = "2026-12-30",
+                Spread = TarotSpread.Timeline,
+                Question = "新的一年会怎么走？",
+                CardsJson = "[{\"index\":0,\"reversed\":false},{\"index\":17,\"reversed\":true}]",
+                AiStatus = TarotAiStatus.Ready,
+                AiText = "愚者开了个轻快的头，星星逆位提醒先照顾好自己。",
+                AiStamp = "internal-stamp",
+                CreatedAt = new DateTimeOffset(2026, 12, 30, 12, 0, 0, TimeSpan.Zero)
+            });
             _ = await db.SaveChangesAsync();
             Write(paths.UploadsRoot, "ourstory/public/2026/08/abc.png", [1, 2, 3]);
             Write(paths.UploadsRoot, "ourstory/public/2026/08/def.jpg", [4, 5, 6]);
@@ -86,6 +98,20 @@ public class DataArchiveServiceTests {
             Assert.Equal("真好", comments.RootElement[0].GetProperty("content").GetString());
             Assert.False(comments.RootElement[0].TryGetProperty("authorMail", out _));
             Assert.False(comments.RootElement[0].TryGetProperty("visitorHash", out _));
+
+            // 塔罗占卜：问题、牌阵、牌面与正逆位、写好的解读；内部指纹不导出
+            var tarot = JsonDocument.Parse(File.ReadAllText(Path.Combine(destination, "tarot.json")));
+            var reading = Assert.Single(tarot.RootElement.EnumerateArray());
+            Assert.Equal("新的一年会怎么走？", reading.GetProperty("question").GetString());
+            Assert.Equal("Timeline", reading.GetProperty("spread").GetString());
+            Assert.Equal("Boy", reading.GetProperty("role").GetString());
+            Assert.Equal(2, reading.GetProperty("cards").GetArrayLength());
+            Assert.Equal(17, reading.GetProperty("cards")[1].GetProperty("index").GetInt32());
+            Assert.True(reading.GetProperty("cards")[1].GetProperty("reversed").GetBoolean());
+            Assert.Equal("Ready", reading.GetProperty("aiStatus").GetString());
+            Assert.Contains("星星逆位", reading.GetProperty("aiText").GetString(), StringComparison.Ordinal);
+            Assert.False(reading.TryGetProperty("aiStamp", out _));
+            Assert.Contains("塔罗占卜 1 次", File.ReadAllText(Path.Combine(destination, "README.md")), StringComparison.Ordinal);
 
             var site = File.ReadAllText(Path.Combine(destination, "site.json"));
             // JSON 里的中文是转义存的，解析后再和出厂默认的站点名比。

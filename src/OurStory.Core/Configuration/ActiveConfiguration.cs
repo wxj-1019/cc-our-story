@@ -47,6 +47,11 @@ public sealed class ActiveConfiguration(ConfigurationStore store, OurStoryConfig
     public CycleInsightOptions CycleInsight => Current.CycleInsight;
 
     /// <summary>
+    /// 获取塔罗占卜的 AI 解读通道参数
+    /// </summary>
+    public TarotOptions Tarot => Current.Tarot;
+
+    /// <summary>
     /// 获取首页天气与氛围动画参数
     /// </summary>
     public WeatherOptions Weather => Current.Weather;

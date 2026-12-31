@@ -59,6 +59,10 @@ export function statLines(
     if (review.loveDays > 0) {
       lines.push({ label: "到年底在一起", unit: "天", value: review.loveDays });
     }
+    // 抽牌只给登录的成员看（访客拿到的也是 0）；这一年没抽过就不占一格。
+    if (review.tarotCount > 0) {
+      lines.push({ label: "抽牌", unit: "次", value: review.tarotCount });
+    }
   }
   return lines;
 }

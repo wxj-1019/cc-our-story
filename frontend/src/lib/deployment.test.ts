@@ -93,7 +93,7 @@ const groups: Record<StageKey, string> = {
   g1: "/|/login|/moments|/album|/search|/review|/anniversaries|/robots\\.txt|/sitemap\\.xml",
   g2: "/|/login|/moments|/album|/search|/review|/anniversaries|/robots\\.txt|/sitemap\\.xml|/admin/moments|/admin/media|/admin/anniversaries|/admin/comments|/admin/settings",
   g3: "/|/login|/moments|/album|/search|/review|/anniversaries|/robots\\.txt|/sitemap\\.xml|/admin/moments|/admin/media|/admin/anniversaries|/admin/comments|/admin/settings|/affinity|/cycles|/shop|/admin/affinity|/admin/cycles|/admin/shop|/admin/atmosphere",
-  g4: "/|/login|/moments|/album|/search|/review|/anniversaries|/robots\\.txt|/sitemap\\.xml|/affinity|/cycles|/shop|/admin",
+  g4: "/|/login|/moments|/album|/search|/review|/anniversaries|/robots\\.txt|/sitemap\\.xml|/affinity|/cycles|/shop|/tarot|/admin",
 };
 
 function sectionBetween(markdown: string, startHeading: string): string {

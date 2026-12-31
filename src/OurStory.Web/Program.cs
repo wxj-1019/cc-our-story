@@ -98,6 +98,7 @@ builder.Services.AddHostedService<AnniversaryRewardScheduler>();
 builder.Services.AddHostedService<LlmAtmosphereWorker>();
 builder.Services.AddHostedService<LlmAtmosphereSweeper>();
 builder.Services.AddHostedService<CycleInsightWorker>();
+builder.Services.AddHostedService<TarotInterpretationWorker>();
 
 builder.Services.Configure<ForwardedHeadersOptions>(options => {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;

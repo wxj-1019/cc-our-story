@@ -31,6 +31,7 @@ public static class ApiV1Review {
             review.CommentCount,
             personal ? 0 : review.HeartbeatCount,
             personal ? 0 : review.LoveDays,
+            personal ? 0 : review.TarotCount,
             [.. review.Months.Select(month => new ApiV1Contracts.MonthData(month.Month, month.Count))],
             [.. review.TopMoods.Select(mood => new ApiV1Contracts.MoodData(mood.Mood, mood.Count))],
             review.MostViewed is { } moment

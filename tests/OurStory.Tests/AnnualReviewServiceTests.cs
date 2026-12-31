@@ -113,6 +113,25 @@ public class AnnualReviewServiceTests {
         Assert.Equal(1, (await service.GetAsync(2025, Visitor)).HeartbeatCount);
     }
 
+    /// <summary>占卜次数按站点时区的年份区间算，而且只给登录的成员看。</summary>
+    [Fact]
+    public async Task 抽牌次数按站点时区的年份区间算并且访客看不到() {
+        await using var db = TestDoubles.Database(nameof(抽牌次数按站点时区的年份区间算并且访客看不到));
+        var clock = Clock("Asia/Shanghai");
+        db.TarotReadings.AddRange(
+            Reading(clock, new DateTime(2026, 1, 1, 0, 30, 0)),
+            Reading(clock, new DateTime(2025, 12, 31, 23, 30, 0)),
+            Reading(clock, new DateTime(2026, 12, 31, 23, 30, 0)));
+        _ = await db.SaveChangesAsync();
+        var service = Service(db, clock);
+
+        Assert.Equal(2, (await service.GetAsync(2026, Owner)).TarotCount);
+        Assert.Equal(1, (await service.GetAsync(2025, Owner)).TarotCount);
+        // 访客是 0：占卜记录是两个人的私事
+        Assert.Equal(0, (await service.GetAsync(2026, Visitor)).TarotCount);
+        Assert.Equal(0, (await service.GetAsync(2025, Visitor)).TarotCount);
+    }
+
     /// <summary>在一起当天算第 1 天，所以 2024-05-20 到 2024-12-31 是 226 天。</summary>
     [Fact]
     public async Task 在一起的天数算到当年十二月三十一日() {
@@ -392,6 +411,12 @@ public class AnnualReviewServiceTests {
             VisitorHash = "test"
         };
     }
+
+    private static TarotReading Reading(SiteClock clock, DateTime localTime) => new() {
+        CreatedAt = clock.ToUtc(localTime),
+        Day = clock.DayKey(clock.ToUtc(localTime)),
+        CardsJson = "[{\"index\":0,\"reversed\":false}]"
+    };
 
     /// <summary>把站点时区写死，断言不受运行机器影响。写法同 TestDoubles.Configuration。</summary>
     private static SiteClock Clock(string timeZone) =>

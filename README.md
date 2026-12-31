@@ -36,6 +36,7 @@
 - 纪念日：记住每一个特别的日子，不错过下一次重逢
 - 留言：登录用户和访客都能写下想说的话，也可以彼此回复
 - 心意商城：把想为彼此做的事挂成心愿，用心意兑换、由对方履约确认
+- 塔罗占卜：带着一个问题洗牌、亲手点牌、翻牌；78 张全牌的固定牌义，加上后台写好的模型解读，每次占卜都存档可回看（`/tarot`，只对两位成员开放）
 - Web Push / Email 通知：两条渠道可独立开启或同时使用，TA 的每一刻更新都不会错过
 - LLM 氛围组：基于大语言模型的虚拟氛围组功能
 - 内容保护：重要的记录可以上锁，私密的纪念日只留给彼此
@@ -89,7 +90,7 @@
 - 隐藏首页双人头像、相恋天数、心动和情侣互动区块，改为简洁的个人记录入口。
 - 前台和后台的「花信如期」「心意商城」「氛围组」入口，以及对应的页面地址和 API 都隐藏。
 - 年度回顾不再显示「心动次数」和「在一起天数」。
-- 点点滴滴、纪念日、全文搜索、那年今日、独立照片墙、年度回顾、导出备份继续可用。
+- 点点滴滴、纪念日、全文搜索、那年今日、独立照片墙、年度回顾、导出备份继续可用；塔罗占卜也保留，只隐藏情侣牌阵「心与君」。
 
 已有记录和设置都不会删除，关闭这个开关即可恢复。默认关闭，保持原来的双人空间行为。
 
@@ -146,7 +147,7 @@ Next.js 前台、登录页和后台共享同一片天气背景与界面光色。
 
 「后台 → 导出备份」提供两种 ZIP 下载，作用不一样：
 
-- **内容导出**：每条点点滴滴一个 Markdown 文件，包含标题、日期、心情、地点、状态和原始正文；引用的本地图片一并复制，链接改为相对路径。另有 `anniversaries.md`、`comments.json`、`site.json` 和格式说明。内容导出不含密钥、密码、留言邮箱和访客指纹，适合阅读或迁移到其它软件。
+- **内容导出**：每条点点滴滴一个 Markdown 文件，包含标题、日期、心情、地点、状态和原始正文；引用的本地图片一并复制，链接改为相对路径。另有 `anniversaries.md`、`comments.json`、`tarot.json`（占卜的问题、牌阵、牌面与解读）、`site.json` 和格式说明。内容导出不含密钥、密码、留言邮箱和访客指纹，适合阅读或迁移到其它软件。
 - **完整备份**：站点运行中使用 SQLite 在线备份接口生成的一致性数据库，加上 `uploads/` 原始图片、`keys/` 数据保护密钥和 `ourstory.json` 配置，适合原样恢复。缩略图缓存不包含在内，恢复后会重新生成。**备份里有密码哈希和密钥，必须妥善保管。**
 
 服务器上也可以直接执行维护命令，执行完就退出，不启动站点：
@@ -382,10 +383,19 @@ NEXT_ROUTES=/|/login|/moments|/album|/search|/review|/anniversaries|/robots\.txt
 NEXT_ROUTES=/|/login|/moments|/album|/search|/review|/anniversaries|/robots\.txt|/sitemap\.xml|/admin/moments|/admin/media|/admin/anniversaries|/admin/comments|/admin/settings|/affinity|/cycles|/shop|/admin/affinity|/admin/cycles|/admin/shop|/admin/atmosphere
 
 # G4：全部已迁移页面（含其余后台）
-NEXT_ROUTES=/|/login|/moments|/album|/search|/review|/anniversaries|/robots\.txt|/sitemap\.xml|/affinity|/cycles|/shop|/admin
+NEXT_ROUTES=/|/login|/moments|/album|/search|/review|/anniversaries|/robots\.txt|/sitemap\.xml|/affinity|/cycles|/shop|/tarot|/admin
 ```
 
 其中 `/admin/settings` 是 Next 的「站点设置」页（内含「天气与氛围」表单）：G2/G3 已显式包含，G4 由 `/admin` 覆盖；G1 保持只接管公开页与登录页的安全边界，不默认切走任何后台地址。
+
+已经在跑的站点升级到带「塔罗占卜」的版本时，服务器 `.env` 里的 `NEXT_ROUTES` 还是旧的 G4（没有 `/tarot`），要手动在末尾追加 `|/tarot` 再重建网关，否则 `/tarot`、`/tarot/readings/{id}` 会落到后端变成 404：
+
+```bash
+# 在 /opt/cc-our-story/.env 的 NEXT_ROUTES 末尾追加 |/tarot，然后
+docker compose up -d --force-recreate gateway
+```
+
+网关按路径前缀分流：以后在 `frontend/public/` 下新增顶层目录，或新增 Next 页面前缀，同样要补进 `NEXT_ROUTES`（`frontend/src/lib/deployment.test.ts` 会校验示例值）。
 
 每次改完**重建**网关配置，而不是只重启进程：
 
@@ -394,6 +404,16 @@ docker compose up -d --force-recreate --wait gateway
 ```
 
 新前端出了问题，恢复上一组写好的 `NEXT_ROUTES` 再执行同一条命令；系统性故障就恢复 G0。回滚只改路由，不需要回滚数据库。`/logout`、`/error/*`、API、媒体、健康检查和共享静态资源仍由后端负责。
+
+### 🃏 塔罗牌面资源
+
+「塔罗占卜」的牌面图片放在 `frontend/src/features/tarot/cards/`，**可以随时只放几张**：没有放图的牌显示内置的占位牌面（纸色底 + 牌名 + 罗马数字），不放图也能用。规范详见该目录的 `README.md`，要点：
+
+- 文件名就是牌的 key（与后端牌库 `src/OurStory.Services/Tarot/Models/TarotCardData.cs` 一致）：牌背 `back.webp`；大阿卡纳 `major-00.webp` … `major-21.webp`；小牌 `<wands|cups|swords|pentacles>-<ace|02…10|page|knight|queen|king>.webp`。格式 `webp`（推荐）/ `png` / `jpg` / `avif` / `svg`。
+- 建议 420×720 px（7:12），按**正位朝上**画；逆位、圆角、边框和文字标签都由页面画，图里不用留。
+- 放好图后在 `frontend/` 下运行 `npm run tarot:cards`，它会重写 `src/features/tarot/card-art.generated.ts`（列出哪些牌有图）；图片和这个生成文件一起提交。
+
+模型解读走站点已有的 OpenAI Responses 通道：没单独配置时自动沿用「花信如期」小结的模型配置，可在「后台 → 塔罗占卜」（`/admin/tarot`）单独配置并试写一次。解读由后台任务在抽牌后约一分钟内写入，页面请求本身不调用模型；每人每天最多 20 次占卜（超出要等明天）、10 次模型解读（超出后仍可抽牌，只给固定牌义）。
 
 ## 🚀 远端部署
 
@@ -641,7 +661,7 @@ dotnet dotnet-ef migrations add 迁移名 --project src/OurStory.Data
 - `OPS-01` 生产未配置 HTTPS
 - `OPS-02` 生产备份是手动的
 
-共 17 项未完成（P0 / P1 6 项在列），完整清单见 [`docs/TODO.md`](docs/TODO.md)，已完成记录见 [`docs/DONE.md`](docs/DONE.md)，协作流程见 [`AGENTS.md`](AGENTS.md)。
+共 18 项未完成（P0 / P1 6 项在列），完整清单见 [`docs/TODO.md`](docs/TODO.md)，已完成记录见 [`docs/DONE.md`](docs/DONE.md)，协作流程见 [`AGENTS.md`](AGENTS.md)。
 <!-- TODO-SUMMARY:END -->
 
 ## 📄 许可证

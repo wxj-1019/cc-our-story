@@ -147,6 +147,7 @@ export function home(overrides: Partial<Home> = {}): Home {
     heartbeatToken: "token",
     loveLetter: "今晚的月亮很圆。",
     cycleStatus: "登录后查看 · 仅限情侣",
+    tarotStatus: "登录后抽一张",
     isGuest: true,
     roleName: "路过的朋友",
     loveDays: 2030,
@@ -255,6 +256,7 @@ export function review(overrides: Partial<Review> = {}): Review {
     commentCount: 9,
     heartbeatCount: 800,
     loveDays: 2447,
+    tarotCount: 0,
     months: Array.from({ length: 12 }, (_, index) => ({
       month: index + 1,
       count: index === 11 ? 3 : index === 6 ? 1 : 0,

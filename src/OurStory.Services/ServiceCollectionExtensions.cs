@@ -23,6 +23,8 @@ using OurStory.Services.Notifications;
 using OurStory.Services.Reviews;
 using OurStory.Services.Search;
 using OurStory.Services.Settings;
+using OurStory.Services.Tarot;
+using OurStory.Services.Tarot.Services;
 using OurStory.Services.Shop;
 using OurStory.Services.Storage;
 using OurStory.Services.Weather;
@@ -104,6 +106,11 @@ public static class ServiceCollectionExtensions {
         _ = services.AddScoped<IAnnualReviewService, AnnualReviewService>();
         _ = services.AddScoped<IHeartPointService, HeartPointService>();
         _ = services.AddScoped<IShopService, ShopService>();
+
+        // 塔罗占卜：洗好的牌只在内存里放十分钟；解读器读的是配置文件，所以是单例
+        _ = services.AddSingleton<TarotShuffleStore>();
+        _ = services.AddSingleton<ITarotInterpreter, TarotInterpreter>();
+        _ = services.AddScoped<ITarotService, TarotService>();
 
         _ = services.AddSingleton<ILlmAtmosphereScheduler, LlmAtmosphereScheduler>();
         _ = services.AddSingleton<IResponsesClient, ResponsesClient>();

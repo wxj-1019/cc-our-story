@@ -16,6 +16,7 @@ using OurStory.Services.Settings;
 using OurStory.Services.Shop;
 using OurStory.Services.Storage;
 using SkiaSharp;
+using System.Text.Json;
 using Xunit;
 
 namespace OurStory.Tests;
@@ -53,6 +54,15 @@ public class DemoSeederTests {
             Assert.DoesNotContain(moments, moment => moment.Content.Contains("{{photo}}", StringComparison.Ordinal));
             Assert.Equal(3, await harness.Db.Anniversaries.CountAsync());
             Assert.Equal(3, await harness.Db.ShopItems.CountAsync());
+            // 塔罗占卜：两个人都抽过、牌面是牌库里有的下标、还没有安排解读
+            var readings = await harness.Db.TarotReadings.AsNoTracking().OrderBy(reading => reading.CreatedAt).ToListAsync();
+            Assert.Equal(3, readings.Count);
+            Assert.Equal([UserRole.Boy, UserRole.Girl, UserRole.Boy], readings.Select(reading => reading.Role));
+            Assert.Equal([TarotSpread.Timeline, TarotSpread.Single, TarotSpread.Us], readings.Select(reading => reading.Spread));
+            Assert.All(readings, reading => Assert.Equal(TarotAiStatus.None, reading.AiStatus));
+            var cards = readings.SelectMany(reading => JsonSerializer.Deserialize<List<TarotDrawnCard>>(reading.CardsJson, new JsonSerializerOptions(JsonSerializerDefaults.Web))!).ToList();
+            Assert.Equal(7, cards.Count);
+            Assert.All(cards, card => Assert.InRange(card.Index, 0, 77));
 
             // 8 张封面、3 张正文配图、2 张头像；同一种画面复用时（纪念日封面、心愿封面）不重复存。
             var files = Directory.GetFiles(paths.UploadsRoot, "*", SearchOption.AllDirectories);
@@ -128,6 +138,7 @@ public class DemoSeederTests {
             Assert.Equal(8, await harness.Db.Moments.CountAsync());
             Assert.Equal(3, await harness.Db.Anniversaries.CountAsync());
             Assert.Equal(3, await harness.Db.ShopItems.CountAsync());
+            Assert.Equal(3, await harness.Db.TarotReadings.CountAsync());
             Assert.Equal(13, Directory.GetFiles(paths.UploadsRoot, "*", SearchOption.AllDirectories).Length);
         });
     }

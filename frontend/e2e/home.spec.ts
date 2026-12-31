@@ -82,6 +82,12 @@ test.describe("首页", () => {
       await expect(region(page, name)).toBeAttached();
     }
 
+    // 匿名访客在专属空间里也看得到塔罗占卜的入口卡（进去再登录），提示语是「登录后抽一张」。
+    const space = region(page, "我们的专属空间");
+    const tarot = space.getByRole("link", { name: /^塔罗占卜/ });
+    await expect(tarot).toHaveAttribute("href", "/tarot");
+    await expect(tarot).toContainText("登录后抽一张");
+
     // 相伴计时：首次渲染的数字来自服务端，水合后才跟着浏览器时钟每秒走一格。
     const together = region(page, "相伴");
     const digits = together.locator("[aria-hidden='true'] strong");

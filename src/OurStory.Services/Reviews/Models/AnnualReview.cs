@@ -83,6 +83,11 @@ public class AnnualReview {
     public int HeartbeatCount { get; init; }
 
     /// <summary>
+    /// 获取或设置这一年抽了几次塔罗牌；只对登录成员统计，访客看到 0
+    /// </summary>
+    public int TarotCount { get; init; }
+
+    /// <summary>
     /// 获取或设置到当年 12 月 31 日为止相恋第几天；当年年底早于在一起的日子时为 0
     /// </summary>
     public int LoveDays { get; init; }

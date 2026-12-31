@@ -708,6 +708,65 @@ namespace OurStory.Data.Migrations
                     b.ToTable("shop_presets", (string)null);
                 });
 
+            modelBuilder.Entity("OurStory.Core.Entities.TarotReading", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AiStamp")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("AiStatus")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AiText")
+                        .HasMaxLength(800)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("AiUpdatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CardsJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Day")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Spread")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AiStatus");
+
+                    b.HasIndex("Day");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.HasIndex("UserId", "Day");
+
+                    b.ToTable("tarot_readings", (string)null);
+                });
+
             modelBuilder.Entity("OurStory.Core.Entities.User", b =>
                 {
                     b.Property<int>("Id")
@@ -916,6 +975,17 @@ namespace OurStory.Data.Migrations
                     b.Navigation("Preset");
 
                     b.Navigation("Seller");
+                });
+
+            modelBuilder.Entity("OurStory.Core.Entities.TarotReading", b =>
+                {
+                    b.HasOne("OurStory.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("OurStory.Core.Entities.User", b =>

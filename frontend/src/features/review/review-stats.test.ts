@@ -58,4 +58,17 @@ describe("年度回顾的数字", () => {
       statLines(review({ loveDays: 0 })).map(({ label }) => label),
     ).not.toContain("到年底在一起");
   });
+
+  it("抽牌：这一年抽过才列，只给登录的成员看（个人模式和访客都是 0）", () => {
+    expect(
+      statLines(review({ tarotCount: 0 })).map(({ label }) => label),
+    ).not.toContain("抽牌");
+    const lines = statLines(review({ tarotCount: 5 }));
+    expect(lines.at(-1)).toEqual({ label: "抽牌", unit: "次", value: 5 });
+    expect(
+      statLines(review({ personalMode: true, tarotCount: 0 })).map(
+        ({ label }) => label,
+      ),
+    ).not.toContain("抽牌");
+  });
 });

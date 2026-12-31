@@ -34,6 +34,7 @@ const ready = [
   ["留言", "/admin/comments"],
   ["氛围组", "/admin/atmosphere"],
   ["花信如期", "/admin/cycles"],
+  ["塔罗占卜", "/admin/tarot"],
   ["图片", "/admin/media"],
   ["通知", "/admin/notifications"],
   ["导出备份", "/admin/backup"],
@@ -89,13 +90,16 @@ describe("AdminShell 导航", () => {
     for (const label of ["花信如期", "心意商城", "氛围组"]) {
       expect(screen.queryByText(label, { exact: true }), label).toBeNull();
     }
-    expect(within(nav()).getAllByRole("listitem")).toHaveLength(9);
+    expect(
+      within(nav()).getAllByRole("link", { name: "塔罗占卜" }).length,
+    ).toBeGreaterThan(0);
+    expect(within(nav()).getAllByRole("listitem")).toHaveLength(10);
   });
 
-  it("双人模式下 12 项都在", () => {
+  it("双人模式下 13 项都在", () => {
     renderShell();
 
-    expect(within(nav()).getAllByRole("listitem")).toHaveLength(12);
+    expect(within(nav()).getAllByRole("listitem")).toHaveLength(13);
   });
 
   it("当前栏目带 aria-current：路径在栏目之后继续细分也算", () => {

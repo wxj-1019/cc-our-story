@@ -439,13 +439,29 @@ function FeatureGrid({ home }: { home: Home }) {
           ? `${home.shopCount} 件心愿在架上`
           : "挂上第一件心愿",
     }),
+    // 塔罗在个人模式下也保留，所以不随 coupleOnly 走。
+    {
+      href: "/tarot",
+      icon: Sparkles,
+      title: "塔罗占卜",
+      description: "带着一个问题抽几张牌，把心里的头绪照出来",
+      hint: home.tarotStatus,
+    },
   ];
 
   return (
     // 六列栅格：双人模式四张两两一排，个人模式两张并排一行。
+    // 多出单数的那张通栏，不留半行空着。
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
       {features.map((feature, index) => (
-        <li key={feature.href} className="lg:col-span-3">
+        <li
+          key={feature.href}
+          className={
+            index === features.length - 1 && features.length % 2 === 1
+              ? "sm:col-span-2 lg:col-span-6"
+              : "lg:col-span-3"
+          }
+        >
           <FeatureCard feature={feature} number={index + 1} />
         </li>
       ))}

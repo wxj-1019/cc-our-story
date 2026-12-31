@@ -44,6 +44,11 @@ public class OurStoryConfiguration {
     public CycleInsightOptions CycleInsight { get; set; } = new();
 
     /// <summary>
+    /// 获取或设置塔罗占卜的 AI 解读通道
+    /// </summary>
+    public TarotOptions Tarot { get; set; } = new();
+
+    /// <summary>
     /// 获取或设置首页天气与氛围动画参数
     /// </summary>
     public WeatherOptions Weather { get; set; } = new();

@@ -40,6 +40,8 @@ public class ApiV1HomeTests {
         Assert.Equal(string.Empty, json.GetProperty("site").GetProperty("boyName").GetString());
         Assert.Equal(string.Empty, json.GetProperty("site").GetProperty("girlAvatar").GetString());
         Assert.Empty(json.GetProperty("site").GetProperty("loveLetters").EnumerateArray());
+        // 塔罗在个人模式下照常可用，首页入口的状态不能被一起清掉
+        Assert.Equal("今天还没抽牌", json.GetProperty("tarotStatus").GetString());
     }
 
     [Fact]
@@ -52,6 +54,7 @@ public class ApiV1HomeTests {
         Assert.Equal(1000, json.GetProperty("nowUnixMs").GetInt64());
         Assert.Equal(500, json.GetProperty("loveStartedAtUnixMs").GetInt64());
         Assert.Equal("阿明", json.GetProperty("site").GetProperty("boyName").GetString());
+        Assert.Equal("今天还没抽牌", json.GetProperty("tarotStatus").GetString());
     }
 
     [Fact]
@@ -81,7 +84,7 @@ public class ApiV1HomeTests {
             new DateTime(2026, 12, 1), null, null, null);
 
         var json = await JsonAsync(Results.Json(ApiV1Home.Build(new SiteSettings(), [card], [], 1, 0, 1, [wish],
-            new HeartbeatSummary(), string.Empty, string.Empty, string.Empty, 0, 0, 0, Cover)));
+            new HeartbeatSummary(), string.Empty, string.Empty, string.Empty, string.Empty, 0, 0, 0, Cover)));
 
         var moment = json.GetProperty("latestMoments")[0];
         Assert.Equal("/uploads/2026/sea.jpg", moment.GetProperty("coverUrl").GetString());
@@ -96,7 +99,7 @@ public class ApiV1HomeTests {
 
     private static IResult Build(SiteSettings site, string token, string loveLetter, int loveDays, long startedAt) =>
         Results.Json(ApiV1Home.Build(site, [], [], 2, 1, 0, [], new HeartbeatSummary(), token, loveLetter,
-            "进行中", loveDays, 1000, startedAt, Cover));
+            "进行中", "今天还没抽牌", loveDays, 1000, startedAt, Cover));
 
     private static string Cover(string? url) => string.IsNullOrEmpty(url)
         ? string.Empty

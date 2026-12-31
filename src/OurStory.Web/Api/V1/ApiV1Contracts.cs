@@ -59,6 +59,7 @@ public static partial class ApiV1Contracts {
         string HeartbeatToken,
         string LoveLetter,
         string CycleStatus,
+        string TarotStatus,
         bool IsGuest,
         string RoleName,
         int LoveDays,
@@ -274,6 +275,7 @@ public static partial class ApiV1Contracts {
         int CommentCount,
         int HeartbeatCount,
         int LoveDays,
+        int TarotCount,
         IReadOnlyList<MonthData> Months,
         IReadOnlyList<MoodData> TopMoods,
         ReviewMomentData? MostViewed) : ApiResponse;

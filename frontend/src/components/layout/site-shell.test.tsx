@@ -23,6 +23,7 @@ const shared = [
   ["点点滴滴", "/moments"],
   ["照片墙", "/album"],
   ["纪念日", "/anniversaries"],
+  ["塔罗占卜", "/tarot"],
   ["年度回顾", "/review"],
 ] as const;
 
@@ -77,6 +78,7 @@ describe("SiteShell 导航", () => {
       ["纪念日", "/anniversaries"],
       ["花信如期", "/cycles"],
       ["心意商城", "/shop"],
+      ["塔罗占卜", "/tarot"],
       ["年度回顾", "/review"],
     ]);
   });

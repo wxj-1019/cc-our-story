@@ -618,3 +618,48 @@ public enum SearchSource {
     /// </summary>
     Anniversary = 1
 }
+
+/// <summary>
+/// 塔罗占卜用的牌阵。数值会写进数据库，只能往后追加
+/// </summary>
+public enum TarotSpread {
+    /// <summary>
+    /// 一牌：此刻
+    /// </summary>
+    Single = 0,
+
+    /// <summary>
+    /// 时间之流：过去、现在、未来
+    /// </summary>
+    Timeline = 1,
+
+    /// <summary>
+    /// 心与君：我、你、我们（仅情侣模式）
+    /// </summary>
+    Us = 2
+}
+
+/// <summary>
+/// 一次占卜的 AI 解读写到哪一步了
+/// </summary>
+public enum TarotAiStatus {
+    /// <summary>
+    /// 没有安排 AI 解读（模型未配置，或当天额度用完）
+    /// </summary>
+    None = 0,
+
+    /// <summary>
+    /// 排队中，等后台写
+    /// </summary>
+    Pending = 1,
+
+    /// <summary>
+    /// 已写好
+    /// </summary>
+    Ready = 2,
+
+    /// <summary>
+    /// 这次没写成，可以重试
+    /// </summary>
+    Failed = 3
+}
