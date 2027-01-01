@@ -2172,11 +2172,33 @@
     line-height: 1.5;
   }
 
+  /*
+   * Open-Meteo 署名是天气卡里唯一的文字链接：一行只有 17px 高，手指点不准。
+   * 用一个透明的 ::before 向上下各借一段空白，凑到 44px 的命中区；左右只各借 8px，再宽就碰到左边的「更新于」（间距 12px）。
+   * 下面「使用附近天气」按钮与页脚隔着 0.8rem（12.8px），向下借 0.6rem（9.6px）不会压到它。
+   */
   .weather-source {
-    color: var(--pink-dark);
+    position: relative;
+    /*
+     * 深色站点里玫粉再亮一级（混一点白），下划线也跟着提亮：
+     * 浅色 4.7:1，深色原来 7.8:1 但在小字号下偏弱，提亮后约 8.9:1，和卡里的正文读起来是同一档。
+     */
+    color: light-dark(
+      var(--pink-dark),
+      color-mix(in srgb, var(--pink-dark) 82%, white)
+    );
     text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, var(--pink) 35%, transparent);
+    text-decoration-color: light-dark(
+      color-mix(in srgb, var(--pink) 35%, transparent),
+      color-mix(in srgb, var(--pink-dark) 55%, transparent)
+    );
     text-underline-offset: 0.2em;
+  }
+
+  .weather-source::before {
+    content: "";
+    position: absolute;
+    inset: -1.1rem -0.5rem -0.6rem;
   }
 
   .weather-source:focus-visible {
@@ -9584,14 +9606,19 @@ body:has(
  * 首页天气卡停靠：≥80rem 宽屏时从 hero 的居中文字流里取出，停到 hero 右上角留白，
  * 不再占据正中央的大块位置，hero 也随之变矮；窄屏保持原来的居中排列。
  * 只动布局（absolute + 宽度），天气卡本身的内容、交互与天气层都不变。
+ * 右缘对齐内容列：max-w-7xl 容器的右内缘（也就是顶栏「登录」那一条竖线）——1280 宽时离屏幕边 24px，
+ * 更宽的屏随之内收，超宽屏不再贴着屏幕右上角像座孤岛；百分比按 hero 的宽度算（不含滚动条），比 100vw 准。
+ * 宽度固定 20.5rem：页脚一行放「更新于 20:30」和「Weather data by Open-Meteo.com」要 272px，卡内宽 289px，
+ * 留出约 6% 给不同平台的字体差异；署名不再在 1280 宽换行，卡高在各个宽度下一致，
+ * 1280 宽也不再因为多出的一行贴近人物卡。署名变长（「较早更新」）时仍允许换行，宁可高一行也不让它挤出卡外。
  */
 @media screen and (min-width: 80rem) {
   .home-weather-slot {
     position: absolute;
     top: clamp(0.5rem, 2vh, 1.25rem);
-    right: clamp(1rem, 3vw, 2.5rem);
+    right: calc((100% - 80rem) / 2 + 1.5rem);
     z-index: 1;
-    width: clamp(17rem, 22vw, 20rem);
+    width: 20.5rem;
   }
 
   .home-weather-slot .weather-stage {

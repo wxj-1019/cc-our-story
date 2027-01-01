@@ -83,7 +83,7 @@ public class ApiV1HomeTests {
             ShopRedeemMode.Instant, ShopItemStatus.ListingExpired, UserRole.Boy, "阿明", null, null,
             new DateTime(2026, 12, 1), null, null, null);
 
-        var json = await JsonAsync(Results.Json(ApiV1Home.Build(new SiteSettings(), [card], [], 1, 0, 1, [wish],
+        var json = await JsonAsync(Results.Json(ApiV1Home.Build(new SiteSettings(), [card], [], 1, 0, null, Today, 1, [wish],
             new HeartbeatSummary(), string.Empty, string.Empty, string.Empty, string.Empty, 0, 0, 0, Cover)));
 
         var moment = json.GetProperty("latestMoments")[0];
@@ -95,10 +95,53 @@ public class ApiV1HomeTests {
         Assert.Equal("listingExpired", item.GetProperty("status").GetString());
         Assert.DoesNotContain("redeemMode", item.GetRawText(), StringComparison.Ordinal);
         Assert.DoesNotContain("buyerName", item.GetRawText(), StringComparison.Ordinal);
+        // 没有「下一个日子」时是 null，不是缺字段
+        Assert.Equal(JsonValueKind.Null, json.GetProperty("nextAnniversary").ValueKind);
     }
 
+    [Fact]
+    public async Task 首页带出下一个日子的预告() {
+        var birthday = Item(4, "小子的生日", new DateOnly(2000, 8, 28), daysUntil: 12);
+        var json = await JsonAsync(Results.Json(ApiV1Home.Build(new SiteSettings(), [], [], 0, 1, birthday, Today, 0, [],
+            new HeartbeatSummary(), string.Empty, string.Empty, string.Empty, string.Empty, 0, 0, 0, Cover)));
+
+        var next = json.GetProperty("nextAnniversary");
+        Assert.Equal(4, next.GetProperty("id").GetInt32());
+        Assert.Equal("小子的生日", next.GetProperty("title").GetString());
+        Assert.Equal("/anniversaries/4", next.GetProperty("url").GetString());
+        Assert.Equal(12, next.GetProperty("daysUntil").GetInt32());
+        Assert.False(next.GetProperty("isToday").GetBoolean());
+        // 「第几天」按站点时区的今天算，和纪念日页是同一个口径
+        Assert.Equal(Today.DayNumber - new DateOnly(2000, 8, 28).DayNumber + 1, next.GetProperty("dayNumber").GetInt32());
+    }
+
+    [Fact]
+    public void 下一个日子是还会再来的日子里最近的那个今天也算() {
+        var today = Item(1, "相识", new DateOnly(2026, 12, 17), daysUntil: 0);
+        var soon = Item(2, "生日", new DateOnly(2000, 8, 28), daysUntil: 12);
+        var far = Item(3, "定好的婚期", new DateOnly(2027, 10, 1), repeatYearly: false, daysUntil: 280);
+        var archived = Item(5, "已经过去的一次性日子", new DateOnly(2025, 1, 1), null, repeatYearly: false, archived: true);
+
+        Assert.Same(today, ApiV1Anniversaries.Next([soon, far, archived, today]));
+        Assert.Same(soon, ApiV1Anniversaries.Next([far, soon, archived]));
+        // 只发生一次、还没到的日子也算「下一个」
+        Assert.Same(far, ApiV1Anniversaries.Next([far, archived]));
+        // 已经成为历史的一次性日子不会被当成「下一个」
+        Assert.Null(ApiV1Anniversaries.Next([archived]));
+        Assert.Null(ApiV1Anniversaries.Next([]));
+        // 同一天的按标题排，顺序稳定
+        var b = Item(6, "乙", new DateOnly(2020, 1, 1), daysUntil: 12);
+        Assert.Same(soon, ApiV1Anniversaries.Next([b, soon]));
+    }
+
+    private static readonly DateOnly Today = new(2027, 1, 1);
+
+    private static AnniversaryOccurrence Item(int id, string title, DateOnly original, int? daysUntil, bool repeatYearly = true, bool archived = false) =>
+        new(id, title, string.Empty, string.Empty, string.Empty, AnniversaryKind.Custom, AnniversaryCalendarType.Solar,
+            original, archived || daysUntil is null ? null : original.AddDays(daysUntil.Value), archived ? null : daysUntil, 0, repeatYearly, false, "我们");
+
     private static IResult Build(SiteSettings site, string token, string loveLetter, int loveDays, long startedAt) =>
-        Results.Json(ApiV1Home.Build(site, [], [], 2, 1, 0, [], new HeartbeatSummary(), token, loveLetter,
+        Results.Json(ApiV1Home.Build(site, [], [], 2, 1, null, Today, 0, [], new HeartbeatSummary(), token, loveLetter,
             "进行中", "今天还没抽牌", loveDays, 1000, startedAt, Cover));
 
     private static string Cover(string? url) => string.IsNullOrEmpty(url)

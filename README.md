@@ -316,6 +316,8 @@ npm run test:e2e      # Playwright 端到端测试
 
 默认有 `couple`、`writer`、`personal` 三套环境，端口分别是 5180/3100、5182/3102、5181/3101。`couple` 只读，`writer` 跑会写数据的用例，`personal` 只跑文件名以 `.personal.spec.ts` 结尾的测试。
 
+> Windows 上如果本机同时开着 `npm run dev`（3000），要在**隔离副本**里跑 e2e：本机的 `next dev` 锁着 `frontend/.next`，副本还需要自己真实的 `node_modules`。完整步骤见 [`docs/DEPLOY.md`](docs/DEPLOY.md) 第 6 节。
+
 - **自动跑 E2E**：直接执行 `npm run test:e2e`，不需要手动先启动任何服务。`playwright.config.ts` 的 `webServer` 会自动托管假天气服务以及 `node e2e/start-backend.mjs <profile>`、`node e2e/start-frontend.mjs <profile>`（按所选 `--project` 决定是否加起 writer / personal），测试结束后统一回收。
 - **手动在浏览器里看沙箱**：使用已入库的 `e2e/start-backend.mjs` 和 `e2e/start-frontend.mjs`（都在 `frontend/` 目录下运行），**分终端前台启动**——每条 `node` 服务命令占一个终端，要停止就到对应终端按 `Ctrl+C`（脚本会跟随子进程一起退出）。注意只有 `couple` 的 `start-frontend.mjs` 会执行 `npm run build` 生成 `.next/standalone` 产物；`writer`、`personal`（以及下面的 `rehearsal`）都复用 `couple` 的产物，并会**等 `couple` 前端已经可以访问后**才监听端口，所以必须先起好 `couple`：
 
@@ -416,6 +418,8 @@ docker compose up -d --force-recreate --wait gateway
 模型解读走站点已有的 OpenAI Responses 通道：没单独配置时自动沿用「花信如期」小结的模型配置，可在「后台 → 塔罗占卜」（`/admin/tarot`）单独配置并试写一次。解读由后台任务在抽牌后约一分钟内写入，页面请求本身不调用模型；每人每天最多 20 次占卜（超出要等明天）、10 次模型解读（超出后仍可抽牌，只给固定牌义）。
 
 ## 🚀 远端部署
+
+完整的操作手册（先备份 → 部署 → 核对、回滚、线上核对清单、e2e 隔离副本怎么跑、磁盘清理）见 [`docs/DEPLOY.md`](docs/DEPLOY.md)。下面是概要。
 
 ### 方式一：Docker（推荐）
 
@@ -655,13 +659,10 @@ dotnet dotnet-ef migrations add 迁移名 --project src/OurStory.Data
 <!-- TODO-SUMMARY:START -->
 <!-- 本块由 scripts/check-docs.mjs 从 docs/TODO.md 生成，勿手改；更新 TODO 后运行 node scripts/check-docs.mjs --write -->
 - `SEC-02` 生日日期对外公开，生日做密码可以被一次猜中
-- `UX-01` 停靠的天气卡在 1280 宽几乎贴住女生人物卡
-- `UX-02` 几处文字链接的触控命中区过小
-- `CONTENT-01` 冷启动内容为空，访客看不到核心价值
 - `OPS-01` 生产未配置 HTTPS
 - `OPS-02` 生产备份是手动的
 
-共 17 项未完成（P0 / P1 6 项在列），完整清单见 [`docs/TODO.md`](docs/TODO.md)，已完成记录见 [`docs/DONE.md`](docs/DONE.md)，协作流程见 [`AGENTS.md`](AGENTS.md)。
+共 6 项未完成（P0 / P1 3 项在列），完整清单见 [`docs/TODO.md`](docs/TODO.md)，已完成记录见 [`docs/DONE.md`](docs/DONE.md)，协作流程见 [`AGENTS.md`](AGENTS.md)。
 <!-- TODO-SUMMARY:END -->
 
 ## 📄 许可证

@@ -68,49 +68,25 @@ describe("说法", () => {
     expect(daysUntilText(282)).toBe("还有 282 天");
   });
 
-  it("时间轴上的一行说明", () => {
+  it("时间轴上的一行说明：只写还剩几天和几周年，「第几天」留给详情页", () => {
     expect(
-      occurrenceText({
-        repeatYearly: true,
-        daysUntil: 282,
-        dayNumber: 1545,
-        years: 5,
-      }),
-    ).toBe("还有 282 天 · 第 1545 天 · 5 周年");
+      occurrenceText({ repeatYearly: true, daysUntil: 282, years: 5 }),
+    ).toBe("还有 282 天 · 5 周年");
     expect(
-      occurrenceText({
-        repeatYearly: true,
-        daysUntil: 116,
-        dayNumber: 2441,
-        years: 6,
-      }),
-    ).toBe("还有 116 天 · 第 2441 天 · 6 周年");
+      occurrenceText({ repeatYearly: true, daysUntil: 116, years: 6 }),
+    ).toBe("还有 116 天 · 6 周年");
+    // 不满一周年的年份不写周年
+    expect(occurrenceText({ repeatYearly: true, daysUntil: 3, years: 0 })).toBe(
+      "还有 3 天",
+    );
     // 只发生一次、已经过去的日子
     expect(
-      occurrenceText({
-        repeatYearly: false,
-        daysUntil: null,
-        dayNumber: 3000,
-        years: 8,
-      }),
-    ).toBe("只发生一次 · 第 3000 天 · 8 周年");
-    // 只发生一次、还没到的：说还有几天，不说「第几天」
+      occurrenceText({ repeatYearly: false, daysUntil: null, years: 8 }),
+    ).toBe("只发生一次 · 8 周年");
+    // 只发生一次、还没到的：说还有几天
     expect(
-      occurrenceText({
-        repeatYearly: false,
-        daysUntil: 40,
-        dayNumber: 1,
-        years: 0,
-      }),
+      occurrenceText({ repeatYearly: false, daysUntil: 40, years: 0 }),
     ).toBe("只发生一次 · 还有 40 天");
-    expect(
-      occurrenceText({
-        repeatYearly: true,
-        daysUntil: 3,
-        dayNumber: 10,
-        years: 0,
-      }),
-    ).toBe("还有 3 天 · 第 10 天");
   });
 });
 

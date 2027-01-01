@@ -7320,6 +7320,7 @@
           "loveStartedAt",
           "loveStartedAtUnixMs",
           "momentsCount",
+          "nextAnniversary",
           "nowUnixMs",
           "ok",
           "onThisDay",
@@ -7352,6 +7353,16 @@
           "anniversariesCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "nextAnniversary": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AnniversaryData"
+              }
+            ]
           },
           "shopCount": {
             "type": "integer",

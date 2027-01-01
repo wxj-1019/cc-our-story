@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { home, moment } from "@/test/fixtures";
+import { anniversary, home, moment } from "@/test/fixtures";
 import type { Home } from "@/lib/api-types";
 import { HomePage } from "./home-page";
 
@@ -248,6 +248,67 @@ describe("HomePage 双人模式", () => {
     const card = within(recent).getByRole("link", { name: /海边的下午/ });
     expect(card).toHaveTextContent("2026.12.04");
     expect(card.querySelectorAll(".line-clamp-3")).toHaveLength(0);
+  });
+
+  it("「下一个日子」：整条是去那个日子的链接，带着日期、倒计时和几周年", () => {
+    renderPage(home({ nextAnniversary: anniversary() }));
+
+    const banner = screen.getByRole("region", { name: "下一个日子" });
+    const link = within(banner).getByRole("link");
+    expect(link).toHaveAttribute("href", "/anniversaries/3");
+    expect(link).toHaveTextContent("第一次一起旅行");
+    expect(link).toHaveTextContent("2027.10.03，还有 282 天，5 周年");
+    expect(link).toHaveTextContent("282天");
+  });
+
+  it("下一个日子就是今天时倒计时写「今天」，不再写 0 天", () => {
+    renderPage(
+      home({
+        nextAnniversary: anniversary({
+          isToday: true,
+          daysUntil: 0,
+          years: 0,
+          nextDate: "2027-01-01",
+        }),
+      }),
+    );
+
+    const link = within(
+      screen.getByRole("region", { name: "下一个日子" }),
+    ).getByRole("link");
+    expect(link).toHaveTextContent("2027.01.01，就是今天");
+    expect(within(link).getByText("今天").tagName).toBe("STRONG");
+    // 数字后面那个「天」的单位不出现
+    expect(within(link).queryByText("天")).not.toBeInTheDocument();
+  });
+
+  it("接口没有下一个日子时没有预告条", () => {
+    renderPage();
+    expect(
+      screen.queryByRole("region", { name: "下一个日子" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("还没有记录时，登录成员看到写第一篇的引导；访客那边这一块不出现", () => {
+    const empty = home({ latestMoments: [] });
+
+    const { unmount } = render(
+      <HomePage home={empty} member={{ today: "2027-01-01", userId: 1 }} />,
+    );
+    const guide = screen.getByRole("region", { name: "最近的点点滴滴" });
+    expect(
+      within(guide).getByRole("link", { name: "写下第一个瞬间" }),
+    ).toHaveAttribute("href", "/admin/moments/edit");
+    expect(
+      within(guide).queryByRole("link", { name: /全部记录/ }),
+    ).not.toBeInTheDocument();
+    unmount();
+
+    renderPage(empty);
+    expect(
+      screen.queryByRole("region", { name: "最近的点点滴滴" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/第一篇记录/)).not.toBeInTheDocument();
   });
 });
 

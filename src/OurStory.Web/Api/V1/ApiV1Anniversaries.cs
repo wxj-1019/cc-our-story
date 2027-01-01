@@ -121,7 +121,22 @@ public static class ApiV1Anniversaries {
             previous is null ? null : new ApiV1Contracts.AnniversaryLinkData(previous.Id, previous.Title, previous.Url),
             next is null ? null : new ApiV1Contracts.AnniversaryLinkData(next.Id, next.Title, next.Url));
 
-    private static ApiV1Contracts.AnniversaryData ToData(AnniversaryOccurrence item, DateOnly today, Func<string?, string> cover) => new(
+    /// <summary>
+    /// 「下一个日子」：还没成为历史、还会再来的日子里最近的那个，今天也算。
+    /// 和「每年提醒」不一样：只发生一次、还没到的那一天也算进来（比如定在将来的婚期）。
+    /// </summary>
+    /// <param name="items">当前访问者能看到的纪念日，顺序不限</param>
+    public static AnniversaryOccurrence? Next(IEnumerable<AnniversaryOccurrence> items) =>
+        items
+            .Where(item => !item.IsArchived && item.DaysUntil is >= 0)
+            .OrderBy(item => item.DaysUntil)
+            .ThenBy(item => item.Title)
+            .FirstOrDefault();
+
+    /// <param name="item">这一条纪念日，调用方已经确认过当前访问者能看</param>
+    /// <param name="today">站点时区下的今天</param>
+    /// <param name="cover">封面地址换算</param>
+    internal static ApiV1Contracts.AnniversaryData ToData(AnniversaryOccurrence item, DateOnly today, Func<string?, string> cover) => new(
         item.Id,
         item.Title,
         item.Url,

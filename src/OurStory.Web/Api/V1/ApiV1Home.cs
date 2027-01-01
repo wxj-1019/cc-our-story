@@ -16,6 +16,8 @@ public static class ApiV1Home {
         IReadOnlyList<OnThisDayCard> onThisDay,
         int momentsCount,
         int anniversariesCount,
+        AnniversaryOccurrence? nextAnniversary,
+        DateOnly today,
         int shopCount,
         IReadOnlyList<ShopItemCard> latestShopItems,
         HeartbeatSummary heartbeat,
@@ -30,13 +32,14 @@ public static class ApiV1Home {
         var personal = site.PersonalMode;
 
         // 个人模式下站点对访客表现成「一个人的记录」：情侣相关的数据在这里统一清空，
-        // 不依赖每个调用方都记得传空值。
+        // 不依赖每个调用方都记得传空值。纪念日是自己的日子，个人模式照常预告。
         return new ApiV1Contracts.Home(
             site.ToHomeSite(),
             latestMoments.Select(moment => moment.ToData(cover, personal)).ToList(),
             onThisDay.Select(item => item.ToData(cover)).ToList(),
             momentsCount,
             anniversariesCount,
+            nextAnniversary is null ? null : ApiV1Anniversaries.ToData(nextAnniversary, today, cover),
             personal ? 0 : shopCount,
             personal ? [] : latestShopItems.Select(item => item.ToData(cover)).ToList(),
             personal ? new HeartbeatSummary().ToData() : heartbeat.ToData(),

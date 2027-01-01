@@ -161,8 +161,10 @@ describe("AnniversariesPageView 的名单", () => {
     ]);
     expect(within(links[0]).getByText("共同旅行")).toBeInTheDocument();
     expect(
-      within(links[0]).getByText("还有 282 天 · 第 1545 天 · 5 周年"),
+      within(links[0]).getByText("还有 282 天 · 5 周年"),
     ).toBeInTheDocument();
+    // 「第几天」只在详情页，时间轴一行里不再并排三个时间口径
+    expect(links[0]).not.toHaveTextContent(/第 \d+ 天/);
     expect(within(links[1]).getByText("私密")).toBeInTheDocument();
   });
 

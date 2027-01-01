@@ -15,14 +15,14 @@
 
 文件名就是牌的 key，和后端牌库一致（`src/OurStory.Services/Tarot/Models/TarotCardData.cs`）：
 
-| 文件                                                                                                                               | 牌                                 |
-| ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| 文件                                                                                                                               | 牌                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
 | `back.webp`                                                                                                                        | 牌背（可选；没有就用页面画的朱印牌背） |
-| `major-00.webp` … `major-21.webp`                                                                                                  | 大阿卡纳，`00` 愚者 … `21` 世界    |
-| `wands-ace.webp`、`wands-02.webp` … `wands-10.webp`、`wands-page.webp`、`wands-knight.webp`、`wands-queen.webp`、`wands-king.webp` | 权杖                               |
-| `cups-…`                                                                                                                           | 圣杯（后缀同上）                   |
-| `swords-…`                                                                                                                         | 宝剑                               |
-| `pentacles-…`                                                                                                                      | 星币                               |
+| `major-00.webp` … `major-21.webp`                                                                                                  | 大阿卡纳，`00` 愚者 … `21` 世界        |
+| `wands-ace.webp`、`wands-02.webp` … `wands-10.webp`、`wands-page.webp`、`wands-knight.webp`、`wands-queen.webp`、`wands-king.webp` | 权杖                                   |
+| `cups-…`                                                                                                                           | 圣杯（后缀同上）                       |
+| `swords-…`                                                                                                                         | 宝剑                                   |
+| `pentacles-…`                                                                                                                      | 星币                                   |
 
 格式：`webp`（推荐）/ `png` / `jpg` / `jpeg` / `avif` / `svg`。
 

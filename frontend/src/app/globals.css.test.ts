@@ -5820,7 +5820,7 @@ describe("材质与微交互（天气之外）", () => {
 });
 
 describe("首页天气卡宽屏停靠", () => {
-  it("只在 ≥80rem 时绝对定位到 hero 右上角，宽度随视口收缩；窄屏保持文档流，不使用 fixed", () => {
+  it("只在 ≥80rem 时绝对定位到 hero 右上角，右缘对齐内容列、宽度固定；窄屏保持文档流，不使用 fixed", () => {
     const selector = ".home-weather-slot";
     const rules = parsedRules.filter((r) => r.selectors.includes(selector));
     expect(rules).toHaveLength(1);
@@ -5829,8 +5829,14 @@ describe("首页天气卡宽屏停靠", () => {
     expect(rule.declarations.get("position")).toBe("absolute");
     expect(rule.declarations.get("position")).not.toBe("fixed");
     expect(rule.declarations.get("top")).toBe("clamp(0.5rem, 2vh, 1.25rem)");
-    expect(rule.declarations.get("right")).toBe("clamp(1rem, 3vw, 2.5rem)");
-    expect(rule.declarations.get("width")).toBe("clamp(17rem, 22vw, 20rem)");
+    // max-w-7xl 是 80rem、容器左右内边距 1.5rem：卡片右缘 = 内容列右内缘，各个宽度下都和顶栏对齐。
+    expect(rule.declarations.get("right")).toBe(
+      "calc((100% - 80rem) / 2 + 1.5rem)",
+    );
+    // 宽度不随视口变：署名在 1280 宽不再换行，卡高在各个停靠宽度下一致；百分比按 hero 宽度算，不用含滚动条的 vw。
+    expect(rule.declarations.get("width")).toBe("20.5rem");
+    expect(rule.declarations.get("right")).not.toContain("vw");
+    expect(rule.declarations.get("width")).not.toContain("vw");
     // 窄屏没有任何定位：保持 hero 内居中排列。
     expect(rulesFor(selector, { unlayered: true })).toEqual([]);
     expect(rulesFor(selector, { screenOnly: true })).toEqual([]);
@@ -5842,6 +5848,38 @@ describe("首页天气卡宽屏停靠", () => {
     // 停靠只动布局：不改天气卡的配色 / 不透明度。
     expect(rule.declarations.has("opacity")).toBe(false);
     expect(rule.declarations.has("background")).toBe(false);
+  });
+
+  it("页脚不强制不换行：署名变长（「较早更新」）时宁可多一行，也不让它挤出卡外", () => {
+    // 停靠规则里没有碰页脚；页脚自己的 flex-wrap 保持 wrap。
+    expect(
+      parsedRules.some(
+        (r) =>
+          r.selectors.some((s) => s.includes("home-weather-slot")) &&
+          r.selectors.some((s) => s.includes("weather-card-footer")),
+      ),
+    ).toBe(false);
+    const footer = mergedDeclarations(".weather-card-footer");
+    expect(footer.get("flex-wrap")).toBe("wrap");
+  });
+
+  it("Open-Meteo 署名：借上下空白把命中区凑到 44px，深色站点里亮一级", () => {
+    const source = mergedDeclarations(".weather-source");
+    expect(source.get("position")).toBe("relative");
+    // 浅色沿用 --pink-dark；深色混 18% 白、下划线从 35% 提到 55%（解析器会吃掉一部分空格，按记号比对）。
+    expect(source.get("color")).toMatch(
+      /^light-dark\(\s*var\(--pink-dark\),\s*color-mix\(\s*in\s*srgb,\s*var\(--pink-dark\)\s*82%,\s*white\)\s*\)$/,
+    );
+    expect(source.get("text-decoration-color")).toMatch(
+      /^light-dark\(\s*color-mix\(\s*in\s*srgb,\s*var\(--pink\)\s*35%,\s*transparent\),\s*color-mix\(\s*in\s*srgb,\s*var\(--pink-dark\)\s*55%,\s*transparent\)\s*\)$/,
+    );
+    // 页脚一行 1.08rem（0.72rem × 1.5），上下各借 1.1rem / 0.6rem → 2.78rem ≈ 44.5px；左右只各借 0.5rem，不碰到左边的「更新于」。
+    const before = mergedDeclarations(".weather-source::before");
+    expect(before.get("content")).toBe('""');
+    expect(before.get("position")).toBe("absolute");
+    expect(before.get("inset")).toBe("-1.1rem -0.5rem -0.6rem");
+    // 借来的区域透明，不改文字和下划线的样子。
+    expect(before.has("background")).toBe(false);
   });
 
   it("停靠以后首页宽屏的天体挪到 hero 左侧留白（右上角会被卡片整个盖住）：只改 x、断点与停靠一致、不碰晨昏、不在 @layer 里", () => {

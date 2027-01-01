@@ -19,8 +19,16 @@ import { Cover } from "@/components/ui/cover";
 import { CoverFallback } from "@/components/ui/cover-fallback";
 import { Kicker } from "@/components/ui/kicker";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { ButtonLink } from "@/components/ui/button-link";
+import { daysUntilText } from "@/features/anniversaries/anniversary-query";
 import { CoverPlaceholder, MomentTile } from "@/features/moments/moment-tile";
-import type { Home, HomeSite, OnThisDay, ShopItem } from "@/lib/api-types";
+import type {
+  Anniversary,
+  Home,
+  HomeSite,
+  OnThisDay,
+  ShopItem,
+} from "@/lib/api-types";
 import { dotted, dottedTime } from "@/lib/format";
 import { cn } from "cn";
 import {
@@ -593,6 +601,94 @@ function WishTile({ item }: { item: ShopItem }) {
   );
 }
 
+/**
+ * 「下一个日子」预告：接口给的下一次纪念日（今天也算）。冷启动时记录、照片、心愿都还是空的，
+ * 这一条倒计时是首页上第一眼就能看到的「活着的日子」。个人模式下纪念日照常有，所以两种模式都渲染。
+ */
+function NextDayBanner({ item }: { item: Anniversary }) {
+  const when = item.nextDate
+    ? `${dotted(item.nextDate)}，${daysUntilText(item.daysUntil)}${
+        item.years > 0 ? `，${item.years} 周年` : ""
+      }`
+    : daysUntilText(item.daysUntil);
+
+  return (
+    <section aria-labelledby="next-day-title">
+      <Link
+        href={item.url}
+        prefetch={false}
+        className="group flex items-center gap-4 rounded-3xl border border-border bg-card p-5 shadow-card-sm transition-shadow hover:shadow-card-md sm:gap-6 sm:p-6"
+      >
+        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-pink-softer text-pink-dark sm:size-14">
+          <CalendarHeart className="size-6 sm:size-7" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span
+            id="next-day-title"
+            className="block text-xs tracking-[0.16em] text-muted-foreground"
+          >
+            下一个日子
+          </span>
+          <span className="mt-1 block truncate font-serif text-xl leading-tight sm:text-2xl">
+            {item.title}
+          </span>
+          <span className="mt-1 block text-sm text-muted-foreground">
+            {when}
+          </span>
+        </span>
+        {/* 手机上大数字和日期行重复，挤得标题换行：只留日期行里的「还有 N 天」，宽屏再放大数字。 */}
+        <span className="hidden shrink-0 items-baseline gap-1 text-pink-dark sm:flex">
+          <strong className="font-serif text-4xl leading-none tabular-nums sm:text-5xl">
+            {item.isToday ? "今天" : item.daysUntil}
+          </strong>
+          {!item.isToday && <span className="text-sm">天</span>}
+        </span>
+        <ArrowRight
+          className="size-4 shrink-0 text-pink-dark transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none sm:size-5"
+          aria-hidden="true"
+        />
+      </Link>
+    </section>
+  );
+}
+
+/**
+ * 还没有任何记录时的引导。只对登录成员说：他们写得了第一篇；访客那边这一块不渲染，
+ * 不必特意告诉路过的人「这里还空着」。
+ */
+function MomentsGuide() {
+  return (
+    <section
+      id="recent-moments"
+      aria-labelledby="recent-moments-title"
+      tabIndex={-1}
+      className="scroll-mt-24 outline-none"
+    >
+      <SectionHeading
+        id="recent-moments-title"
+        kicker="LATEST MOMENTS"
+        title="最近的点点滴滴"
+        tabIndex={-1}
+      />
+      <div className="flex flex-col items-center gap-4 rounded-3xl border border-dashed border-border bg-surface-soft px-6 py-10 text-center">
+        <Camera className="size-7 text-pink-dark" aria-hidden="true" />
+        <p className="font-serif text-lg">第一篇记录，从今天开始。</p>
+        <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
+          一张照片、一段话都算数；写下以后，它会出现在这里。
+        </p>
+        <ButtonLink
+          href="/admin/moments/edit"
+          variant="outline"
+          size="sm"
+          className="rounded-full"
+        >
+          写下第一个瞬间
+        </ButtonLink>
+      </div>
+    </section>
+  );
+}
+
 /** 首页：页面里出现的每个字都来自接口，个人模式下只渲染一个人的记录相关的内容。 */
 export function HomePage({
   home,
@@ -624,7 +720,9 @@ export function HomePage({
       {member && <VisitRecorder today={member.today} userId={member.userId} />}
 
       <div className="mx-auto max-w-7xl space-y-16 px-4 py-14 sm:px-6 sm:py-20">
-        {home.latestMoments.length > 0 && (
+        {home.nextAnniversary && <NextDayBanner item={home.nextAnniversary} />}
+
+        {home.latestMoments.length > 0 ? (
           <section
             id="recent-moments"
             aria-labelledby="recent-moments-title"
@@ -648,6 +746,9 @@ export function HomePage({
               ))}
             </div>
           </section>
+        ) : (
+          // 一篇记录都没有时，给写得动的人（登录成员）一张引导卡；访客看不到这块。
+          member && <MomentsGuide />
         )}
 
         <section aria-labelledby="space-title">

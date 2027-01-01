@@ -53,6 +53,8 @@ public static partial class ApiV1Contracts {
         IReadOnlyList<OnThisDayData> OnThisDay,
         int MomentsCount,
         int AnniversariesCount,
+        /// <summary>首页预告的「下一个日子」：当前访问者能看到的、还会再来的日子里最近的那个；没有就为 null。</summary>
+        AnniversaryData? NextAnniversary,
         int ShopCount,
         IReadOnlyList<ShopItemData> LatestShopItems,
         HeartbeatData Heartbeat,

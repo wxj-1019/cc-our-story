@@ -48,8 +48,21 @@ test("首页是个人版：标题是站名，没有双人区块、情侣栏目�
   expect(title).not.toBe("");
   expect(title).not.toBe("两个人的小宇宙");
 
+  // 「下一个日子」预告条：纪念日是站长自己记的日子，个人模式照常预告，整条链到那个日子。
+  const nextDay = page.getByRole("region", { name: "下一个日子" });
+  await expect(nextDay.getByRole("link")).toHaveAttribute(
+    "href",
+    /^\/anniversaries\/\d+$/,
+  );
+
   // 整个正文区（含不显示的文字）都不该有这些词，不依赖「有没有渲染某个区块」的假设。
-  const text = (await page.locator("main").textContent()) ?? "";
+  // 预告条里的标题是站长自己写的日子名（和 /anniversaries 页同一份数据，演示数据里就叫「在一起纪念日」），不算情侣信息，摘出去再查。
+  const text =
+    (await page.locator("main").evaluate((main) => {
+      const clone = main.cloneNode(true) as HTMLElement;
+      clone.querySelector("section[aria-labelledby=next-day-title]")?.remove();
+      return clone.textContent;
+    })) ?? "";
   for (const word of coupleTexts) {
     expect(text, `首页正文里不该有「${word}」`).not.toContain(word);
   }

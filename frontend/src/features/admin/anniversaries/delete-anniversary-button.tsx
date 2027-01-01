@@ -45,7 +45,7 @@ export function DeleteAnniversaryButton({
         size="sm"
         variant="ghost"
         onClick={() => setOpen(true)}
-        className="rounded-full text-destructive"
+        className="rounded-full text-destructive pointer-coarse:min-h-11"
         data-js-only=""
       >
         删除

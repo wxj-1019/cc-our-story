@@ -88,6 +88,14 @@ test.describe("首页", () => {
     await expect(tarot).toHaveAttribute("href", "/tarot");
     await expect(tarot).toContainText("登录后抽一张");
 
+    // 「下一个日子」预告条：整条是去那个日子的链接，倒计时按站点时区的今天算。
+    const nextDay = region(page, "下一个日子");
+    await expect(nextDay.getByRole("link")).toHaveAttribute(
+      "href",
+      /^\/anniversaries\/\d+$/,
+    );
+    await expect(nextDay).toContainText(/还有 \d+ 天|就是今天|就在明天/);
+
     // 相伴计时：首次渲染的数字来自服务端，水合后才跟着浏览器时钟每秒走一格。
     const together = region(page, "相伴");
     const digits = together.locator("[aria-hidden='true'] strong");

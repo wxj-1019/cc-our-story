@@ -122,6 +122,7 @@ export function home(overrides: Partial<Home> = {}): Home {
     ],
     momentsCount: 12,
     anniversariesCount: 4,
+    nextAnniversary: null,
     shopCount: 2,
     latestShopItems: [
       {

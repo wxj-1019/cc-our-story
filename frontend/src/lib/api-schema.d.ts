@@ -5441,6 +5441,7 @@ export interface components {
             momentsCount: number;
             /** Format: int32 */
             anniversariesCount: number;
+            nextAnniversary: null | components["schemas"]["AnniversaryData"];
             /** Format: int32 */
             shopCount: number;
             latestShopItems: components["schemas"]["ShopItemData"][];

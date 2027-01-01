@@ -83,7 +83,11 @@ public static class ApiV1Endpoints {
             var latestMoments = await moments.GetLatestAsync(3, viewer, context.RequestAborted);
             var onThisDay = await moments.GetOnThisDayAsync(viewer, clock.Today, context.RequestAborted);
             var momentsCount = await moments.CountPublishedAsync(context.RequestAborted);
-            var anniversariesCount = await anniversaries.CountForViewerAsync(context.User.IsOwner(), context.RequestAborted);
+            // 首页要预告「下一个日子」，所以把当前访问者能看到的纪念日整个取回来；数量就是这份名单的长度
+            // （和 CountForViewerAsync 同一个口径：访客看不到私密的）。
+            var anniversaryItems = await anniversaries.GetForViewerAsync(context.User.IsOwner(), context.RequestAborted);
+            var anniversariesCount = anniversaryItems.Count;
+            var nextAnniversary = ApiV1Anniversaries.Next(anniversaryItems);
 
             IReadOnlyList<ShopItemCard> latestShopItems = [];
             var shopCount = 0;
@@ -119,6 +123,8 @@ public static class ApiV1Endpoints {
                 onThisDay,
                 momentsCount,
                 anniversariesCount,
+                nextAnniversary,
+                clock.Today,
                 shopCount,
                 latestShopItems,
                 heartbeat,

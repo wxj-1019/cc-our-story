@@ -56,13 +56,13 @@ export function daysUntilText(daysUntil: number | null): string {
 }
 
 /**
- * 一个日子在时间轴上的那一行说明：还剩几天、是第几天、几周年。
- * 每年重复的写「还有 N 天」；只发生一次的写「只发生一次」——还没到的带上「还有 N 天」，已经过去的带上「第 N 天」。
+ * 一个日子在时间轴上的那一行说明：还剩几天、几周年（周年只在满一周年的那年写）。
+ * 每年重复的写「还有 N 天」；只发生一次的写「只发生一次」，还没到的再带上「还有 N 天」。
+ * 「第 N 天」只在详情页写：一行里「还有 / 第 / 周年」三个时间口径并排，读起来绕。
  */
 export function occurrenceText(item: {
   repeatYearly: boolean;
   daysUntil: number | null;
-  dayNumber: number;
   years: number;
 }): string {
   let head: string;
@@ -73,9 +73,7 @@ export function occurrenceText(item: {
   } else {
     return `只发生一次 · ${daysUntilText(item.daysUntil)}`;
   }
-  const parts = [head, `第 ${item.dayNumber} 天`];
-  if (item.years > 0) parts.push(`${item.years} 周年`);
-  return parts.join(" · ");
+  return item.years > 0 ? `${head} · ${item.years} 周年` : head;
 }
 
 /**

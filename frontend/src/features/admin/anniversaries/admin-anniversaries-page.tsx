@@ -63,12 +63,13 @@ export function AdminAnniversariesPageView({
                   {item.authorName && <span>{item.authorName}</span>}
                 </p>
               </div>
+              {/* 触屏上行操作按手指的尺寸走 44px 高；鼠标环境保持 sm 档的 36px，列表排得密一点。 */}
               <div className="flex shrink-0 items-center gap-1">
                 <ButtonLink
                   href={`/anniversaries/${item.id}`}
                   variant="ghost"
                   size="sm"
-                  className="rounded-full"
+                  className="rounded-full pointer-coarse:min-h-11"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -78,7 +79,7 @@ export function AdminAnniversariesPageView({
                   href={`/admin/anniversaries/edit?id=${item.id}`}
                   variant="ghost"
                   size="sm"
-                  className="rounded-full"
+                  className="rounded-full pointer-coarse:min-h-11"
                 >
                   编辑
                 </ButtonLink>
