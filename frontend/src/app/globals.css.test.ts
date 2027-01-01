@@ -7188,6 +7188,18 @@ describe("塔罗占卜：牌、牌堆、翻牌", () => {
     }
   });
 
+  it("有图的牌面：插画外留一圈纸边（纸色底 + 细线），不铺满整张牌", () => {
+    const front = mergedDeclarations(".tarot-card-front");
+    expect(front.get("background")).toBe("var(--tarot-paper)");
+    const art = mergedDeclarations(".tarot-face-art");
+    expect(art.get("inset")).toBe("5.5%");
+    expect(art.get("object-fit")).toBe("cover");
+    // 宽高和 inset 对得上：89% = 100% − 2 × 5.5%，不然图会被拉伸或裁掉一条
+    expect(art.get("width")).toBe("89%");
+    expect(art.get("height")).toBe("89%");
+    expect(art.get("box-shadow")).toContain("var(--tarot-rose)");
+  });
+
   it("逆位：牌面那一层转 180°，标签不转、翻开前不出现", () => {
     const rotated = mergedDeclarations(
       ".tarot-card[data-reversed] .tarot-card-art",

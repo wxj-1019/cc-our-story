@@ -407,10 +407,10 @@ docker compose up -d --force-recreate --wait gateway
 
 ### 🃏 塔罗牌面资源
 
-「塔罗占卜」的牌面图片放在 `frontend/src/features/tarot/cards/`，**可以随时只放几张**：没有放图的牌显示内置的占位牌面（纸色底 + 牌名 + 罗马数字），不放图也能用。规范详见该目录的 `README.md`，要点：
+「塔罗占卜」的牌面图片放在 `frontend/src/features/tarot/cards/`，**可以随时只放几张**：没有放图的牌显示内置的占位牌面（纸色底 + 牌名 + 罗马数字）。现在 78 张牌面都已就位：取自博客项目 `my-awesome-blog` 的 AI 生成塔罗插画，用 `frontend/scripts/tarot/crop-blog-deck.py` 裁掉金框和底部标题条、只留插画（原图里烙进去的少量文字/残字裁不掉）；要换成自己设计的牌面，按同一命名替换文件即可。规范详见该目录的 `README.md`，要点：
 
-- 文件名就是牌的 key（与后端牌库 `src/OurStory.Services/Tarot/Models/TarotCardData.cs` 一致）：牌背 `back.webp`；大阿卡纳 `major-00.webp` … `major-21.webp`；小牌 `<wands|cups|swords|pentacles>-<ace|02…10|page|knight|queen|king>.webp`。格式 `webp`（推荐）/ `png` / `jpg` / `avif` / `svg`。
-- 建议 420×720 px（7:12），按**正位朝上**画；逆位、圆角、边框和文字标签都由页面画，图里不用留。
+- 文件名就是牌的 key（与后端牌库 `src/OurStory.Services/Tarot/Models/TarotCardData.cs` 一致）：牌背 `back.webp`（可选，没有就用页面画的朱印牌背）；大阿卡纳 `major-00.webp` … `major-21.webp`；小牌 `<wands|cups|swords|pentacles>-<ace|02…10|page|knight|queen|king>.webp`。格式 `webp`（推荐）/ `png` / `jpg` / `avif` / `svg`。
+- 建议 420×720 px（7:12），按**正位朝上**画；逆位、圆角、纸边、细线和文字标签都由页面画，图里不用留。
 - 放好图后在 `frontend/` 下运行 `npm run tarot:cards`，它会重写 `src/features/tarot/card-art.generated.ts`（列出哪些牌有图）；图片和这个生成文件一起提交。
 
 模型解读走站点已有的 OpenAI Responses 通道：没单独配置时自动沿用「花信如期」小结的模型配置，可在「后台 → 塔罗占卜」（`/admin/tarot`）单独配置并试写一次。解读由后台任务在抽牌后约一分钟内写入，页面请求本身不调用模型；每人每天最多 20 次占卜（超出要等明天）、10 次模型解读（超出后仍可抽牌，只给固定牌义）。
@@ -661,7 +661,7 @@ dotnet dotnet-ef migrations add 迁移名 --project src/OurStory.Data
 - `OPS-01` 生产未配置 HTTPS
 - `OPS-02` 生产备份是手动的
 
-共 18 项未完成（P0 / P1 6 项在列），完整清单见 [`docs/TODO.md`](docs/TODO.md)，已完成记录见 [`docs/DONE.md`](docs/DONE.md)，协作流程见 [`AGENTS.md`](AGENTS.md)。
+共 17 项未完成（P0 / P1 6 项在列），完整清单见 [`docs/TODO.md`](docs/TODO.md)，已完成记录见 [`docs/DONE.md`](docs/DONE.md)，协作流程见 [`AGENTS.md`](AGENTS.md)。
 <!-- TODO-SUMMARY:END -->
 
 ## 📄 许可证

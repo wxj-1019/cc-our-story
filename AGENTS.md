@@ -39,14 +39,13 @@
 - `OPS-01` 生产未配置 HTTPS
 - `OPS-02` 生产备份是手动的
 
-**P2**（7 项）
+**P2**（6 项）
 - `UX-03` 顶栏导航信息密度高
 - `UX-04` 天气卡高度随署名换行变化（275↔298px）
 - `UX-05` 空状态页脚悬浮在半空
 - `UX-07` 深色主题天气卡署名偏暗
 - `UX-08` 纪念日时间轴三个时间口径并排
 - `UX-09` 超宽屏停靠天气卡偏离视觉重心
-- `CONTENT-02` 塔罗牌面还是程序画的占位牌面
 
 **质量与工程**（5 项）
 - `QA-01` 偶发不稳定测试
@@ -55,7 +54,7 @@
 - `OPS-03` 部署运维手册
 - `OPS-04` 磁盘与镜像清理策略
 
-共 18 项未完成，权威清单见 [`docs/TODO.md`](docs/TODO.md)；已完成记录见 [`docs/DONE.md`](docs/DONE.md)。
+共 17 项未完成，权威清单见 [`docs/TODO.md`](docs/TODO.md)；已完成记录见 [`docs/DONE.md`](docs/DONE.md)。
 <!-- TODO-SUMMARY:END -->
 
 ## 开发与测试命令
@@ -66,7 +65,7 @@ node scripts/check-docs.mjs
 node scripts/check-docs.mjs --write
 
 # 前端（frontend/）
-npx vitest run src            # 单元/组件测试（基线：117 个文件 / 1584 用例通过、5 跳过）
+npx vitest run src            # 单元/组件测试（基线：117 个文件 / 1585 用例通过、5 跳过）
 npx tsc --noEmit -p tsconfig.json
 npx eslint src
 npx prettier --check src
@@ -102,5 +101,5 @@ DOTNET_CLI_HOME=/d/A_project/.dotnet-home NUGET_PACKAGES=/d/A_project/.nuget/pac
 - 账号密码重置用官方维护命令：`docker compose exec -T web dotnet OurStory.Web.dll --reset-password <用户名>`。
 - 登录相关文案统一用「密码」，不用「口令」（2026-12-31 全站改名，历史文档除外）。
 - 「心有灵犀」已于 2027-01-01 整体下线（代码已删，迁移 `RemoveAffinity` 删表）。网关 `NEXT_ROUTES` 里的 `/affinity` 要保留：Next 用它把旧地址重定向到首页，删掉这条旧链接就会落到后端变 404。
-- 塔罗占卜（`/tarot`）的牌面是可替换资源位：图片放 `frontend/src/features/tarot/cards/`（命名、尺寸见该目录 `README.md`），放图后在 `frontend/` 跑 `npm run tarot:cards` 重写 `card-art.generated.ts`；没放图的牌用程序画的占位牌面。牌面图由站长自己设计，代理不要自绘牌面。模型解读没单独配置时沿用花信小结的配置（后台 `/admin/tarot`）。
+- 塔罗占卜（`/tarot`）的牌面是可替换资源位：图片放 `frontend/src/features/tarot/cards/`（命名、尺寸见该目录 `README.md`），放图后在 `frontend/` 跑 `npm run tarot:cards` 重写 `card-art.generated.ts`；没放图的牌用程序画的占位牌面。现在 78 张牌面是博客项目 `my-awesome-blog` AI 插画的裁切版（2027-01-01，`scripts/tarot/crop-blog-deck.py`）；牌面图由站长自己设计或替换，代理不要自绘牌面。模型解读没单独配置时沿用花信小结的配置（后台 `/admin/tarot`）。
 - 保持视觉一致、相册的独特性与全站天气氛围；无障碍（对比度、键盘、减少动态、无 JS）是硬约束。

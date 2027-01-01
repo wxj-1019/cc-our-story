@@ -9665,6 +9665,8 @@ body:has(
 
 .tarot-card-front {
   transform: rotateY(180deg);
+  /* 纸色底：插画外留一圈纸边，像真的塔罗牌（画面 + 纸边）。 */
+  background: var(--tarot-paper);
 }
 
 .tarot-card[data-flipped] .tarot-card-inner {
@@ -9744,12 +9746,16 @@ body:has(
   transform: rotate(180deg);
 }
 
+/* 有图的牌面：插画不铺满，四周留 5.5% 的纸边，再压一道细玫红线；图按 7:12 裁好，cover 不会切到画面。 */
 .tarot-face-art {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: 5.5%;
+  width: 89%;
+  height: 89%;
   object-fit: cover;
+  border-radius: calc(var(--tarot-radius) * 0.6);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--tarot-rose) 35%, transparent);
 }
 
 /* 占位牌面：纸色渐变底、上下各一道细线、中间一个细圈；牌名和数字用衬线。 */
