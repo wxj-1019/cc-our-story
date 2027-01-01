@@ -7568,3 +7568,92 @@ describe("塔罗占卜：牌、牌堆、翻牌", () => {
     ).toBe("repeat(var(--tarot-slots, 3), minmax(0, 1fr))");
   });
 });
+
+describe("页头与原生下拉框（2027-01-01 UI/UX 第二轮）", () => {
+  it("页头的统计和主要操作在所有宽度下都并成一行，不再各占一层", () => {
+    // 不带媒体条件：手机、平板、宽屏同一套（只在组件层里）。
+    const meta = mergedDeclarations(".page-header-meta");
+    expect(
+      rulesFor(".page-header-meta").every((r) =>
+        r.media.every((m) => !m.startsWith("@media")),
+      ),
+    ).toBe(true);
+    expect(meta.get("display")).toBe("flex");
+    expect(meta.get("flex-wrap")).toBe("wrap");
+    expect(meta.get("justify-content")).toBe("center");
+    expect(meta.get("margin-top")).toBe("1.25rem");
+    const extras = mergedDeclarations(
+      ".page-header-meta > .page-header-extras",
+    );
+    const actions = mergedDeclarations(
+      ".page-header-meta > .page-header-actions",
+    );
+    expect(extras.get("margin-top")).toBe("0");
+    expect(actions.get("margin-top")).toBe("0");
+  });
+
+  it("左对齐的页头：窄屏靠左堆叠，≥40rem 分两栏、操作靠右下和说明对齐", () => {
+    const plain = (selector: string) =>
+      parsedRules
+        .filter(
+          (r) =>
+            r.selectors.includes(selector) &&
+            r.media.every((m) => !m.startsWith("@media")),
+        )
+        .at(-1)?.declarations;
+    // 窄屏（没有宽度媒体条件的那条）：靠左，没有网格。
+    expect(
+      plain(".page-header-left .page-header-meta")?.get("justify-content"),
+    ).toBe("flex-start");
+    expect(
+      plain(".page-header-left .page-header-meta")?.has(
+        "grid-template-columns",
+      ),
+    ).toBe(false);
+    expect(plain(".page-header-left")?.has("display")).toBe(false);
+
+    const wide = mergedDeclarations(".page-header-left", {
+      media: "width >= 40rem",
+    });
+    expect(wide.get("display")).toBe("grid");
+    expect(wide.get("grid-template-columns")).toBe("minmax(0, 1fr) auto");
+    const meta = mergedDeclarations(".page-header-left > .page-header-meta", {
+      media: "width >= 40rem",
+    });
+    expect(meta.get("grid-column")).toBe("2");
+    expect(meta.get("grid-row")).toBe("1 / span 3");
+    expect(meta.get("justify-content")).toBe("flex-end");
+    expect(meta.get("margin-top")).toBe("0");
+    // 小标、标题、说明都在左栏。
+    for (const selector of [
+      ".page-header-left > .page-kicker",
+      ".page-header-left > h1",
+      ".page-header-left > .page-description",
+    ]) {
+      expect(
+        mergedDeclarations(selector, { media: "width >= 40rem" }).get(
+          "grid-column",
+        ),
+      ).toBe("1");
+    }
+  });
+
+  it("原生下拉框统一用自己的细箭头，右侧留出箭头的位置；规则在层外压过工具类的 px", () => {
+    const selector = "select:not([multiple]):not([size])";
+    const rules = rulesFor(selector, { unlayered: true });
+    expect(rules).toHaveLength(1);
+    const decl = mergedDeclarations(selector, { unlayered: true });
+    expect(decl.get("appearance")).toBe("none");
+    expect(decl.get("padding-inline-end")).toBe("2.25rem");
+    expect(decl.get("background-repeat")).toBe("no-repeat");
+    expect(decl.get("background-position")).toBe("right 0.75rem center");
+    expect(decl.get("background-size")).toBe("1rem 1rem");
+    // 和 lucide ChevronDown 同一个形状；箭头颜色是固定的中间灰，浅深两套底色上都看得见。
+    const image = decl.get("background-image")!;
+    expect(image).toContain("data:image/svg+xml");
+    expect(image).toContain("m4 6 4 4 4-4");
+    expect(image).toContain("%239a8f91");
+    // 只加背景图，不改底色：各处自己的 bg-* 继续生效。
+    expect(decl.has("background-color")).toBe(false);
+  });
+});

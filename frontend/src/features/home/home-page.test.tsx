@@ -157,11 +157,15 @@ describe("HomePage 双人模式", () => {
     expect(within(space).getByText("已记录 4 个重要日子")).toBeInTheDocument();
     expect(within(space).getByText("2 件心愿在架上")).toBeInTheDocument();
     expect(within(space).getByText("登录后抽一张")).toBeInTheDocument();
-    // 五张入口卡多出一张单数：最后一张（塔罗）通栏，不留半行空着。
+    // 五张入口卡多出一张单数：最后一张（塔罗）宽屏居中占四列，两边留白一样；平板通栏。
     const items = within(space).getAllByRole("listitem");
     expect(items).toHaveLength(5);
-    expect(items.at(-1)).toHaveClass("sm:col-span-2", "lg:col-span-6");
-    expect(items[0]).not.toHaveClass("lg:col-span-6");
+    expect(items.at(-1)).toHaveClass(
+      "sm:col-span-2",
+      "lg:col-span-4",
+      "lg:col-start-2",
+    );
+    expect(items[0]).not.toHaveClass("lg:col-span-4");
     expect(screen.queryByText("留言信箱")).not.toBeInTheDocument();
   });
 

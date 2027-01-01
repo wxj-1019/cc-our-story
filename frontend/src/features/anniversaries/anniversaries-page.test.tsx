@@ -55,6 +55,11 @@ function overview() {
   };
   return {
     labels: [...list.querySelectorAll("dt")].map((node) => node.textContent),
+    /** 某张卡外层 div 的 class，用来看它占几列。 */
+    classOf: (label: string) =>
+      [...list.querySelectorAll("dt")].find(
+        (node) => node.textContent === label,
+      )?.parentElement?.className ?? "",
     text,
   };
 }
@@ -64,24 +69,35 @@ const monthForm = () => screen.getByRole("form", { name: "选择月份" });
 afterEach(() => cleanup());
 
 describe("AnniversariesPageView 的总览", () => {
-  it("标题；全部回忆、下一个日子、年度提醒。没有私密的日子就不列「私密收藏」", () => {
+  it("标题；下一个日子排第一，然后是全部回忆、年度提醒。没有私密的日子就不列「私密收藏」", () => {
     renderPage({ totalCount: 3, upcoming: [anniversary()] });
 
     expect(
       screen.getByRole("heading", { level: 1, name: "纪念日" }),
     ).toBeInTheDocument();
-    expect(overview().labels).toEqual(["全部回忆", "下一个日子", "年度提醒"]);
+    expect(overview().labels).toEqual(["下一个日子", "全部回忆", "年度提醒"]);
     expect(overview().text("下一个日子")).toBe(
       "下一个日子第一次一起旅行还有 282 天",
     );
     expect(overview().text("年度提醒")).toBe("年度提醒1个每年都会重逢的日期");
+    // 两列的窄屏：「下一个日子」占满整行，后面两张正好一排，不留半行空着；宽屏都回到一列宽。
+    expect(overview().classOf("下一个日子")).toContain("col-span-2");
+    expect(overview().classOf("下一个日子")).toContain("lg:col-span-1");
+    expect(overview().classOf("年度提醒")).not.toContain("col-span-2");
   });
 
-  it("有私密的日子时多一张卡", () => {
+  it("有私密的日子时多一张卡；剩下三张是单数，最后一张也占满整行", () => {
     renderPage({ privateCount: 2 });
 
-    expect(overview().labels).toContain("私密收藏");
+    expect(overview().labels).toEqual([
+      "下一个日子",
+      "全部回忆",
+      "私密收藏",
+      "年度提醒",
+    ]);
     expect(overview().text("私密收藏")).toContain("2");
+    expect(overview().classOf("年度提醒")).toContain("col-span-2");
+    expect(overview().classOf("全部回忆")).not.toContain("col-span-2");
   });
 
   it("没有会再来的日子：下一个日子写着暂时没有", () => {

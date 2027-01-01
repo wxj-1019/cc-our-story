@@ -5401,22 +5401,20 @@
     margin-top: 1.5rem;
   }
 
-  /* 手机上统计和主要操作并成一行（「1 个瞬间」挨着「记录这一刻」），页头不再一叠五六层。
-     宽屏下这个容器只是普通的块，里面两行各管各的间距，和以前一样。 */
-  @media (width < 40rem) {
-    .page-header-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 0.75rem;
-      margin-top: 1.25rem;
-    }
+  /* 统计和主要操作并成一行（所有宽度）：「7 个瞬间」「相恋第 N 天」挨着「记录这一刻」，年份切换挨着「打印」，
+     页头少一层，内容更靠上。里面两行各管各的间距在这里归零。 */
+  .page-header-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+  }
 
-    .page-header-meta > .page-header-extras,
-    .page-header-meta > .page-header-actions {
-      margin-top: 0;
-    }
+  .page-header-meta > .page-header-extras,
+  .page-header-meta > .page-header-actions {
+    margin-top: 0;
   }
 
   .page-header-left {
@@ -5434,6 +5432,33 @@
 
   .page-header-left .page-description {
     margin-left: 0;
+  }
+
+  /* 宽屏下左对齐的页头分两栏：小标、标题、说明在左，统计和操作靠右下、和说明的底边对齐，
+     不再在标题下面各占一行。没有统计和操作的页头不受影响。 */
+  @media (width >= 40rem) {
+    .page-header-left {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 2rem;
+      align-items: start;
+    }
+
+    .page-header-left > .page-kicker,
+    .page-header-left > h1,
+    .page-header-left > .page-description {
+      grid-column: 1;
+    }
+
+    .page-header-left > .page-header-meta {
+      grid-column: 2;
+      grid-row: 1 / span 3;
+      align-self: end;
+      justify-content: flex-end;
+      margin-top: 0;
+      /* 和说明文字的基线对齐：说明行高 1.8，底部留一点，按钮不压到字上。 */
+      padding-bottom: 0.2rem;
+    }
   }
 
   .stat-pill {
@@ -6222,6 +6247,21 @@
     opacity: 1;
     transform: translate(-50%, 0);
   }
+}
+
+/*
+ * 原生 <select>（照片墙筛选、纪念日月历、后台表单）：系统自带的箭头在各个平台上长得都不一样，
+ * 和站里细线风格的图标放在一起显得突兀。统一去掉默认外观，换成和 lucide ChevronDown 同一个形状的细箭头，
+ * 右侧留出箭头的位置。放在层外才能压过各处工具类里的 px-*（不然文字会顶到箭头上）；
+ * 底色仍由各自原来的规则决定，这里只加背景图。多选和自带行高的下拉（size 属性）保持系统原样。
+ */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  padding-inline-end: 2.25rem;
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem 1rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239a8f91' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
 }
 
 /* 城市切换按钮是 Tailwind Button（带 shrink-0、变体底色、h-9）：

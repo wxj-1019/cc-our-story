@@ -662,7 +662,7 @@ dotnet dotnet-ef migrations add 迁移名 --project src/OurStory.Data
 - `OPS-01` 生产未配置 HTTPS
 - `OPS-02` 生产备份是手动的
 
-共 6 项未完成（P0 / P1 3 项在列），完整清单见 [`docs/TODO.md`](docs/TODO.md)，已完成记录见 [`docs/DONE.md`](docs/DONE.md)，协作流程见 [`AGENTS.md`](AGENTS.md)。
+共 5 项未完成（P0 / P1 3 项在列），完整清单见 [`docs/TODO.md`](docs/TODO.md)，已完成记录见 [`docs/DONE.md`](docs/DONE.md)，协作流程见 [`AGENTS.md`](AGENTS.md)。
 <!-- TODO-SUMMARY:END -->
 
 ## 📄 许可证

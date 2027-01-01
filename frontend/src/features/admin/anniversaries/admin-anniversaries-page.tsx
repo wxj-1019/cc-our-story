@@ -47,7 +47,8 @@ export function AdminAnniversariesPageView({
                 <Link
                   href={`/admin/anniversaries/edit?id=${item.id}`}
                   prefetch={false}
-                  className="font-serif text-lg leading-snug hover:text-pink-dark"
+                  // 负外边距抵消内边距：视觉位置不变，但手指能点到的范围从 21px 高扩到 29px。
+                  className="-my-1 inline-block py-1 font-serif text-lg leading-snug hover:text-pink-dark"
                 >
                   {item.title}
                 </Link>

@@ -37,14 +37,13 @@
 - `OPS-01` 生产未配置 HTTPS
 - `OPS-02` 生产备份是手动的
 
-**P2**（1 项）
-- `UX-03` 顶栏导航信息密度高
+**P2**（0 项）
 
 **质量与工程**（2 项）
 - `QA-01` 偶发不稳定测试
 - `QA-03` 阴天动画可否纳入视觉基线
 
-共 6 项未完成，权威清单见 [`docs/TODO.md`](docs/TODO.md)；已完成记录见 [`docs/DONE.md`](docs/DONE.md)。
+共 5 项未完成，权威清单见 [`docs/TODO.md`](docs/TODO.md)；已完成记录见 [`docs/DONE.md`](docs/DONE.md)。
 <!-- TODO-SUMMARY:END -->
 
 ## 开发与测试命令
@@ -55,7 +54,7 @@ node scripts/check-docs.mjs
 node scripts/check-docs.mjs --write
 
 # 前端（frontend/）
-npx vitest run src            # 单元/组件测试（基线：117 个文件 / 1598 用例通过、5 跳过）
+npx vitest run src            # 单元/组件测试（基线：117 个文件 / 1604 用例通过、5 跳过）
 npx tsc --noEmit -p tsconfig.json
 npx eslint src
 npx prettier --check src
@@ -94,4 +93,6 @@ DOTNET_CLI_HOME=/d/A_project/.dotnet-home NUGET_PACKAGES=/d/A_project/.nuget/pac
 - 塔罗占卜（`/tarot`）的牌面是可替换资源位：图片放 `frontend/src/features/tarot/cards/`（命名、尺寸见该目录 `README.md`），放图后在 `frontend/` 跑 `npm run tarot:cards` 重写 `card-art.generated.ts`；没放图的牌用程序画的占位牌面。现在 78 张牌面是博客项目 `my-awesome-blog` AI 插画的裁切版（2027-01-01，`scripts/tarot/crop-blog-deck.py`）；牌面图由站长自己设计或替换，代理不要自绘牌面。模型解读没单独配置时沿用花信小结的配置（后台 `/admin/tarot`）。
 - 保持视觉一致、相册的独特性与全站天气氛围；无障碍（对比度、键盘、减少动态、无 JS）是硬约束。
 - 首页停靠天气卡的几何在 `globals.css` 末尾「首页天气卡停靠」一段（≥80rem，右缘对齐内容列、宽度固定 20.5rem，改数值先在隔离沙箱量一遍 1280 / 1440 / 1920）；Open-Meteo 署名的 44px 命中区与深色提亮在 `.weather-source`。
+- 顶栏与页头（2027-01-01 UI/UX 第二轮）：宽屏顶栏（≥1280）的栏目只放文字、不带图标（`site-shell.tsx`，图标留给抽屉和底栏），导航条约 660px；再加栏目前先在隔离沙箱量 1280 下的宽度，放不下再考虑收进「更多」。`PageHeader` 的 `children` / `actions` 在 ≥40rem 时与左对齐的标题并排（`globals.css` 里 `.page-header-left` 的两列网格），居中页头则并成一行；原生 `<select>` 的下拉箭头是全局统一画的（`select:not([multiple]):not([size])`），组件里不要再画。
+- `.gitignore` 的 `publish/` 是给 .NET 发布输出用的；后台「发布心愿」页的源码目录恰好同名，靠 `!frontend/src/app/admin/shop/publish/` 放行——这个页面曾因此从未入库、线上 404。新增与生成物同名的源码目录（`publish/`、`release/`、`dist/` 等）时，先确认 `git status` 能看见它。
 - 同一仓库可能有另一个会话在并行迭代（例如天气轮次直接改 `globals.css`）：提交前看 `git status`，只提交自己的改动，不要带上别人未提交的文件；需要改同一个文件时等对方提交，或者先把改动放到别的文件里。

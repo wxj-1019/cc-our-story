@@ -2,6 +2,7 @@
 
 import { Loader2, type LucideIcon } from "lucide-react";
 import { useLinkStatus } from "next/link";
+import type { ReactNode } from "react";
 
 /**
  * 导航链接里的图标：点下去、新页面还没到之前换成转圈，让「点了有反应」看得见。
@@ -21,5 +22,23 @@ export function PendingIcon({
     <Loader2 className={`${className} animate-spin`} aria-hidden="true" />
   ) : (
     <Icon className={className} aria-hidden="true" />
+  );
+}
+
+/**
+ * 只有文字的导航项（宽屏顶栏）：没有图标可以换转圈，就让文字轻轻呼吸，同样只在导航进行中。
+ * 减少动态的人看到的是静止的文字，地址栏和页面标题照样会变。
+ */
+export function PendingText({ children }: { children: ReactNode }) {
+  const { pending } = useLinkStatus();
+  return (
+    <span
+      data-pending={pending ? "" : undefined}
+      className={
+        pending ? "animate-pulse motion-reduce:animate-none" : undefined
+      }
+    >
+      {children}
+    </span>
   );
 }

@@ -6,7 +6,7 @@ import { House, Loader2 } from "lucide-react";
 vi.mock("next/link", () => ({ useLinkStatus: vi.fn() }));
 
 import { useLinkStatus } from "next/link";
-import { PendingIcon } from "./pending-icon";
+import { PendingIcon, PendingText } from "./pending-icon";
 
 const status = vi.mocked(useLinkStatus);
 
@@ -40,5 +40,29 @@ describe("PendingIcon", () => {
     // 转圈图标和普通图标确实是两个不同的图形，而不是只多了一个 class。
     const expected = render(<Loader2 />).container.querySelector("svg");
     expect(icon?.innerHTML).toBe(expected?.innerHTML);
+  });
+});
+
+describe("PendingText", () => {
+  it("平时就是普通文字，没有任何标记", () => {
+    status.mockReturnValue({ pending: false });
+
+    const { container } = render(<PendingText>点点滴滴</PendingText>);
+
+    const span = container.querySelector("span");
+    expect(span).toHaveTextContent("点点滴滴");
+    expect(span).not.toHaveAttribute("data-pending");
+    expect(span).not.toHaveClass("animate-pulse");
+  });
+
+  it("导航进行中文字轻轻呼吸；减少动态的人看到的是静止的文字", () => {
+    status.mockReturnValue({ pending: true });
+
+    const { container } = render(<PendingText>点点滴滴</PendingText>);
+
+    const span = container.querySelector("span");
+    expect(span).toHaveAttribute("data-pending");
+    expect(span).toHaveClass("animate-pulse", "motion-reduce:animate-none");
+    expect(span).not.toHaveClass("animate-spin");
   });
 });

@@ -36,7 +36,7 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { NOSCRIPT_STYLES } from "@/lib/noscript-style";
 import { useBootstrap } from "@/lib/providers";
-import { PendingIcon } from "./pending-icon";
+import { PendingIcon, PendingText } from "./pending-icon";
 
 export function SiteShell({
   children,
@@ -96,16 +96,17 @@ export function SiteShell({
             className="hidden items-center gap-1 rounded-full border border-border bg-background/70 p-1 xl:flex"
             aria-label="站内导航"
           >
-            {items.map(({ href, label, icon: Icon }) => (
+            {/* 宽屏顶栏只放文字：八个栏目都留在明处（不收进「更多」），去掉图标后胶囊从 770px 窄到 650px 左右，
+                1280 宽也不再顶着极限；图标留给抽屉和底栏，那里靠它认得快、点得准。 */}
+            {items.map(({ href, label }) => (
               <Link
                 key={href}
                 href={href}
                 prefetch={false}
                 aria-current={isActive(href) ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-[0.8125rem] transition-[background-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,0.61,0.36,1)] hover:bg-accent hover:text-accent-foreground ${isActive(href) ? "bg-accent text-accent-foreground" : "text-muted-foreground"}`}
+                className={`inline-flex min-h-11 items-center rounded-full px-3.5 py-2 text-[0.8125rem] transition-[background-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,0.61,0.36,1)] hover:bg-accent hover:text-accent-foreground ${isActive(href) ? "bg-accent text-accent-foreground" : "text-muted-foreground"}`}
               >
-                <PendingIcon icon={Icon} className="size-4" />
-                <span>{label}</span>
+                <PendingText>{label}</PendingText>
               </Link>
             ))}
           </nav>

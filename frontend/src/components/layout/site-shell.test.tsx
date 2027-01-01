@@ -83,6 +83,19 @@ describe("SiteShell 导航", () => {
     ]);
   });
 
+  it("宽屏顶栏的栏目只放文字，图标留给抽屉和底栏", () => {
+    renderShell(bootstrap());
+
+    const links = desktopNav().getAllByRole("link");
+    expect(links).toHaveLength(8);
+    for (const link of links) {
+      expect(link.querySelector("svg")).toBeNull();
+      // 文字外面那层是导航进行时才会呼吸的 PendingText。
+      expect(link.firstElementChild?.tagName).toBe("SPAN");
+      expect(link).toHaveTextContent(link.textContent ?? "");
+    }
+  });
+
   it("个人模式下情侣栏目不渲染，而不是只在浏览器里藏起来", () => {
     renderShell(bootstrap({ personalMode: true }));
     for (const [label] of shared)

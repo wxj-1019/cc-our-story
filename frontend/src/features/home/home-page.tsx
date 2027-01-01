@@ -458,15 +458,15 @@ function FeatureGrid({ home }: { home: Home }) {
   ];
 
   return (
-    // 六列栅格：双人模式四张两两一排，个人模式两张并排一行。
-    // 多出单数的那张通栏，不留半行空着。
+    // 六列栅格：双人模式五张两两一排，多出的那张居中占四列（三分之二宽），两边留白一样，像收尾的一张，
+    // 不通栏铺满显得空；个人模式三张同理。平板两列时多出的那张通栏。
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
       {features.map((feature, index) => (
         <li
           key={feature.href}
           className={
             index === features.length - 1 && features.length % 2 === 1
-              ? "sm:col-span-2 lg:col-span-6"
+              ? "sm:col-span-2 lg:col-span-4 lg:col-start-2"
               : "lg:col-span-3"
           }
         >

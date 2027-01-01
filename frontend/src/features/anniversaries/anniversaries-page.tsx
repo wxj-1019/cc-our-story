@@ -208,8 +208,18 @@ function Overview({
   next: Anniversary | undefined;
   upcomingCount: number;
 }) {
+  // 手机和平板是两列：最要紧的「下一个日子」排第一个、占满整行，其余两两一排；
+  // 剩下的张数是单数时最后一张也占满，不留半行空着。宽屏一排四列，顺序不变。
+  const restCount = 2 + (privateCount > 0 ? 1 : 0);
   return (
     <dl className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-4 lg:grid-cols-4">
+      <OverviewCard
+        className="col-span-2 lg:col-span-1"
+        label="下一个日子"
+        value={next?.title ?? "暂时没有"}
+        note={next ? daysUntilText(next.daysUntil) : "即将到来的日期"}
+        wide
+      />
       <OverviewCard
         label="全部回忆"
         value={String(totalCount)}
@@ -223,12 +233,7 @@ function Overview({
         />
       )}
       <OverviewCard
-        label="下一个日子"
-        value={next?.title ?? "暂时没有"}
-        note={next ? daysUntilText(next.daysUntil) : "即将到来的日期"}
-        wide
-      />
-      <OverviewCard
+        className={restCount % 2 === 1 ? "col-span-2 lg:col-span-1" : undefined}
         label="年度提醒"
         value={String(upcomingCount)}
         note="个每年都会重逢的日期"
@@ -242,14 +247,21 @@ function OverviewCard({
   value,
   note,
   wide = false,
+  className,
 }: {
   label: string;
   value: string;
   note: string;
   wide?: boolean;
+  className?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-card px-4 py-5 text-center shadow-card-sm">
+    <div
+      className={cn(
+        "rounded-2xl border border-border bg-card px-4 py-5 text-center shadow-card-sm",
+        className,
+      )}
+    >
       <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
       {/* 下一个日子的标题可能很长：手机上字号小一点，最多两行，再长就截断。 */}
       <dd
@@ -510,7 +522,7 @@ function AnniversaryCalendarView({ calendar }: { calendar: CalendarMonth }) {
               id="calendar-year"
               name="year"
               defaultValue={calendar.year}
-              className={cn(selectClass, "w-24")}
+              className={cn(selectClass, "w-28")}
             >
               {years.map((year) => (
                 <option key={year} value={year}>

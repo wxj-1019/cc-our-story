@@ -125,8 +125,9 @@ npx playwright test home.spec.ts no-script.spec.ts --workers=4
 ```
 
 - 沙箱三套：`couple`（后端 5180 / 前端 3100，只读回归用例）、`writer`（5182 / 3102，`playwright.config.ts` 里 `writing` 正则命中的写用例）、`personal`（5181 / 3101，`*.personal.spec.ts`）；假天气服务 6190。`webServer` 会按需自动起停，首次要把后端和前端完整编译一遍，给足时间。
-- 手动起一套看页面：`node e2e/start-backend.mjs couple`、`node e2e/start-frontend.mjs couple`（后者以线上的方式构建并启动 standalone 产物）。
-- 改了源码要重新同步副本再跑；只同步前端会让沙箱跑着旧后端。
+- 手动起一套看页面：`node e2e/start-backend.mjs couple`、`node e2e/start-frontend.mjs couple`（后者以线上的方式构建并启动 standalone 产物）。跑 e2e 前要把手动起的这套停干净（3100 / 5180 / 6190）：手动起的后端会锁住 `.e2e/artifacts`，Playwright 自己的 writer 后端就编译不过。
+- 改了源码要重新同步副本再跑；只同步前端会让沙箱跑着旧后端。robocopy 会把另一个会话没提交的半成品一起带进副本——要验证「只有我的改动」，用 `git archive HEAD | tar -x -C <副本目录>` 铺一遍已提交的内容，再只拷自己的文件；注意这样不会删副本里多出来的旧文件（比如已经放弃的新文件），跑之前对比一下两边的文件清单。
+- 回归尽量全量跑（33 个 spec、4 个 worker 约 3–5 分钟；纯背景的 `weather*.spec.ts` 最慢，可以放最后单独跑）。只跑页面 spec 会漏掉跨模块的断言：2027-01-01「场景隐藏即暂停」漏了调色层，就是 `admin-weather` 不在回归集里才一直没被发现。
 - 浏览器：仓库锁定的 Playwright 需要对应版本的 chromium，缺了先 `npx playwright install chromium`。
 - 已知的坑：`html { scroll-behavior: smooth }` 让 `scrollIntoView` 立刻返回，量坐标前传 `behavior: "instant"`；旋转重叠的元素用 `document.elementFromPoint` 找可点位置；客户端组件在状态切换后会卸载的，要在切换前量。
 

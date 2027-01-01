@@ -58,7 +58,8 @@ export function AdminShopPageView({
                 <Link
                   href={action.url}
                   prefetch={false}
-                  className="text-sm text-pink-dark underline underline-offset-4"
+                  // 负外边距抵消内边距：视觉位置不变，点击范围从 20px 高扩到 28px。
+                  className="-my-1 inline-block py-1 text-sm text-pink-dark underline underline-offset-4"
                 >
                   {action.hint}
                 </Link>
