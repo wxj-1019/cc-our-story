@@ -64,6 +64,21 @@ beforeEach(() => {
 });
 
 describe("TarotDrawPanel", () => {
+  it("展示牌阵说明与当前将抽数量", async () => {
+    render(<TarotDrawPanel spreads={TAROT_SPREADS} aiEnabled={false} />);
+
+    expect(
+      screen.getAllByText("一个问题，一张牌，看看此刻的提示。").length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getByText("过去、现在、未来，三张牌看一件事的来路和去处。"),
+    ).toBeTruthy();
+    expect(screen.getByText(/将抽 1 张/)).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("radio", { name: /时间之流/ }));
+    expect(screen.getByText(/将抽 3 张/)).toBeTruthy();
+  });
+
   it("洗牌 → 点满 → 翻牌：请求体带着洗牌编号、问题和位置，成功后展示结果并刷新页面", async () => {
     const seen = happy();
     render(<TarotDrawPanel spreads={TAROT_SPREADS} aiEnabled={false} />);
@@ -74,7 +89,7 @@ describe("TarotDrawPanel", () => {
       " 新的一年会怎么走？ ",
     );
     await userEvent.click(screen.getByRole("radio", { name: /时间之流/ }));
-    await userEvent.click(screen.getByRole("button", { name: "洗牌" }));
+    await userEvent.click(screen.getByRole("button", { name: /洗牌/ }));
 
     const fan = await screen.findByRole("group", { name: /牌堆，共 22 张/ });
     expect(seen.at(-1)).toEqual({
@@ -125,7 +140,7 @@ describe("TarotDrawPanel", () => {
   it("点过的牌不能再点，点满以后牌堆整个不可点", async () => {
     happy();
     render(<TarotDrawPanel spreads={TAROT_SPREADS} aiEnabled={false} />);
-    await userEvent.click(screen.getByRole("button", { name: "洗牌" }));
+    await userEvent.click(screen.getByRole("button", { name: /洗牌/ }));
 
     const fan = await screen.findByRole("group", { name: /牌堆/ });
     const cards = within(fan).getAllByRole("button");
@@ -143,11 +158,31 @@ describe("TarotDrawPanel", () => {
     );
   });
 
+  it("翻牌前可以撤回上一张，牌堆位置恢复可选", async () => {
+    happy();
+    render(<TarotDrawPanel spreads={TAROT_SPREADS} aiEnabled={false} />);
+    await userEvent.click(screen.getByRole("radio", { name: /时间之流/ }));
+    await userEvent.click(screen.getByRole("button", { name: /洗牌/ }));
+
+    const fan = await screen.findByRole("group", { name: /牌堆/ });
+    const card = within(fan).getAllByRole("button")[2]!;
+    await userEvent.click(card);
+    expect(card).toHaveAttribute("aria-pressed", "true");
+
+    await userEvent.click(screen.getByRole("button", { name: "撤回上一张" }));
+    expect(card).toHaveAttribute("aria-pressed", "false");
+    expect(card).toHaveProperty("disabled", false);
+    expect(screen.getByRole("button", { name: "翻牌" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+  });
+
   it("帮我选在剩下的牌里随机补满，不重复、不越过已经点过的", async () => {
     happy();
     render(<TarotDrawPanel spreads={TAROT_SPREADS} aiEnabled={false} />);
     await userEvent.click(screen.getByRole("radio", { name: /心与君/ }));
-    await userEvent.click(screen.getByRole("button", { name: "洗牌" }));
+    await userEvent.click(screen.getByRole("button", { name: /洗牌/ }));
 
     const fan = await screen.findByRole("group", { name: /牌堆/ });
     const cards = within(fan).getAllByRole("button");
@@ -175,12 +210,58 @@ describe("TarotDrawPanel", () => {
       screen.getByRole("textbox", { name: /想问什么/ }),
       "问".repeat(201),
     );
-    await userEvent.click(screen.getByRole("button", { name: "洗牌" }));
+    await userEvent.click(screen.getByRole("button", { name: /洗牌/ }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "问题不能超过 200 个字",
     );
     expect(seen.filter((call) => call.path !== "/api/v1/me")).toHaveLength(0);
+  });
+
+  it("保存成功但读取失败：保留这次记录，重试读取不会重复创建", async () => {
+    let reads = 0;
+    const seen = stubBackend((path, init) => {
+      if (path === "/api/v1/tarot/shuffles") {
+        return {
+          status: 200,
+          body: { shuffleId: "abc", cardCount: 22, ok: true },
+        };
+      }
+      if (path === "/api/v1/tarot/readings" && init.method === "POST") {
+        return { status: 201, body: { id: 7, ok: true } };
+      }
+      if (path === "/api/v1/tarot/readings/7") {
+        reads++;
+        return reads === 1
+          ? { status: 500, body: { message: "暂时读不到。", ok: false } }
+          : {
+              status: 200,
+              body: {
+                reading: tarotReading({ id: 7 }),
+                aiEnabled: false,
+                ok: true,
+              },
+            };
+      }
+      return { status: 404, body: { message: "没有这一次占卜。", ok: false } };
+    });
+    render(<TarotDrawPanel spreads={TAROT_SPREADS} aiEnabled={false} />);
+    await userEvent.click(screen.getByRole("button", { name: /洗牌/ }));
+    const fan = await screen.findByRole("group", { name: /牌堆/ });
+    await userEvent.click(within(fan).getAllByRole("button")[0]!);
+    await userEvent.click(screen.getByRole("button", { name: "翻牌" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("已经保存");
+    await userEvent.click(screen.getByRole("button", { name: "重新读取牌面" }));
+    expect(
+      await screen.findByText(/^过去是「愚者」（正位）：新的开始/),
+    ).toBeTruthy();
+    expect(
+      seen.filter(
+        (call) =>
+          call.path === "/api/v1/tarot/readings" && call.method === "POST",
+      ),
+    ).toHaveLength(1);
   });
 
   it("这副牌用过了（409）：牌堆收起，只能重新洗牌", async () => {
@@ -203,7 +284,7 @@ describe("TarotDrawPanel", () => {
       return { status: 404, body: {} };
     });
     render(<TarotDrawPanel spreads={TAROT_SPREADS} aiEnabled={false} />);
-    await userEvent.click(screen.getByRole("button", { name: "洗牌" }));
+    await userEvent.click(screen.getByRole("button", { name: /洗牌/ }));
 
     const fan = await screen.findByRole("group", { name: /牌堆/ });
     await userEvent.click(within(fan).getAllByRole("button")[0]!);
@@ -211,6 +292,8 @@ describe("TarotDrawPanel", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("重新洗一次吧");
     expect(screen.queryByRole("group", { name: /牌堆/ })).toBeNull();
+    expect(screen.queryByText("已选满 1 张，可以翻牌了。")).toBeNull();
+    expect(screen.queryByText(/点「翻牌」/)).toBeNull();
     expect(screen.getByRole("button", { name: "重新洗牌" })).toBeTruthy();
   });
 
@@ -221,7 +304,7 @@ describe("TarotDrawPanel", () => {
         : { status: 404, body: {} },
     );
     render(<TarotDrawPanel spreads={TAROT_SPREADS} aiEnabled={false} />);
-    await userEvent.click(screen.getByRole("button", { name: "洗牌" }));
+    await userEvent.click(screen.getByRole("button", { name: /洗牌/ }));
 
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "重新洗牌" })).toBeTruthy(),
@@ -232,14 +315,15 @@ describe("TarotDrawPanel", () => {
   it("再占一次回到提问表单，牌阵和问题保留给下一次", async () => {
     happy();
     render(<TarotDrawPanel spreads={TAROT_SPREADS} aiEnabled={false} />);
-    await userEvent.click(screen.getByRole("button", { name: "洗牌" }));
+    await userEvent.click(screen.getByRole("button", { name: /洗牌/ }));
     await userEvent.click(screen.getByRole("button", { name: "帮我选" }));
     await userEvent.click(screen.getByRole("button", { name: "翻牌" }));
     await screen.findByText("再占一次");
 
     await userEvent.click(screen.getByRole("button", { name: "再占一次" }));
 
-    expect(screen.getByRole("button", { name: "洗牌" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /洗牌/ })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: /想问什么/ })).toHaveFocus();
     expect(screen.getByRole("radio", { name: /一牌/ })).toHaveProperty(
       "checked",
       true,

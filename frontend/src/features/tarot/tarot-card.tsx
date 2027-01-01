@@ -24,7 +24,14 @@ const ARCANA_NAMES: Record<string, string> = {
  * 牌面：站长放了图就用图；没放图的牌用纸色底 + 花色 + 数字 + 牌名画的占位牌面，所以随时可以只放几张。
  * 牌名不在图里重复念给读屏听（alt 留空），读屏听的是旁边位置的说明。
  */
-export function TarotFace({ card }: { card: TarotFaceCard }) {
+export function TarotFace({
+  card,
+  eager = false,
+}: {
+  card: TarotFaceCard;
+  /** 结果和详情只有 1–3 张，是主要内容；历史缩略图继续懒加载。 */
+  eager?: boolean;
+}) {
   const art = CARD_ART[card.key];
   if (art) {
     return (
@@ -35,7 +42,8 @@ export function TarotFace({ card }: { card: TarotFaceCard }) {
         alt=""
         width={art.width}
         height={art.height}
-        loading="lazy"
+        loading={eager ? "eager" : "lazy"}
+        fetchPriority={eager ? "high" : "auto"}
         decoding="async"
       />
     );

@@ -6,6 +6,7 @@ import { cn } from "cn";
 import type { TarotReadingData } from "@/lib/api-types";
 import { TarotAiPanel } from "./tarot-ai-panel";
 import { TarotCard, TarotFace } from "./tarot-card";
+import styles from "./tarot-ritual.module.css";
 
 type TarotReadingViewProps = {
   reading: TarotReadingData;
@@ -55,12 +56,19 @@ export function TarotReadingView({
 
   return (
     <div
-      className={cn("tarot-reading", className)}
+      className={cn("tarot-reading", styles.reading, className)}
       data-slot="tarot-reading"
       data-compact={compact ? "" : undefined}
+      data-reveal={reveal ? "" : undefined}
     >
       {reading.question && (
-        <p className="text-center font-serif text-lg leading-snug text-foreground sm:text-xl">
+        <p
+          className={cn(
+            "text-center font-serif text-lg leading-snug text-foreground sm:text-xl",
+            styles.readingQuestion,
+            compact && styles.readingQuestionCompact,
+          )}
+        >
           「{reading.question}」
         </p>
       )}
@@ -73,13 +81,35 @@ export function TarotReadingView({
         {reading.cards.map((card, index) => (
           <div className="tarot-slot" key={card.position}>
             <span className="tarot-slot-label">{card.positionName}</span>
-            <TarotCard
-              flipped={flipped}
-              reversed={card.reversed}
-              delay={reveal ? index * 160 : 0}
-              compact={compact}
-              face={<TarotFace card={card} />}
-            />
+            <div
+              data-slot={compact ? undefined : "tarot-reveal-card"}
+              className={compact ? undefined : styles.revealCard}
+              data-reveal={!compact && reveal ? "" : undefined}
+              style={
+                compact
+                  ? undefined
+                  : ({
+                      "--reveal-delay": `${index * 160 + 300}ms`,
+                    } as CSSProperties)
+              }
+            >
+              <TarotCard
+                flipped={flipped}
+                reversed={card.reversed}
+                delay={reveal ? index * 160 : 0}
+                compact={compact}
+                face={<TarotFace card={card} eager={!compact} />}
+              />
+            </div>
+            <span
+              className={cn(
+                "tarot-card-caption",
+                styles.cardCaption,
+                compact && styles.cardCaptionCompact,
+              )}
+            >
+              {`${card.name} · ${card.reversed ? "逆位" : "正位"}`}
+            </span>
           </div>
         ))}
       </div>
@@ -87,11 +117,18 @@ export function TarotReadingView({
 
       {compact ? null : (
         <>
-          <dl className="tarot-lines mt-8" style={slots(reading.cards.length)}>
-            {reading.cards.map((card) => (
+          <dl
+            className={cn("tarot-lines mt-8", styles.lines)}
+            style={slots(reading.cards.length)}
+          >
+            {reading.cards.map((card, index) => (
               <div
                 key={card.position}
-                className="rounded-2xl border border-border bg-surface-soft px-4 py-3"
+                className={cn(
+                  "rounded-2xl border border-border bg-surface-soft px-4 py-3",
+                  styles.lineCard,
+                )}
+                style={{ "--line-index": index } as CSSProperties}
               >
                 <dt className="text-xs font-semibold tracking-[0.2em] text-pink-dark">
                   {card.positionName}
@@ -103,19 +140,23 @@ export function TarotReadingView({
             ))}
           </dl>
 
-          <p className="mt-6 text-center text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
-            {reading.summary}
-          </p>
+          <p className={styles.summary}>{reading.summary}</p>
 
           {showAi && (
             <section
               aria-labelledby={`tarot-ai-${reading.id}`}
-              className="mt-8 border-t border-border pt-6"
+              className={cn(
+                "mt-8 border-t border-border pt-6",
+                styles.aiSection,
+              )}
             >
               {/* 二级标题：页面只有一个一级标题（塔罗占卜 / 牌阵名），这一块直接挂在它下面。 */}
               <h2
                 id={`tarot-ai-${reading.id}`}
-                className="flex items-center justify-center gap-1.5 text-xs font-semibold tracking-[0.28em] text-pink-dark"
+                className={cn(
+                  "flex items-center justify-center gap-1.5 text-xs font-semibold tracking-[0.28em] text-pink-dark",
+                  styles.aiHeading,
+                )}
               >
                 <Sparkles className="size-3.5" aria-hidden="true" />
                 AI 解读

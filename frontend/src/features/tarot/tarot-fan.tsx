@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { TarotCard } from "./tarot-card";
+import styles from "./tarot-ritual.module.css";
 
 type TarotFanProps = {
   /** 摊开来几张。 */
@@ -28,6 +29,7 @@ function fanStyle(index: number, count: number): CSSProperties {
     "--rot": `${(offset * 1.8).toFixed(2)}deg`,
     "--lift": `${(offset * offset * 0.45).toFixed(1)}px`,
     "--z": Math.round(30 - Math.abs(offset)),
+    "--tarot-deal-delay": `${Math.min(index * 20, 300)}ms`,
   } as CSSProperties;
 }
 
@@ -67,9 +69,13 @@ export function TarotFan({
 }: TarotFanProps) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const [active, setActive] = useState(0);
+  // 「帮我选」或父组件撤回会绕过这里的点击处理器；active 已点走时仍要留一个 Tab 落点。
+  const activeFree = picked.includes(active)
+    ? nextFree(picked, count, active + 1, 1)
+    : active;
 
   useEffect(() => {
-    if (autoFocus) buttons.current[active]?.focus();
+    if (autoFocus) buttons.current[activeFree]?.focus();
     // 只在挂上来时交一次焦点；之后由方向键和点击接管。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoFocus]);
@@ -92,8 +98,8 @@ export function TarotFan({
   }
 
   return (
-    <div className="tarot-fan" data-slot="tarot-fan">
-      <div className="tarot-fan-scroller">
+    <div className={`tarot-fan ${styles.fan}`} data-slot="tarot-fan">
+      <div className={`tarot-fan-scroller ${styles.fanScroller}`}>
         <div
           role="group"
           aria-label={`牌堆，共 ${count} 张，点一张交给牌阵`}
@@ -113,7 +119,7 @@ export function TarotFan({
                 style={fanStyle(index, count)}
                 aria-pressed={taken}
                 aria-label={`第 ${index + 1} 张${taken ? "，已选" : ""}`}
-                tabIndex={index === active && !taken ? 0 : -1}
+                tabIndex={index === activeFree && !taken ? 0 : -1}
                 disabled={taken || disabled}
                 onClick={() => {
                   if (taken) return;
@@ -125,12 +131,15 @@ export function TarotFan({
                 }}
                 onKeyDown={(event) => onKeyDown(event, index)}
               >
-                <TarotCard flipped={false} face={null} />
+                <span data-slot="tarot-deal-card" className={styles.dealCard}>
+                  <TarotCard flipped={false} face={null} />
+                </span>
               </button>
             );
           })}
         </div>
       </div>
+      <div className={styles.fanBase} aria-hidden="true" />
     </div>
   );
 }

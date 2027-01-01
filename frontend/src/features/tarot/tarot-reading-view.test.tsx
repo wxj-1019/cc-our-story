@@ -19,11 +19,20 @@ describe("TarotReadingView", () => {
     const { container } = render(<TarotReadingView reading={tarotReading()} />);
 
     expect(screen.getByText("「新的一年，我们的关系会怎么走？」")).toBeTruthy();
+    expect(screen.getByText("愚者 · 正位")).toBeTruthy();
+    expect(screen.getByText("星星 · 逆位")).toBeTruthy();
+    expect(screen.getByText("太阳 · 正位")).toBeTruthy();
+    for (const image of container.querySelectorAll(".tarot-face-art")) {
+      expect(image.getAttribute("loading")).toBe("eager");
+    }
     // 位置名出现两次：牌上面一次，牌意里一次
     expect(screen.getAllByText("过去")).toHaveLength(2);
     expect(screen.getByText(/^现在是「星星」（逆位）：失望/)).toBeTruthy();
     expect(
       container.querySelectorAll(".tarot-card[data-flipped]"),
+    ).toHaveLength(3);
+    expect(
+      container.querySelectorAll("[data-slot='tarot-reveal-card']"),
     ).toHaveLength(3);
     expect(
       container.querySelectorAll(".tarot-card[data-reversed]"),
@@ -54,16 +63,21 @@ describe("TarotReadingView", () => {
     expect(screen.getByRole("button", { name: "写一段 AI 解读" })).toBeTruthy();
   });
 
-  it("缩略版只留问题和牌", () => {
+  it("缩略版只留问题、牌和紧凑牌名，牌图仍懒加载", () => {
     const { container } = render(
       <TarotReadingView reading={tarotReading()} compact />,
     );
     expect(screen.getByText("「新的一年，我们的关系会怎么走？」")).toBeTruthy();
+    expect(screen.getByText("愚者 · 正位")).toBeTruthy();
+    expect(screen.getByText("星星 · 逆位")).toBeTruthy();
     expect(screen.queryByText(/^现在是「星星」/)).toBeNull();
     expect(screen.queryByText("AI 解读")).toBeNull();
     expect(
       container.querySelectorAll(".tarot-card[data-compact]"),
     ).toHaveLength(3);
+    for (const image of container.querySelectorAll(".tarot-face-art")) {
+      expect(image.getAttribute("loading")).toBe("lazy");
+    }
   });
 });
 
@@ -80,6 +94,12 @@ describe("TarotFan", () => {
     const buttons = within(fan).getAllByRole("button");
     expect(buttons).toHaveLength(22);
     expect(buttons[0]).toHaveAccessibleName("第 1 张");
+    expect(
+      buttons[0]!.querySelector("[data-slot='tarot-deal-card']"),
+    ).not.toBeNull();
+    expect(buttons[21]!.style.getPropertyValue("--tarot-deal-delay")).toBe(
+      "300ms",
+    );
     expect(
       container.querySelectorAll(".tarot-card[data-flipped]"),
     ).toHaveLength(0);
@@ -109,6 +129,14 @@ describe("TarotFan", () => {
     await user.keyboard("{ArrowLeft}");
     // 已经在最左边，停着不动
     expect(document.activeElement).toBe(buttons[0]);
+  });
+
+  it("外部选中当前 active 牌时，Tab 落点自动移到下一张空牌", () => {
+    render(<TarotFan count={4} picked={[0]} onPick={() => {}} />);
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.filter((button) => button.tabIndex === 0)).toEqual([
+      buttons[1],
+    ]);
   });
 
   it("翻牌进行中整副牌不可点", () => {

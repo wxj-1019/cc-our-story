@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import {
+  expectEveryImageLoads,
   expectNoAxeViolations,
   expectNoHorizontalOverflow,
   signIn,
@@ -49,6 +50,7 @@ test.describe("塔罗占卜", () => {
   test("页面：牌桌、统计口径、历史；没有横向溢出、没有 axe 违规", async ({
     page,
     isMobile,
+    consoleErrors,
   }) => {
     const response = await page.goto("/tarot");
     expect(response?.status()).toBe(200);
@@ -57,7 +59,11 @@ test.describe("塔罗占卜", () => {
     ).toBeVisible();
     await expect(page.getByRole("form", { name: "抽牌" })).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "洗牌", exact: true }),
+      page.getByRole("heading", { level: 2, name: "静心提问" }),
+    ).toBeVisible();
+    await expect(page.getByRole("list", { name: "占卜进度" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "开始洗牌", exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "我们抽过的牌" }),
@@ -72,6 +78,55 @@ test.describe("塔罗占卜", () => {
     }
     await expectNoHorizontalOverflow(page);
     await expectNoAxeViolations(page);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("星轨首屏：动画推进、锚点落位与离屏暂停", async ({ page }) => {
+    await page.goto("/tarot");
+    const hero = page.locator("[data-slot='tarot-hero']");
+    await expect(hero).toHaveAttribute("data-animated", "true");
+    await expect(hero.locator(".tarot-card[data-flipped]")).toHaveCount(3);
+    await expect
+      .poll(() =>
+        hero.evaluate(
+          (element) =>
+            element
+              .getAnimations({ subtree: true })
+              .filter((animation) => Number(animation.currentTime ?? 0) > 0)
+              .length,
+        ),
+      )
+      .toBeGreaterThan(0);
+
+    await page.getByRole("link", { name: "开始占卜" }).click();
+    await expect(page).toHaveURL(/#tarot-ritual$/);
+    await expect
+      .poll(() =>
+        page
+          .locator("#tarot-ritual")
+          .evaluate((element) =>
+            Math.round(element.getBoundingClientRect().top),
+          ),
+      )
+      .toBeGreaterThanOrEqual(80);
+
+    await page.evaluate(() =>
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }),
+    );
+    await expect(hero).toHaveAttribute("data-paused", "true");
+    const loops = await hero.evaluate((element) =>
+      element
+        .getAnimations({ subtree: true })
+        .filter(
+          (animation) =>
+            animation.effect instanceof KeyframeEffect &&
+            animation.effect.getTiming().iterations === Infinity,
+        )
+        .map((animation) => animation.playState),
+    );
+    expect(loops.length).toBeGreaterThan(0);
+    expect(loops.every((state) => state === "paused")).toBe(true);
+    await expect(hero.locator(".tarot-card[data-flipped]")).toHaveCount(3);
   });
 
   test("抽一次三张牌：洗牌、点牌、翻牌，结果和历史里都有这一次", async ({
@@ -87,12 +142,18 @@ test.describe("塔罗占卜", () => {
         r.request().method() === "POST" &&
         new URL(r.url()).pathname === "/api/v1/tarot/shuffles",
     );
-    await page.getByRole("button", { name: "洗牌", exact: true }).click();
+    await page.getByRole("button", { name: "开始洗牌", exact: true }).click();
     expect((await shuffled).status()).toBe(200);
 
     const fan = page.getByRole("group", { name: /牌堆，共 22 张/ });
     await expect(fan).toBeVisible();
     await expect(fan.getByRole("button")).toHaveCount(22);
+    expect(
+      await page
+        .locator("[data-slot='tarot-deal-card']")
+        .first()
+        .evaluate((element) => getComputedStyle(element).animationName),
+    ).toContain("tarot-deal-in");
     // 没点满之前翻牌是灰的
     await expect(
       page.getByRole("button", { name: "翻牌", exact: true }),
@@ -121,6 +182,24 @@ test.describe("塔罗占卜", () => {
     const result = page.locator("[data-slot='tarot-reading']").first();
     await expect(result).toContainText(question);
     await expect(result.locator(".tarot-card[data-flipped]")).toHaveCount(3);
+    await expect(result.locator(".tarot-card-caption")).toHaveCount(3);
+    expect(
+      await result
+        .locator("[data-slot='tarot-reveal-card']")
+        .first()
+        .evaluate(
+          (element) => getComputedStyle(element, "::before").animationName,
+        ),
+    ).toContain("tarot-reveal-aura");
+    await expectEveryImageLoads(page, {
+      scope: "[data-slot='tarot-reading'] .tarot-face-art",
+      minimum: 3,
+    });
+    await expect(result.locator(".tarot-card-caption")).toContainText([
+      /正位|逆位/,
+      /正位|逆位/,
+      /正位|逆位/,
+    ]);
     // 位置名出现两处（牌面上的标签和牌意的标题），这里看牌意那一份
     await expect(
       result.locator(".tarot-lines").getByText("过去", { exact: true }),
@@ -165,9 +244,18 @@ test.describe("塔罗占卜", () => {
     isMobile,
   }) => {
     await page.goto("/tarot");
-    await page.getByRole("button", { name: "洗牌", exact: true }).click();
+    await page.getByRole("button", { name: "开始洗牌", exact: true }).click();
     const fan = page.getByRole("group", { name: /牌堆/ });
     await expect(fan).toBeVisible();
+
+    await pickCard(page, 2);
+    await expect(
+      fan.getByRole("button", { name: "第 3 张，已选" }),
+    ).toBeDisabled();
+    await page.getByRole("button", { name: "撤回上一张" }).click();
+    await expect(
+      fan.getByRole("button", { name: "第 3 张", exact: true }),
+    ).toBeEnabled();
 
     if (isMobile) {
       // 牌堆在自己的滚动条里横向滚动，页面本身不横向滚动（翻牌后牌堆就卸载了，所以趁现在量）
@@ -178,6 +266,14 @@ test.describe("塔罗占卜", () => {
       }));
       expect(metrics.scroll).toBeGreaterThan(metrics.client);
       await expectNoHorizontalOverflow(page);
+    } else {
+      // 平板和 200% 缩放附近的宽度仍保留自己的横滚，不把牌堆硬裁掉。
+      for (const width of [768, 1024]) {
+        await page.setViewportSize({ width, height: 1000 });
+        const scroller = page.locator(".tarot-fan-scroller");
+        await expect(scroller).toHaveCSS("overflow-x", "auto");
+        await expectNoHorizontalOverflow(page);
+      }
     }
 
     await expect(
@@ -194,5 +290,45 @@ test.describe("塔罗占卜", () => {
     await expect(result.locator(".tarot-card[data-flipped]")).toHaveCount(1);
     await expect(page.getByRole("button", { name: "再占一次" })).toBeVisible();
     await expectNoHorizontalOverflow(page);
+  });
+
+  test("减少动态与键盘：方向键选牌、即时翻开，结果仍可读", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/tarot");
+    const hero = page.locator("[data-slot='tarot-hero']");
+    await expect(hero).toHaveAttribute("data-animated", "false");
+    await expect
+      .poll(() =>
+        hero.evaluate(
+          (element) => element.getAnimations({ subtree: true }).length,
+        ),
+      )
+      .toBe(0);
+    await page.getByRole("button", { name: "开始洗牌", exact: true }).click();
+
+    const fan = page.getByRole("group", { name: /牌堆/ });
+    const first = fan.getByRole("button", { name: "第 1 张", exact: true });
+    await expect(first).toBeFocused();
+    await first.press("ArrowRight");
+    const second = fan.getByRole("button", { name: "第 2 张", exact: true });
+    await expect(second).toBeFocused();
+    await second.press("Enter");
+    await expect(
+      fan.getByRole("button", { name: "第 2 张，已选", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+
+    await page.getByRole("button", { name: "翻牌", exact: true }).click();
+    const result = page.locator("[data-slot='tarot-reading']").first();
+    const cards = result.locator(".tarot-card[data-flipped]");
+    await expect(cards).toHaveCount(1);
+    const durations = await cards
+      .locator(".tarot-card-inner")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => getComputedStyle(node).transitionDuration),
+      );
+    for (const duration of durations) {
+      expect(Number.parseFloat(duration)).toBeLessThanOrEqual(0.01);
+    }
+    await expectNoAxeViolations(page);
   });
 });

@@ -4,9 +4,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "cn";
 import { ApiError, GENERIC_ERROR_MESSAGE } from "@/lib/api-error";
 import { apiGet, apiSend } from "@/lib/client-api";
 import type { TarotReadingData, TarotReadingResponse } from "@/lib/api-types";
+import styles from "./tarot-ritual.module.css";
 
 /** 每隔几秒看一次写好没有；最多看几次（约两分钟），之后让页面自己刷新。 */
 const POLL_EVERY_MS = 4000;
@@ -76,12 +78,25 @@ export function TarotAiPanel({ reading, aiEnabled }: TarotAiPanelProps) {
 
   if (status === "ready" && text) {
     return (
-      <figure className="mx-auto max-w-2xl">
-        <blockquote className="border-l-2 border-pink/40 pl-4 text-sm leading-7 text-foreground">
+      <figure className={cn("mx-auto max-w-2xl", styles.aiFigure)}>
+        <p role="status" className="sr-only">
+          AI 解读已写好。
+        </p>
+        <blockquote
+          className={cn(
+            "border-l-2 border-pink/40 pl-4 text-sm leading-7 text-foreground",
+            styles.aiBlockquote,
+          )}
+        >
           {text}
         </blockquote>
         {writtenAt && (
-          <figcaption className="mt-2 pl-4 text-xs text-muted-foreground">
+          <figcaption
+            className={cn(
+              "mt-2 pl-4 text-xs text-muted-foreground",
+              styles.aiMeta,
+            )}
+          >
             {writtenAt} 写好
           </figcaption>
         )}
@@ -91,7 +106,7 @@ export function TarotAiPanel({ reading, aiEnabled }: TarotAiPanelProps) {
 
   if (status === "pending") {
     return (
-      <div className="mx-auto max-w-2xl" role="status">
+      <div className={cn("mx-auto max-w-2xl", styles.aiPending)} role="status">
         <div className="tarot-ai-skeleton" aria-hidden="true">
           <span />
           <span />

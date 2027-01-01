@@ -97,7 +97,7 @@ describe("TarotAiPanel", () => {
 
     await poll();
     expect(seen).toHaveLength(2);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("AI 解读已写好");
     expect(screen.getByText("模型写的一段解读。")).toBeTruthy();
     expect(screen.getByText(/2026-12-30 20:31 写好/)).toBeTruthy();
     expect(refresh).toHaveBeenCalledTimes(1);

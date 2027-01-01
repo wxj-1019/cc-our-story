@@ -1,29 +1,18 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
-import {
-  ArrowRight,
-  CalendarDays,
-  Layers,
-  Sparkles,
-  TrendingUp,
-} from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
+import { ArrowRight, Layers, Sparkles, TrendingUp } from "lucide-react";
 import { WeatherCardRainLayer } from "@/features/weather/weather-card-rain-layer";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { StatPill } from "@/components/ui/stat-pill";
 import { cn } from "cn";
 import type { TarotPage } from "@/lib/api-types";
 import { dotted } from "@/lib/format";
 import { TarotDrawPanel } from "./tarot-draw-panel";
+import { TarotHero } from "./tarot-hero";
 import { TarotReadingView } from "./tarot-reading-view";
+import styles from "./tarot-ritual.module.css";
 
 type TarotPageViewProps = {
   data: TarotPage;
@@ -52,21 +41,10 @@ export function arcanaName(arcana: string): string {
 /** 塔罗占卜：牌桌、统计、两个人抽过的牌。抽牌要 JavaScript；抽过的记录和牌义不靠它也读得到。 */
 export function TarotPageView({ data }: TarotPageViewProps) {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-      <PageHeader
-        kicker="TAROT"
-        title="塔罗占卜"
-        description="带着一个问题抽几张牌，把心里的头绪照出来。"
-      >
-        {data.totalReadings > 0 && (
-          <StatPill icon={Layers}>{`共 ${data.totalReadings} 次`}</StatPill>
-        )}
-        {data.todayReadings > 0 && (
-          <StatPill
-            icon={CalendarDays}
-          >{`今天 ${data.todayReadings} 次`}</StatPill>
-        )}
-      </PageHeader>
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+      <TarotHero
+        todayStatus={data.totalReadings > 0 ? data.todayStatus : undefined}
+      />
 
       <noscript>
         <p className="noscript-note mt-6 rounded-xl">
@@ -74,16 +52,13 @@ export function TarotPageView({ data }: TarotPageViewProps) {
         </p>
       </noscript>
 
-      <Card className="tarot-table mt-8" data-js-only="">
-        <CardHeader className="text-center">
-          <CardTitle className="font-serif text-lg">抽一张</CardTitle>
-          <CardDescription>
-            牌面只是一面镜子，帮你看清此刻的心绪；怎么选，仍在你们手里。
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <TarotDrawPanel spreads={data.spreads} aiEnabled={data.aiEnabled} />
-        </CardContent>
+      <Card
+        id="tarot-ritual"
+        className={cn("tarot-table mt-8", styles.table)}
+        data-js-only=""
+        aria-labelledby="tarot-stage-title"
+      >
+        <TarotDrawPanel spreads={data.spreads} aiEnabled={data.aiEnabled} />
         <WeatherCardRainLayer />
       </Card>
 
@@ -92,17 +67,11 @@ export function TarotPageView({ data }: TarotPageViewProps) {
           <h2 id="tarot-stats-title" className="sr-only">
             统计
           </h2>
-          <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <dl className={styles.statsGrid}>
             <Stat
               icon={<Layers className="size-4" aria-hidden="true" />}
               label="一共抽了"
               value={data.totalReadings}
-              unit="次"
-            />
-            <Stat
-              icon={<CalendarDays className="size-4" aria-hidden="true" />}
-              label="今天抽了"
-              value={data.todayReadings}
               unit="次"
             />
             <Stat
@@ -137,17 +106,26 @@ export function TarotPageView({ data }: TarotPageViewProps) {
           }
         />
         {data.history.length === 0 ? (
-          <p className="rounded-3xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
-            还没有抽过牌。洗一副，看看第一张是什么。
-          </p>
+          <EmptyState
+            icon={Sparkles}
+            title="还没有抽过牌"
+            description="洗一副，看看第一张是什么。"
+            className={styles.emptyHistory}
+          />
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {data.history.map((reading) => (
-              <li key={reading.id}>
+          <ul className={styles.historyGrid}>
+            {data.history.map((reading, index) => (
+              <li
+                key={reading.id}
+                className={styles.historyItem}
+                style={
+                  { "--history-index": Math.min(index, 7) } as CSSProperties
+                }
+              >
                 <Link
                   href={`/tarot/readings/${reading.id}`}
                   prefetch={false}
-                  className="group flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-card-sm transition-shadow hover:shadow-card-md"
+                  className={cn("group bg-card", styles.historyCard)}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     <span className="font-medium text-pink-dark">
@@ -162,13 +140,14 @@ export function TarotPageView({ data }: TarotPageViewProps) {
                     compact
                     className="flex-1"
                   />
-                  <span className="inline-flex items-center gap-1 text-xs text-pink-dark">
-                    看牌意
+                  <span className={styles.historyAction}>
+                    看牌意与解读
                     <ArrowRight
-                      className="size-3.5 transition-transform group-hover:translate-x-0.5"
+                      className={cn("size-3.5", styles.historyArrow)}
                       aria-hidden="true"
                     />
                   </span>
+                  <WeatherCardRainLayer />
                 </Link>
               </li>
             ))}
@@ -201,7 +180,7 @@ function Stat({
   note?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-card px-4 py-5 shadow-card-sm">
+    <div className={cn("border border-border bg-card", styles.statCard)}>
       <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         {icon}
         {label}
@@ -209,7 +188,9 @@ function Stat({
       <dd
         className={cn(
           "mt-2 font-serif leading-tight",
-          text ? "text-base sm:text-lg" : "text-3xl leading-none tabular-nums",
+          text
+            ? cn("text-base sm:text-lg", styles.statValueText)
+            : "text-3xl leading-none tabular-nums",
         )}
       >
         {text ?? value}

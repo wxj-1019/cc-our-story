@@ -7,15 +7,25 @@ vi.mock("next/navigation", () => ({ useRouter: vi.fn() }));
 
 describe("TarotPageView", () => {
   it("页头、牌桌、统计和历史；抽牌要 JavaScript 的提示也给到", () => {
-    render(<TarotPageView data={tarotPage({ todayReadings: 1 })} />);
+    render(
+      <TarotPageView
+        data={tarotPage({ todayReadings: 1, todayStatus: "今日已抽「星星」" })}
+      />,
+    );
 
     expect(
       screen.getByRole("heading", { level: 1, name: "塔罗占卜" }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "洗牌" })).toBeTruthy();
-    expect(screen.getByText("共 2 次")).toBeTruthy();
-    expect(screen.getByText("今天 1 次")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "静心提问" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "开始洗牌" })).toBeTruthy();
+    expect(screen.getByText("今日已抽「星星」")).toBeTruthy();
+    expect(screen.queryByText("今天 1 次")).toBeNull();
+    expect(screen.queryByText("今天抽了")).toBeNull();
     expect(screen.getByRole("heading", { name: "我们抽过的牌" })).toBeTruthy();
+    expect(document.querySelector("[data-slot='tarot-hero']")).not.toBeNull();
+    expect(document.querySelector("#tarot-ritual")).not.toBeNull();
     expect(document.querySelector("noscript")).not.toBeNull();
   });
 
@@ -31,6 +41,8 @@ describe("TarotPageView", () => {
     expect(links[0]).toHaveTextContent("时间之流");
     expect(links[0]).toHaveTextContent("男主 · 2026.12.30");
     expect(links[0]).toHaveTextContent("「新的一年，我们的关系会怎么走？」");
+    expect(links[0]).toHaveTextContent("愚者 · 正位");
+    expect(links[0]).toHaveTextContent("星星 · 逆位");
     expect(links[1]).toHaveTextContent("一牌");
     expect(links[0]!.querySelectorAll(".tarot-card")).toHaveLength(3);
     expect(links[1]!.querySelectorAll(".tarot-card")).toHaveLength(1);
@@ -51,6 +63,7 @@ describe("TarotPageView", () => {
     );
     expect(screen.queryByText("一共抽了")).toBeNull();
     expect(screen.getByText(/还没有抽过牌/)).toBeTruthy();
+    expect(document.querySelector(".empty-state")).not.toBeNull();
     expect(
       screen.queryByRole("navigation", { name: "翻看占卜记录" }),
     ).toBeNull();
