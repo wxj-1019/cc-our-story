@@ -263,6 +263,8 @@ describe("部署与分组切换", () => {
       );
     }
     for (const name of [
+      "icon-16.png",
+      "icon-32.png",
       "icon-180.png",
       "icon-192.png",
       "icon-512.png",
@@ -286,6 +288,13 @@ describe("部署与分组切换", () => {
         ),
       ).toBe(true);
     }
+    expect(
+      readFileSync(path.join(frontend, "src", "app", "favicon.ico")).equals(
+        readFileSync(
+          path.join(root, "src", "OurStory.Web", "wwwroot", "favicon.ico"),
+        ),
+      ),
+    ).toBe(true);
   });
 
   it("Compose 传公开源，Next 不健康时仍能创建网关回退，文档用重建而不是 restart", () => {

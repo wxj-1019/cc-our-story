@@ -1,4 +1,4 @@
-// 从印章的字形路径生成标签页图标和应用图标：纸色底 + 玫红朱文印，和顶栏里的印章是同一份路径。
+// 从「山水相依」原创几何生成标签页图标和应用图标，和顶栏里的印章共用 brand-mark.ts。
 //
 // 用法（在 frontend/ 下；需要 Playwright 的 Chromium：npx playwright install chromium）
 //     node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/brand/make-icons.mjs [--preview <目录>]
@@ -14,9 +14,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import {
-  JUN_PATH,
-  XIN_PATH,
-} from "../../src/components/layout/brand-seal-paths.ts";
+  BRAND_FOOT_PATH,
+  BRAND_MIST_PATH,
+  BRAND_MOUNTAIN_PATH,
+  BRAND_RIVER_PATH,
+  BRAND_SUN,
+} from "../../src/components/layout/brand-mark.ts";
 
 const FRONTEND = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -35,30 +38,33 @@ const BACKEND_ICONS = path.join(
 );
 const PAPER = "#fffaf8";
 const ROSE = "#b64f6b";
+const GOLD = "#c59a52";
+const BLUE = "#6f8fa8";
 
-// 印章本体：印框 + 上下两个字。数字和 brand-seal.tsx 一致；bold 用于 32px 以下，把线条加粗才看得见。
-function seal({ bold = false } = {}) {
-  const frame = bold ? 84 : 58;
-  const weight = bold ? 34 : 16;
-  const glyph = (d, x, y) =>
-    `<path d="${d}" transform="translate(500 ${y}) scale(0.7 0.518) translate(${x})"/>`;
+// 印章本体：圆角印框 + 山脊、河流、雾气与暖日。几何与 brand-seal.tsx 共用；
+// 小尺寸只调整线宽，保留河流与山脊之间的留白。
+function seal({ stroke = 54, frame = 46 } = {}) {
+  const river = Math.round((stroke * 48) / 54);
+  const mist = Math.round((stroke * 28) / 54);
+  const foot = Math.round((stroke * 34) / 54);
   return (
-    `<rect x="30" y="30" width="940" height="940" rx="140" fill="none" stroke="${ROSE}" stroke-width="${frame}"/>` +
-    `<g fill="${ROSE}" stroke="${ROSE}" stroke-width="${weight}" stroke-linejoin="round" paint-order="stroke fill">` +
-    glyph(XIN_PATH, "-500 -446", 265) +
-    glyph(JUN_PATH, "-506 -457", 735) +
-    "</g>"
+    `<rect x="58" y="58" width="884" height="884" rx="236" fill="none" stroke="${ROSE}" stroke-width="${frame}"/>` +
+    `<circle cx="${BRAND_SUN.cx}" cy="${BRAND_SUN.cy}" r="${BRAND_SUN.r}" fill="${GOLD}"/>` +
+    `<path d="${BRAND_MOUNTAIN_PATH}" fill="none" stroke="${ROSE}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="${BRAND_MIST_PATH}" fill="none" stroke="${ROSE}" stroke-width="${mist}" stroke-linecap="round" opacity=".35"/>` +
+    `<path d="${BRAND_RIVER_PATH}" fill="none" stroke="${BLUE}" stroke-width="${river}" stroke-linecap="round"/>` +
+    `<path d="${BRAND_FOOT_PATH}" fill="none" stroke="${ROSE}" stroke-width="${foot}" stroke-linecap="round" opacity=".65"/>`
   );
 }
 
 // kind: "tile" = 圆角纸色底、四角透明；"full" = 满底方形。rough 给印章边缘一点手工刻痕，只在大幅图标上看得出。
-function pageHtml(size, { kind, scale, bold = false, rough = false }) {
+function pageHtml(size, { kind, scale, rough = false, ...sealOptions }) {
   const shape =
     kind === "full"
       ? `<rect width="1000" height="1000" fill="${PAPER}"/>`
       : `<rect width="1000" height="1000" rx="262" fill="${PAPER}"/>`;
   const filter = rough
-    ? `<filter id="carved" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.016 0.024" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/></filter>`
+    ? `<filter id="carved" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.016 0.024" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="8" xChannelSelector="R" yChannelSelector="G"/></filter>`
     : "";
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;background:transparent;width:${size}px;height:${size}px;overflow:hidden}
@@ -66,7 +72,7 @@ svg{display:block}
 </style></head><body>
 <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1000 1000">
 <defs>${filter}</defs>${shape}
-<g ${rough ? 'filter="url(#carved)"' : ""} transform="translate(${500 - 500 * scale} ${500 - 500 * scale}) scale(${scale})">${seal({ bold })}</g>
+<g ${rough ? 'filter="url(#carved)"' : ""} transform="translate(${500 - 500 * scale} ${500 - 500 * scale}) scale(${scale})">${seal(sealOptions)}</g>
 </svg></body></html>`;
 }
 
@@ -104,12 +110,12 @@ function ico(entries) {
 const tile = (scale, extra = {}) => ({ kind: "tile", scale, ...extra });
 const full = (scale, extra = {}) => ({ kind: "full", scale, ...extra });
 const targets = [
-  ["icon-512.png", 512, tile(0.78, { rough: true })],
-  ["icon-192.png", 192, tile(0.78, { rough: true })],
-  ["icon-180.png", 180, full(0.66, { rough: true })],
-  ["icon-maskable-512.png", 512, full(0.66, { rough: true })],
-  ["icon-32.png", 32, tile(0.9, { bold: true })],
-  ["icon-16.png", 16, tile(0.94, { bold: true })],
+  ["icon-512.png", 512, tile(0.8, { rough: true })],
+  ["icon-192.png", 192, tile(0.8, { rough: true })],
+  ["icon-180.png", 180, full(0.8, { rough: true })],
+  ["icon-maskable-512.png", 512, full(0.63, { rough: true })],
+  ["icon-32.png", 32, tile(0.92, { stroke: 64, frame: 58 })],
+  ["icon-16.png", 16, tile(0.9, { stroke: 82, frame: 72 })],
 ];
 
 const previewIndex = process.argv.indexOf("--preview");
@@ -137,7 +143,11 @@ try {
       await png(
         browser,
         size,
-        size <= 32 ? tile(0.9, { bold: true }) : tile(0.78),
+        size === 16
+          ? tile(0.9, { stroke: 82, frame: 72 })
+          : size === 32
+            ? tile(0.92, { stroke: 64, frame: 58 })
+            : tile(0.8),
       ),
     ]);
   }

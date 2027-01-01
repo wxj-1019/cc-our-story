@@ -4,49 +4,86 @@ import { render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Brand } from "./brand";
-import { JUN_PATH, XIN_PATH } from "./brand-seal-paths";
+import { BRAND_MOUNTAIN_PATH, BRAND_RIVER_PATH } from "./brand-mark";
 
 const read = (...parts: string[]) =>
   readFileSync(path.join(process.cwd(), ...parts));
 
 describe("Brand 站点入口", () => {
-  it("印章固定是「信珺」，不跟着站点名称变；右边是站点名称", () => {
+  it("标识固定是「信珺」，右边是站点名称；「山水相依」由山、水、暖日组成", () => {
     render(<Brand title="心与君" />);
     const brand = screen.getByRole("link", { name: /^信珺\s*心与君$/ });
     expect(brand).toHaveAttribute("href", "/");
-    // 名称就是看得见的文字，不另起 aria-label。
     expect(brand).not.toHaveAttribute("aria-label");
 
     render(<Brand title="随便改成什么都行" />);
-    const seals = document.querySelectorAll("svg[viewBox='0 0 1000 1000']");
+    const seals = document.querySelectorAll(
+      "svg[data-brand='landscape'][viewBox='0 0 1000 1000']",
+    );
     expect(seals).toHaveLength(2);
     for (const seal of seals) {
       expect(seal).toHaveAttribute("aria-hidden", "true");
-      expect(seal.querySelectorAll("path")).toHaveLength(2);
+      expect(seal).toHaveAttribute("focusable", "false");
+      expect(seal.querySelectorAll("path")).toHaveLength(4);
+      expect(seal.querySelectorAll("circle")).toHaveLength(1);
     }
   });
 
-  it("印章是内联矢量图：印框 + 两个字形路径，颜色跟 currentColor，不依赖字体或外部资源", () => {
+  it("山水相依是原创内联矢量：印框、山脊、河流、雾气与暖日，主色跟 currentColor", () => {
     const { container } = render(<Brand title="心与君" />);
-    const seal = container.querySelector("svg[viewBox='0 0 1000 1000']");
+    const seal = container.querySelector("svg[data-brand='landscape']");
     const frame = seal?.querySelector("rect");
+    expect(frame).toHaveAttribute("x", "58");
+    expect(frame).toHaveAttribute("width", "884");
+    expect(frame).toHaveAttribute("rx", "236");
     expect(frame).toHaveAttribute("stroke", "currentColor");
+    expect(frame).toHaveAttribute("stroke-width", "var(--seal-frame, 46)");
     expect(frame).toHaveAttribute("fill", "none");
-    const paths = [...(seal?.querySelectorAll("path") ?? [])];
-    expect(paths.map((p) => p.getAttribute("d"))).toEqual([XIN_PATH, JUN_PATH]);
-    // 两个字形各自落在印面的上半和下半。
-    expect(paths[0].getAttribute("transform")).toContain("translate(500 265)");
-    expect(paths[1].getAttribute("transform")).toContain("translate(500 735");
+
+    const sun = seal?.querySelector("circle");
+    expect(sun).toHaveAttribute("cx", "664");
+    expect(sun).toHaveAttribute("cy", "276");
+    expect(sun).toHaveAttribute("r", "76");
+    expect(sun).toHaveAttribute("fill", "var(--brand-sun)");
+
+    const mountain = seal?.querySelector("[data-part='mountain']");
+    expect(mountain).toHaveAttribute("d", BRAND_MOUNTAIN_PATH);
+    expect(mountain).toHaveAttribute("fill", "none");
+    expect(mountain).toHaveAttribute("stroke", "currentColor");
+    expect(mountain).toHaveAttribute("stroke-width", "54");
+    expect(mountain).toHaveAttribute("stroke-linecap", "round");
+    expect(mountain).toHaveAttribute("stroke-linejoin", "round");
+
+    const river = seal?.querySelector("[data-part='river']");
+    expect(river).toHaveAttribute("d", BRAND_RIVER_PATH);
+    expect(river).toHaveAttribute("fill", "none");
+    expect(river).toHaveAttribute("stroke", "var(--brand-river)");
+    expect(river).toHaveAttribute("stroke-width", "48");
+    expect(river).toHaveAttribute("stroke-linecap", "round");
+    expect(seal?.querySelector("[data-part='mist']")).toHaveAttribute(
+      "opacity",
+      ".35",
+    );
     expect(seal?.querySelector("text, image, use")).toBeNull();
   });
 
-  it("没有 JavaScript 时，静态标记里印章和站点名称都在", () => {
+  it("没有 JavaScript 时，静态标记里山水与站点名称都在", () => {
     const html = renderToStaticMarkup(<Brand title="心与君" />);
     expect(html).toContain('viewBox="0 0 1000 1000"');
-    expect(html).toContain(XIN_PATH.slice(0, 40));
-    expect(html).toContain(JUN_PATH.slice(0, 40));
+    expect(html).toContain(BRAND_MOUNTAIN_PATH);
+    expect(html).toContain(BRAND_RIVER_PATH);
     expect(html).toContain("信珺");
     expect(html).toContain("心与君");
+  });
+
+  it("图标生成器与页面共用同一组山水几何，不再各自维护字形", () => {
+    const generator = read("scripts", "brand", "make-icons.mjs").toString(
+      "utf8",
+    );
+    expect(generator).toContain("brand-mark.ts");
+    expect(generator).toContain("BRAND_MOUNTAIN_PATH");
+    expect(generator).toContain("BRAND_RIVER_PATH");
+    expect(generator).not.toContain("brand-seal-paths.ts");
   });
 
   it("标签页和应用图标文件齐全，和多尺寸 favicon 一起由 scripts/brand/make-icons.mjs 生成", () => {
