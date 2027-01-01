@@ -53,6 +53,8 @@ export function SiteShell({
   const couple = !bootstrap.site.personalMode;
   const items = [
     { href: "/", label: "首页", icon: House },
+    // 塔罗占卜排在第二位（2027-01-02 站长指定）；手机底栏那四个固定入口不在这里，另见 coreItems。
+    { href: "/tarot", label: "塔罗占卜", icon: Sparkles },
     { href: "/moments", label: "点点滴滴", icon: Camera },
     { href: "/album", label: "照片墙", icon: ImageIcon },
     { href: "/anniversaries", label: "纪念日", icon: CalendarHeart },
@@ -60,7 +62,6 @@ export function SiteShell({
       ? [{ href: "/cycles", label: "花信如期", icon: CalendarDays }]
       : []),
     ...(couple ? [{ href: "/shop", label: "心意商城", icon: Store }] : []),
-    { href: "/tarot", label: "塔罗占卜", icon: Sparkles },
     { href: "/review", label: "年度回顾", icon: History },
   ];
   const coreItems = items.filter(({ href }) =>

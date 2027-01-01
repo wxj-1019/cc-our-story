@@ -191,10 +191,10 @@ test.describe("禁用 JavaScript", () => {
     await expect(nav).toBeVisible();
     for (const [label, href] of [
       ["首页", "/"],
+      ["塔罗占卜", "/tarot"],
       ["点点滴滴", "/moments"],
       ["照片墙", "/album"],
       ["纪念日", "/anniversaries"],
-      ["塔罗占卜", "/tarot"],
       ["年度回顾", "/review"],
     ]) {
       await expect(nav.getByRole("link", { name: label })).toHaveAttribute(

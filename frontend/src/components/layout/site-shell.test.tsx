@@ -20,10 +20,10 @@ const coupleOnly = [
 ] as const;
 const shared = [
   ["首页", "/"],
+  ["塔罗占卜", "/tarot"],
   ["点点滴滴", "/moments"],
   ["照片墙", "/album"],
   ["纪念日", "/anniversaries"],
-  ["塔罗占卜", "/tarot"],
   ["年度回顾", "/review"],
 ] as const;
 
@@ -73,12 +73,12 @@ describe("SiteShell 导航", () => {
         .map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual([
       ["首页", "/"],
+      ["塔罗占卜", "/tarot"],
       ["点点滴滴", "/moments"],
       ["照片墙", "/album"],
       ["纪念日", "/anniversaries"],
       ["花信如期", "/cycles"],
       ["心意商城", "/shop"],
-      ["塔罗占卜", "/tarot"],
       ["年度回顾", "/review"],
     ]);
   });

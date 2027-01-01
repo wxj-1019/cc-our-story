@@ -118,16 +118,16 @@ test("导航里没有情侣栏目", async ({ page }) => {
         name: "移动站内导航",
       });
 
-  // 塔罗占卜在个人模式下也保留（只隐藏情侣牌阵），排在年度回顾前面。
+  // 塔罗占卜在个人模式下也保留（只隐藏情侣牌阵），和双人模式一样排在首页后面。
   const hrefs = await navigation
     .getByRole("link")
     .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
   expect(hrefs).toEqual([
     "/",
+    "/tarot",
     "/moments",
     "/album",
     "/anniversaries",
-    "/tarot",
     "/review",
   ]);
 });
