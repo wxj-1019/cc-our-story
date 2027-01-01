@@ -1,8 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { Dices, Shuffle, Sparkles, Undo2 } from "lucide-react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from "react";
+import { Dices, Shuffle, Sparkles, Undo2, WandSparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,6 +24,7 @@ import type {
 import { TarotCard } from "./tarot-card";
 import { TarotFan } from "./tarot-fan";
 import { TarotReadingView } from "./tarot-reading-view";
+import { RitualAtmosphere } from "./tarot-ritual-atmosphere";
 import styles from "./tarot-ritual.module.css";
 
 /** 问题最多写多少字（和后端一致）。 */
@@ -36,18 +43,53 @@ const STAGES = [
   { key: "result", number: "03", label: "翻牌解读" },
 ] as const;
 
+/** 牌阵对应的星位图：单星环或三星连线，只作装饰，不参与 radio 的可访问名称。 */
+function SpreadGlyph({ count }: { count: number }) {
+  const single = count === 1;
+  return (
+    <span className={styles.spreadGlyph} data-spread-glyph aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none">
+        {single ? (
+          <circle cx="32" cy="32" r="15" className={styles.spreadGlyphLine} />
+        ) : (
+          <path d="M14 44 32 20 50 44Z" className={styles.spreadGlyphLine} />
+        )}
+        {(single
+          ? [[32, 32]]
+          : [
+              [14, 44],
+              [32, 20],
+              [50, 44],
+            ]
+        ).map(([cx, cy]) => (
+          <circle
+            key={`${cx}-${cy}`}
+            cx={cx}
+            cy={cy}
+            r="5"
+            className={styles.spreadGlyphStar}
+          />
+        ))}
+      </svg>
+    </span>
+  );
+}
+
 /** 牌桌自己的标题与进度；三个阶段共用，切换时不再卸掉一整层纸面。 */
 function StageHeader({ stage }: { stage: Stage }) {
   const copy = {
     ask: {
+      kicker: "QUESTION RITUAL",
       title: "静心提问",
       description: "不用把问题想得周全，先让心静下来。",
     },
     pick: {
+      kicker: "CARD SELECTION",
       title: "凭直觉选牌",
       description: "不必分析牌背，凭第一感觉选就好。",
     },
     result: {
+      kicker: "REVELATION",
       title: "此刻的牌面",
       description: "把牌面当作此刻的一面镜子，慢慢看，不急着下结论。",
     },
@@ -70,6 +112,9 @@ function StageHeader({ stage }: { stage: Stage }) {
           </li>
         ))}
       </ol>
+      <p className={styles.stageKicker} data-stage-kicker aria-hidden="true">
+        {copy.kicker}
+      </p>
       <h2 id="tarot-stage-title" className={styles.stageTitle}>
         {copy.title}
       </h2>
@@ -88,6 +133,7 @@ export function TarotDrawPanel({ spreads, aiEnabled }: TarotDrawPanelProps) {
   const router = useRouter();
   const resultRef = useRef<HTMLDivElement>(null);
   const questionRef = useRef<HTMLTextAreaElement>(null);
+  const focusAfterReset = useRef(false);
   const [stage, setStage] = useState<Stage>("ask");
   const [question, setQuestion] = useState("");
   const [spreadKey, setSpreadKey] = useState(spreads[0]?.key ?? "single");
@@ -103,14 +149,20 @@ export function TarotDrawPanel({ spreads, aiEnabled }: TarotDrawPanelProps) {
   const needed = spread?.positions.length ?? 1;
   const full = Boolean(shuffle) && picks.length >= needed;
 
+  useEffect(() => {
+    if (stage !== "ask" || !focusAfterReset.current) return;
+    focusAfterReset.current = false;
+    questionRef.current?.focus();
+  }, [stage]);
+
   function reset() {
+    focusAfterReset.current = true;
     setShuffle(null);
     setPicks([]);
     setReading(null);
     setSavedId(null);
     setFailure(null);
     setStage("ask");
-    requestAnimationFrame(() => questionRef.current?.focus());
   }
 
   async function shuffleCards(event?: FormEvent) {
@@ -400,7 +452,11 @@ export function TarotDrawPanel({ spreads, aiEnabled }: TarotDrawPanelProps) {
   return (
     <>
       <StageHeader stage="ask" />
-      <CardContent key={`content-${stage}`} className={styles.stageBody}>
+      <CardContent
+        key={`content-${stage}`}
+        className={`${styles.stageBody} ${styles.askStageBody}`}
+      >
+        <RitualAtmosphere />
         <form
           onSubmit={shuffleCards}
           aria-label="抽牌"
@@ -464,6 +520,7 @@ export function TarotDrawPanel({ spreads, aiEnabled }: TarotDrawPanelProps) {
                           {item.positions.length} 张
                         </span>
                       </span>
+                      <SpreadGlyph count={item.positions.length} />
                       <span className={styles.spreadPositions}>
                         {item.positions.join(" · ")}
                       </span>
@@ -496,7 +553,7 @@ export function TarotDrawPanel({ spreads, aiEnabled }: TarotDrawPanelProps) {
               disabled={busy !== null}
               aria-describedby="tarot-shuffle-hint"
             >
-              <Shuffle data-icon="inline-start" aria-hidden="true" />
+              <WandSparkles data-icon="inline-start" aria-hidden="true" />
               {busy === "shuffle" ? "洗牌中…" : "开始洗牌"}
             </Button>
             <p id="tarot-shuffle-hint" className={styles.submitHint}>

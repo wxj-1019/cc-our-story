@@ -65,8 +65,29 @@ beforeEach(() => {
 
 describe("TarotDrawPanel", () => {
   it("展示牌阵说明与当前将抽数量", async () => {
-    render(<TarotDrawPanel spreads={TAROT_SPREADS} aiEnabled={false} />);
+    const { container } = render(
+      <TarotDrawPanel spreads={TAROT_SPREADS} aiEnabled={false} />,
+    );
 
+    expect(
+      container.querySelector("[data-slot='tarot-ask-atmosphere']"),
+    ).not.toBeNull();
+    expect(container.querySelectorAll("[data-spread-glyph]")).toHaveLength(
+      TAROT_SPREADS.length,
+    );
+    expect(
+      container.querySelectorAll(
+        "[data-spread-glyph] a, [data-spread-glyph] button",
+      ),
+    ).toHaveLength(0);
+    expect(container.querySelector("[data-stage-kicker]")).toHaveTextContent(
+      "QUESTION RITUAL",
+    );
+    expect(
+      container
+        .querySelector("[data-stage-kicker]")
+        ?.getAttribute("aria-hidden"),
+    ).toBe("true");
     expect(
       screen.getAllByText("一个问题，一张牌，看看此刻的提示。").length,
     ).toBeGreaterThan(0);

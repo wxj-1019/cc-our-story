@@ -98,6 +98,15 @@ test.describe("塔罗占卜", () => {
       )
       .toBeGreaterThan(0);
 
+    const atmosphere = page.locator("[data-slot='tarot-ask-atmosphere']");
+    await expect(atmosphere).toHaveAttribute("data-animated", "true");
+    await expect(atmosphere.locator("[data-zodiac-tick]")).toHaveCount(12);
+    expect(
+      await atmosphere
+        .locator("[class*='zodiacDial']")
+        .evaluate((element) => getComputedStyle(element).animationName),
+    ).toContain("tarot-zodiac-turn");
+
     await page.getByRole("link", { name: "开始占卜" }).click();
     await expect(page).toHaveURL(/#tarot-ritual$/);
     await expect
@@ -126,6 +135,19 @@ test.describe("塔罗占卜", () => {
     );
     expect(loops.length).toBeGreaterThan(0);
     expect(loops.every((state) => state === "paused")).toBe(true);
+    await expect(atmosphere).toHaveAttribute("data-paused", "true");
+    const ritualLoops = await atmosphere.evaluate((element) =>
+      element
+        .getAnimations({ subtree: true })
+        .filter(
+          (animation) =>
+            animation.effect instanceof KeyframeEffect &&
+            animation.effect.getTiming().iterations === Infinity,
+        )
+        .map((animation) => animation.playState),
+    );
+    expect(ritualLoops.length).toBeGreaterThan(0);
+    expect(ritualLoops.every((state) => state === "paused")).toBe(true);
     await expect(hero.locator(".tarot-card[data-flipped]")).toHaveCount(3);
   });
 
@@ -300,6 +322,15 @@ test.describe("塔罗占卜", () => {
     await expect
       .poll(() =>
         hero.evaluate(
+          (element) => element.getAnimations({ subtree: true }).length,
+        ),
+      )
+      .toBe(0);
+    const atmosphere = page.locator("[data-slot='tarot-ask-atmosphere']");
+    await expect(atmosphere).toHaveAttribute("data-animated", "false");
+    await expect
+      .poll(() =>
+        atmosphere.evaluate(
           (element) => element.getAnimations({ subtree: true }).length,
         ),
       )
