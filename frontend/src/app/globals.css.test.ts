@@ -1462,6 +1462,20 @@ describe("天气场景本身（拟真细节与动效）", () => {
       '.weather-scene[data-paused="true"] .weather-scene-frame,',
     );
     expect(paused).toContain("animation-play-state: paused !important");
+    // 调色层是 frame 的直接子元素、不在内容层子树里，却带着 26s 的呼吸：
+    // 不单独列进这条规则，页面隐藏 / 滚出视口时它还在动（e2e admin-weather / weather 的暂停断言）。
+    const pauseStart = css.indexOf(
+      '.weather-scene[data-paused="true"] .weather-scene-frame,',
+    );
+    expect(pauseStart).toBeGreaterThanOrEqual(0);
+    const pauseSelectors = css.slice(pauseStart, css.indexOf("{", pauseStart));
+    for (const selector of [
+      '.weather-scene[data-paused="true"] .weather-grade,',
+      '.weather-scene[data-paused="true"] .weather-grade::before,',
+      '.weather-scene[data-paused="true"] .weather-grade::after,',
+    ]) {
+      expect(pauseSelectors).toContain(selector);
+    }
   });
 });
 
