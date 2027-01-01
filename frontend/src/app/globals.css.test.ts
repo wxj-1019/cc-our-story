@@ -2758,8 +2758,9 @@ describe("天气落到内容上：闪电同步、雪檐、页头滴水、底栏�
   it("表面光边：卡片 / 页头 / 底栏接闪电与晨昏 / 月光，小胶囊只接闪电，hero 接侧光", () => {
     const glass = '.site-weather-content :where([data-slot="card"])';
     const card = mergedDeclarations(glass).get("box-shadow");
+    // 最后那层是可点卡片悬停 / 聚焦时的环境影（见「微交互细节」），默认透明。
     expect(card).toBe(
-      "var(--weather-lightning-light), var(--weather-sun-rim), var(--weather-specular), var(--weather-surface-shadow)",
+      "var(--weather-lightning-light), var(--weather-sun-rim), var(--weather-specular), var(--weather-surface-shadow), var(--surface-lift, 0 0 0 rgb(0 0 0 / 0))",
     );
     expect(
       mergedDeclarations(".weather-stage .weather-card").get("box-shadow"),
@@ -7655,5 +7656,144 @@ describe("页头与原生下拉框（2027-01-01 UI/UX 第二轮）", () => {
     expect(image).toContain("%239a8f91");
     // 只加背景图，不改底色：各处自己的 bg-* 继续生效。
     expect(decl.has("background-color")).toBe(false);
+  });
+});
+
+describe("微交互细节（2027-01-02 动效一轮）", () => {
+  /** 这段样式是否落在最近的一个「允许动效」媒体块里：顶层块的结束是顶格的 }，媒体块的开头在其后。 */
+  function inNoPreference(needle: string) {
+    const at = css.indexOf(needle);
+    expect(at, `样式里找不到「${needle}」`).toBeGreaterThan(0);
+    const before = css.slice(0, at);
+    return (
+      before.lastIndexOf("@media (prefers-reduced-motion: no-preference)") >
+      before.lastIndexOf("\n}\n")
+    );
+  }
+
+  it("统一的时间感：transition-* 工具类默认 200ms 标准缓动，另有 out-soft / out-expo 两档，导航呼吸是 1.2s", () => {
+    expect(css).toContain("--default-transition-duration: 200ms;");
+    expect(css).toContain(
+      "--default-transition-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);",
+    );
+    expect(css).toContain(
+      "--ease-standard: cubic-bezier(0.22, 0.61, 0.36, 1);",
+    );
+    expect(css).toContain("--ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);");
+    expect(css).toContain("--ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);");
+    expect(css).toContain(
+      "--animate-nav-pulse: nav-pulse 1.2s ease-in-out infinite;",
+    );
+    expect(blockAfter("@keyframes nav-pulse")).toContain("opacity: 0.45");
+  });
+
+  it("按钮按住的那一刻过渡缩短到 110ms；带 aria-haspopup 的和禁用的不在此列", () => {
+    const needle = ':where([data-slot="button"]):active';
+    expect(inNoPreference(needle)).toBe(true);
+    const rule = blockAfter(needle);
+    expect(rule).toContain("transition-duration: 110ms");
+    const head = css.slice(
+      css.indexOf(needle),
+      css.indexOf("{", css.indexOf(needle)),
+    );
+    for (const excluded of [
+      ":disabled",
+      "[aria-disabled=",
+      "[aria-haspopup]",
+    ]) {
+      expect(head).toContain(excluded);
+    }
+  });
+
+  it("可点的卡片：过渡里带上 translate（抬起来才是滑的），抬起只在允许动效且有精确指针时，环境影走 --surface-lift", () => {
+    const card = '.site-weather-content main :where(a[class*="shadow-card"])';
+    const transition = mergedDeclarations(card).get("transition") ?? "";
+    expect(transition).toMatch(/transform\s+0\.3s\s+var\(--ease-standard\)/);
+    expect(transition).toMatch(/translate\s+0\.3s\s+var\(--ease-standard\)/);
+    expect(transition).toMatch(/box-shadow\s+0\.3s\s+var\(--ease-standard\)/);
+    expect(
+      inNoPreference(
+        '.site-weather-content main :where(a[class*="shadow-card"]:focus-visible)',
+      ),
+    ).toBe(true);
+    expect(
+      css.match(
+        /@media \(hover: hover\) and \(prefers-reduced-motion: no-preference\) \{\s*\.site-weather-content main :where\(a\[class\*="shadow-card"\]:hover\) \{\s*translate: 0 -2px;/,
+      ),
+    ).not.toBeNull();
+    // 环境影在 reduce 下也保留（纯颜色变化），触屏上被点过的 :hover 不粘住。
+    const lift =
+      '.site-weather-content main :where(a[class*="shadow-card"]:focus-visible),\n.site-weather-content main :where(a[class*="shadow-card"]:hover)';
+    expect(blockAfter(lift)).toContain("--surface-lift: light-dark(");
+    expect(css).toMatch(
+      /@media \(hover: none\) \{[\s\S]{0,200}--surface-lift: 0 0 0 rgb\(0 0 0 \/ 0\);/,
+    );
+    // 天气表面规则把这个变量接在卡片阴影的最后，默认透明。
+    expect(css).toContain(
+      "var(--weather-specular), var(--weather-surface-shadow),\n      var(--surface-lift, 0 0 0 rgb(0 0 0 / 0));",
+    );
+  });
+
+  it("软导航落位只动 transform：page-enter 在 no-preference 下，关键帧里没有不透明度", () => {
+    const needle = ".page-enter > *";
+    expect(inNoPreference(needle)).toBe(true);
+    expect(blockAfter(needle)).toContain(
+      "animation: page-enter 0.32s var(--ease-out-soft) both",
+    );
+    const frames = blockAfter("@keyframes page-enter");
+    expect(frames).toContain("transform: translateY(6px)");
+    expect(frames).not.toContain("opacity");
+  });
+
+  it("主题交叉淡化用 280ms 标准缓动", () => {
+    const needle = "::view-transition-old(root),";
+    expect(inNoPreference(needle)).toBe(true);
+    const block = blockAfter("::view-transition-new(root)");
+    expect(block).toContain("animation-duration: 0.28s");
+    expect(block).toContain("animation-timing-function: var(--ease-standard)");
+  });
+
+  it("顶栏落影挂在顶栏底边之下、不挡点击，滚过后才出现", () => {
+    const shadow = mergedDeclarations(".site-header::after");
+    expect(shadow.get("position")).toBe("absolute");
+    expect(shadow.get("inset")).toBe("100% 0 auto 0");
+    expect(shadow.get("z-index")).toBe("-1");
+    expect(shadow.get("opacity")).toBe("0");
+    expect(shadow.get("pointer-events")).toBe("none");
+    expect(
+      mergedDeclarations(".site-header[data-scrolled]::after").get("opacity"),
+    ).toBe("1");
+  });
+
+  it("<details> 展开有高度过渡：收起时高度为 0 并裁切（留 6px 给聚焦光环），打开时回到 auto", () => {
+    const closed = mergedDeclarations("details::details-content");
+    expect(closed.get("block-size")).toBe("0");
+    expect(closed.get("overflow")).toBe("clip");
+    expect(closed.get("overflow-clip-margin")).toBe("6px");
+    expect(
+      mergedDeclarations("details[open]::details-content").get("block-size"),
+    ).toBe("auto");
+    expect(inNoPreference("details::details-content {\n    transition")).toBe(
+      true,
+    );
+    expect(
+      blockAfter(
+        "@media (prefers-reduced-motion: no-preference) {\n  details::details-content {",
+      ),
+    ).toMatch(
+      /block-size 0\.32s var\(--ease-out-soft\),\s*content-visibility 0\.32s allow-discrete/,
+    );
+    expect(css).toContain("interpolate-size: allow-keywords;");
+  });
+
+  it("照片浮现：pending 隐着、ready 播 cover-in（状态属性在 img 上），两条都只在允许动效时生效", () => {
+    const pending = '[data-slot="cover"] img[data-cover="pending"]';
+    expect(inNoPreference(pending)).toBe(true);
+    expect(blockAfter(pending)).toContain("opacity: 0");
+    const ready = '[data-slot="cover"] img[data-cover="ready"]';
+    expect(inNoPreference(ready)).toBe(true);
+    expect(blockAfter(ready)).toContain(
+      "animation: cover-in 0.5s var(--ease-out-soft) both",
+    );
   });
 });

@@ -17,7 +17,13 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Brand } from "@/components/layout/brand";
 import { buttonVariants } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
@@ -38,6 +44,10 @@ import { NOSCRIPT_STYLES } from "@/lib/noscript-style";
 import { useBootstrap } from "@/lib/providers";
 import { PendingIcon, PendingText } from "./pending-icon";
 
+// 页面落位要在浏览器绘制新内容之前加上类，所以用 layout effect；服务端渲染那一遍用普通的 effect 代替即可。
+const useIsomorphicLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 export function SiteShell({
   children,
   year,
@@ -49,6 +59,43 @@ export function SiteShell({
   // usePathname 在预渲染兜底等场景下返回 null，不能直接拿来比较。
   const pathname = usePathname() ?? "";
   const [open, setOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  // 记上一次渲染的路径：首次打开（服务端渲染 + 水合）不播落位，之后每次软导航到新页面才播。
+  const lastPathname = useRef(pathname);
+  useIsomorphicLayoutEffect(() => {
+    const main = mainRef.current;
+    if (!main || !pathname || lastPathname.current === pathname) return;
+    lastPathname.current = pathname;
+    // 先摘掉：减少动态的人、或者上一次的落位还挂着，都不该留着这个类。
+    main.classList.remove("page-enter");
+    // 减少动态的人直接看新页面；样式那边同样只在 no-preference 下才有动画。
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    // 强制回流让连续两次导航也会重新播；在绘制前加回去，内容从第一帧起就在落位。
+    void main.offsetWidth;
+    main.classList.add("page-enter");
+  }, [pathname]);
+
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header || typeof IntersectionObserver === "undefined") return;
+    // 一个贴着页顶的哨兵：滚过顶部后它离开视口，顶栏就带上 data-scrolled（底边落影的开关，样式见 globals.css）。
+    const sentinel = document.createElement("div");
+    sentinel.setAttribute("aria-hidden", "true");
+    sentinel.style.cssText =
+      "position:absolute;top:0;left:0;width:1px;height:1px;pointer-events:none;";
+    document.body.prepend(sentinel);
+    const observer = new IntersectionObserver(([entry]) => {
+      header.toggleAttribute("data-scrolled", !entry.isIntersecting);
+    });
+    observer.observe(sentinel);
+    return () => {
+      observer.disconnect();
+      sentinel.remove();
+    };
+  }, []);
 
   const couple = !bootstrap.site.personalMode;
   const items = [
@@ -88,7 +135,10 @@ export function SiteShell({
         跳到主要内容
       </a>
       {/* 打印（比如年度回顾存成 PDF）时页头不要：导航、主题、登录入口印在纸上没有意义。 */}
-      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl print:hidden">
+      <header
+        ref={headerRef}
+        className="site-header sticky top-0 z-40 border-b border-border/70 bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl print:hidden"
+      >
         {/* 左中右三栏：导航在窄屏下隐藏，这时只剩两栏；宽屏下中间一栏自动居中，不随两侧宽度差偏移。 */}
         <div className="mx-auto grid h-18 max-w-7xl grid-cols-[1fr_auto] items-center gap-3 px-4 sm:px-6 xl:grid-cols-[1fr_auto_1fr]">
           <Brand title={bootstrap.site.title} />
@@ -235,8 +285,14 @@ export function SiteShell({
         </span>
       </header>
 
-      {/* tabIndex=-1 让「跳到主要内容」落地后能把焦点交给正文，键盘用户不必再从页头开始 Tab。 */}
-      <main id="content" tabIndex={-1} className="flex-1 pb-20 xl:pb-0">
+      {/* tabIndex=-1 让「跳到主要内容」落地后能把焦点交给正文，键盘用户不必再从页头开始 Tab。
+          page-enter 只在软导航时由脚本加上（见上方 effect），给内容一个 6px 的落位。 */}
+      <main
+        ref={mainRef}
+        id="content"
+        tabIndex={-1}
+        className="flex-1 pb-20 xl:pb-0"
+      >
         {children}
       </main>
 

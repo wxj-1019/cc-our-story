@@ -78,6 +78,77 @@ describe("ThemeToggle", () => {
     ).toBeVisible();
   });
 
+  it("换图标时新图标淡入并放大到位，不是闪一下换掉；减少动态下不播", () => {
+    stubTheme("light", "light");
+    const { container } = render(<ThemeToggle />);
+
+    const icon = container.querySelector("svg");
+    expect(icon).toHaveClass(
+      "animate-in",
+      "fade-in",
+      "zoom-in-95",
+      "duration-200",
+      "motion-reduce:animate-none",
+    );
+  });
+
+  it("支持的浏览器用 View Transition 交叉淡化：等 <html> 的配色属性改完才截新的一帧", async () => {
+    const setTheme = stubTheme("light", "light");
+    const callbacks: Array<() => Promise<void>> = [];
+    const startViewTransition = vi.fn((callback: () => Promise<void>) => {
+      callbacks.push(callback);
+      return { finished: Promise.resolve() };
+    });
+    Object.defineProperty(document, "startViewTransition", {
+      configurable: true,
+      value: startViewTransition,
+    });
+
+    try {
+      render(<ThemeToggle />);
+      await userEvent.click(screen.getByRole("button", { name: /配色/ }));
+
+      expect(startViewTransition).toHaveBeenCalledTimes(1);
+      // 传给浏览器的那一步才是真正的切换：next-themes 改完属性，它才算完。
+      const captured = callbacks[0]();
+      expect(setTheme).toHaveBeenCalledWith("dark");
+      document.documentElement.setAttribute("data-theme", "dark");
+      await captured;
+    } finally {
+      delete (document as unknown as { startViewTransition?: unknown })
+        .startViewTransition;
+    }
+  });
+
+  it("减少动态的人和不支持的浏览器直接切，不发起交叉淡化", async () => {
+    const setTheme = stubTheme("light", "light");
+    const startViewTransition = vi.fn();
+    Object.defineProperty(document, "startViewTransition", {
+      configurable: true,
+      value: startViewTransition,
+    });
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query.includes("reduce"),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+
+    try {
+      render(<ThemeToggle />);
+      await userEvent.click(screen.getByRole("button", { name: /配色/ }));
+
+      expect(startViewTransition).not.toHaveBeenCalled();
+      expect(setTheme).toHaveBeenCalledWith("dark");
+    } finally {
+      delete (document as unknown as { startViewTransition?: unknown })
+        .startViewTransition;
+    }
+  });
+
   it("存储里的值认不出时按跟随系统处理，下一次写入的是合法值", async () => {
     const setTheme = stubTheme("auto", "auto");
     render(<ThemeToggle />);

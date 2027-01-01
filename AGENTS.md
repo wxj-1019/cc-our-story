@@ -54,7 +54,7 @@ node scripts/check-docs.mjs
 node scripts/check-docs.mjs --write
 
 # 前端（frontend/）
-npx vitest run src            # 单元/组件测试（基线：117 个文件 / 1604 用例通过、5 跳过）
+npx vitest run src            # 单元/组件测试（基线：118 个文件 / 1622 用例通过、5 跳过）
 npx tsc --noEmit -p tsconfig.json
 npx eslint src
 npx prettier --check src
@@ -95,5 +95,6 @@ DOTNET_CLI_HOME=/d/A_project/.dotnet-home NUGET_PACKAGES=/d/A_project/.nuget/pac
 - 首页停靠天气卡的几何在 `globals.css` 末尾「首页天气卡停靠」一段（≥80rem，右缘对齐内容列、宽度固定 20.5rem，改数值先在隔离沙箱量一遍 1280 / 1440 / 1920）；Open-Meteo 署名的 44px 命中区与深色提亮在 `.weather-source`。
 - 顶栏与页头（2027-01-01 UI/UX 第二轮）：宽屏顶栏（≥1280）的栏目只放文字、不带图标（`site-shell.tsx`，图标留给抽屉和底栏），导航条约 660px；再加栏目前先在隔离沙箱量 1280 下的宽度，放不下再考虑收进「更多」。`PageHeader` 的 `children` / `actions` 在 ≥40rem 时与左对齐的标题并排（`globals.css` 里 `.page-header-left` 的两列网格），居中页头则并成一行；原生 `<select>` 的下拉箭头是全局统一画的（`select:not([multiple]):not([size])`），组件里不要再画。
 - `.gitignore` 的 `publish/` 是给 .NET 发布输出用的；后台「发布心愿」页的源码目录恰好同名，靠 `!frontend/src/app/admin/shop/publish/` 放行——这个页面曾因此从未入库、线上 404。新增与生成物同名的源码目录（`publish/`、`release/`、`dist/` 等）时，先确认 `git status` 能看见它。
+- 动效约定（2027-01-02 动效一轮，样式在 `globals.css` 末尾「微交互细节」）：时长 / 缓动用 `@theme` 里的令牌——`--ease-standard` 给按压、悬停这类跟着手指的变化，`--ease-out-soft` 给进场落位，`--ease-out-expo` 给图片放大这类要滑到位的；`transition-*` 工具类默认 200ms 标准缓动。运动一律写在 `prefers-reduced-motion: no-preference` 里（落影、环境影这类纯颜色变化除外）。Tailwind v4 的缩放 / 位移是独立的 `scale` / `translate` 属性，自己写过渡清单时要带上它们，否则按压和抬升是硬切。可点卡片（带 `shadow-card-*` 的链接）的抬升与环境影走全局规则和 `--surface-lift`（天气表面规则把它接在卡片阴影的最后），别再写 `hover:shadow-card-*`——会被天气规则盖掉。软导航落位（`.page-enter`，`site-shell.tsx` 在路径变化时加）只动 transform，不要给内容加不透明度：不透明度小于 1 的祖先会让玻璃卡片的 `backdrop-filter` 失效一瞬。主题切换用 View Transition（`theme-toggle.tsx`），`<details>` 靠 `::details-content` 过渡，照片浮现靠 `Cover` 上的 `data-cover` 状态（服务端渲染不带这个属性）。
 - 同一仓库可能有另一个会话在并行迭代（例如天气轮次直接改 `globals.css`）：提交前看 `git status`，只提交自己的改动，不要带上别人未提交的文件；需要改同一个文件时等对方提交，或者先把改动放到别的文件里。
 - 同一个文件里双方都有未提交的改动、又必须现在提交时，只提交自己的那部分：`git diff -U0 -- <文件>` 挑出自己的 hunk 后 `git apply --cached --unidiff-zero`（补丁末尾要留换行），或用 `git hash-object -w --path=<文件> <临时文件>` + `git update-index --cacheinfo` 把「HEAD + 自己的改动」直接写进索引；`docs/TODO.md` 这类带速览块的文件，速览要按提交的那一版 TODO 生成（`scripts/check-docs.mjs` 只依赖 Node 内置模块，可以在临时目录里跑 `--write`，把 `frontend/AGENTS.md`、`docs/` 一起拷过去否则链接检查不过），提交后用 `git archive HEAD` 导出的副本跑一遍 `node scripts/check-docs.mjs`，确认提交本身自洽。2027-01-01 的 UI/UX 第二轮就是这样做完四个提交的。

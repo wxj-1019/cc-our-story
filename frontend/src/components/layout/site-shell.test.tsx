@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { usePathname } from "next/navigation";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -298,5 +298,73 @@ describe("SiteShell 导航", () => {
     renderShell(bootstrap());
     expect(screen.getByText("页面内容")).toBeVisible();
     expect(screen.getByText("© 2026 CC")).toBeVisible();
+  });
+
+  it("软导航到新页面时给正文加 page-enter 落位；首次渲染、同一页面重渲染和减少动态下都不加", () => {
+    const { container, rerender } = renderShell(bootstrap(), "/");
+    const main = container.querySelector("main");
+    expect(main).not.toHaveClass("page-enter");
+    const go = (path: string) => {
+      vi.mocked(usePathname).mockReturnValue(path);
+      rerender(
+        <Providers bootstrap={bootstrap()}>
+          <SiteShell year="2026">
+            <p>页面内容</p>
+          </SiteShell>
+        </Providers>,
+      );
+    };
+
+    go("/moments");
+    expect(main).toHaveClass("page-enter");
+    go("/moments");
+    expect(main).toHaveClass("page-enter");
+
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query.includes("reduce"),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    go("/album");
+    // 减少动态：不播落位，上一次留下的类也摘掉。
+    expect(main).not.toHaveClass("page-enter");
+  });
+
+  it("滚过页顶后顶栏带上 data-scrolled（底边落影的开关），滚回去摘掉，卸载时收走哨兵", () => {
+    const callbacks: Array<
+      (entries: Array<{ isIntersecting: boolean }>) => void
+    > = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(
+          callback: (entries: Array<{ isIntersecting: boolean }>) => void,
+        ) {
+          callbacks.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+
+    const { container, unmount } = renderShell(bootstrap());
+    const header = container.querySelector("header");
+    expect(header).toHaveClass("site-header");
+    expect(header).not.toHaveAttribute("data-scrolled");
+    const sentinels = () =>
+      document.querySelectorAll('body > div[aria-hidden="true"]');
+    expect(sentinels()).toHaveLength(1);
+
+    act(() => callbacks[0]([{ isIntersecting: false }]));
+    expect(header).toHaveAttribute("data-scrolled");
+    act(() => callbacks[0]([{ isIntersecting: true }]));
+    expect(header).not.toHaveAttribute("data-scrolled");
+
+    unmount();
+    expect(sentinels()).toHaveLength(0);
   });
 });

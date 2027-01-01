@@ -85,6 +85,27 @@
   --shadow-card-sm: 0 8px 24px rgb(76 58 84 / 0.07);
   --shadow-card-md: 0 18px 45px rgb(79 58 85 / 0.13);
   --shadow-card-lg: 0 30px 80px rgb(45 33 49 / 0.24);
+  /*
+   * 统一的时间感（2027-01-02 动效一轮）：Tailwind 的 transition-* 工具类默认用按钮那套 200ms / 标准缓动，
+   * 原来的 150ms + 默认缓动让列表、输入框、箭头比按钮「急」半拍。显式写了 duration-* 的地方不受影响。
+   * 三档缓动：standard 给按压 / 悬停这类跟着手指的变化，out-soft 给进场、落位，out-expo 给图片放大这类要滑到位的。
+   */
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-standard: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  /* 导航进行时栏目文字的呼吸：比 animate-pulse 更短更浅，一次软导航里能看见一两下。 */
+  --animate-nav-pulse: nav-pulse 1.2s ease-in-out infinite;
+  @keyframes nav-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
 }
 
 :root {
@@ -8690,10 +8711,12 @@ body:has(
       ),
       color-mix(in srgb, var(--card) var(--weather-surface-alpha), transparent);
     border-color: var(--weather-surface-border);
-    /* 闪电与晨昏 / 月光的光边来自 body 上的变量，平时恒为透明；卡片与文字本身的不透明度都不动。 */
+    /* 闪电与晨昏 / 月光的光边来自 body 上的变量，平时恒为透明；卡片与文字本身的不透明度都不动。
+       --surface-lift 给可点的卡片悬停 / 聚焦时脚下那层环境影用，默认透明（见文件末尾「微交互细节」）。 */
     box-shadow:
       var(--weather-lightning-light), var(--weather-sun-rim),
-      var(--weather-specular), var(--weather-surface-shadow);
+      var(--weather-specular), var(--weather-surface-shadow),
+      var(--surface-lift, 0 0 0 rgb(0 0 0 / 0));
   }
 
   .weather-stage .weather-card {
@@ -10180,4 +10203,166 @@ body:has(
 
 .tarot-ai-skeleton span:last-child {
   width: 62%;
+}
+
+/*
+ * ---------- 微交互细节（2027-01-02 动效一轮） ----------
+ * 与天气无关：按压回弹、可点卡片的抬升、软导航落位、主题交叉淡化、顶栏落影、<details> 展开与照片浮现。
+ * 缓动与默认时长见 @theme 里的说明；运动一律包在 no-preference 里，reduce 下保持瞬时（落影、环境影这类纯颜色变化除外）。
+ */
+
+/*
+ * 按钮按压：按下去快（110ms）、松开按 200ms 回弹。Tailwind v4 把缩放写在独立的 scale / translate 属性上，
+ * 按钮的过渡清单里带上它们才有回弹（见 button.tsx）；这里只在按住的那一刻缩短时长，松开后自动回到工具类给的 200ms。
+ * 和 scale-[0.97] 的条件保持一致：带 aria-haspopup 的（抽屉、菜单的触发器）不缩，也不改时长。
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :where([data-slot="button"]):active:not(
+      :disabled,
+      [aria-disabled="true"],
+      [aria-haspopup]
+    ) {
+    transition-duration: 110ms;
+  }
+}
+
+/*
+ * 可点的卡片（点点滴滴 / 纪念日 / 搜索 / 首页入口等带 shadow-card-* 的链接）：悬停或键盘聚焦时抬起 2px、
+ * 脚下的环境影加深。天气表面规则会盖掉 Tailwind 的 hover:shadow-card-*，所以阴影走它读取的 --surface-lift，
+ * 不挑天气；晴天的「迎光」只换光边，和它叠加。过渡统一 300ms 标准缓动：这些卡片原本只过渡 box-shadow / transform，
+ * 抬起用的 translate 也要在里面，否则是硬切。悬停只在精确指针设备上；键盘聚焦不按指针类型区分。
+ * 环境影是纯颜色变化，reduce 下也保留（瞬时）；抬起是运动，只在 no-preference 下有。
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .site-weather-content main :where(a[class*="shadow-card"]) {
+    transition:
+      transform 0.3s var(--ease-standard),
+      translate 0.3s var(--ease-standard),
+      box-shadow 0.3s var(--ease-standard);
+  }
+
+  .site-weather-content main :where(a[class*="shadow-card"]:focus-visible) {
+    translate: 0 -2px;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .site-weather-content main :where(a[class*="shadow-card"]:hover) {
+    translate: 0 -2px;
+  }
+}
+
+.site-weather-content main :where(a[class*="shadow-card"]:focus-visible),
+.site-weather-content main :where(a[class*="shadow-card"]:hover) {
+  --surface-lift: light-dark(
+    0 14px 24px -16px rgb(45 33 49 / 0.24),
+    0 16px 28px -16px rgb(0 0 0 / 0.6)
+  );
+}
+
+@media (hover: none) {
+  /* 触屏上 :hover 会在点过之后粘住，把环境影收回去；focus-visible 不受影响。 */
+  .site-weather-content main :where(a[class*="shadow-card"]:hover) {
+    --surface-lift: 0 0 0 rgb(0 0 0 / 0);
+  }
+}
+
+/*
+ * 软导航进入新页面：内容从下方 6px 轻轻落位（site-shell.tsx 在路径变化时给 main 加 .page-enter）。
+ * 只动 transform、不动不透明度——不透明度小于 1 的祖先会让玻璃卡片的 backdrop-filter 失效一瞬。
+ * 首次打开和服务端渲染的内容不播；无 JS 时没有这一步。
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter > * {
+    animation: page-enter 0.32s var(--ease-out-soft) both;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    transform: translateY(6px);
+  }
+}
+
+/* 主题切换：支持的浏览器做整页交叉淡化（theme-toggle.tsx 里发起，reduce 下不发起），这里只定时长与缓动。 */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.28s;
+    animation-timing-function: var(--ease-standard);
+  }
+}
+
+/*
+ * 顶栏：页面滚过顶部后，底边多一层很淡的落影，和滑到下面的内容分得更开；滚回顶部收起。
+ * site-shell.tsx 用一个贴着页顶的哨兵切换 data-scrolled；没有脚本就没有这层影子，和原来一样。
+ * ::after 放在顶栏底边之下、z-index 为负：盖在页面内容上，不盖顶栏自己。
+ */
+.site-header::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto 0;
+  z-index: -1;
+  height: 0.75rem;
+  box-shadow: 0 0.5rem 0.75rem -0.5rem
+    light-dark(rgb(45 33 49 / 0.22), rgb(0 0 0 / 0.55));
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-header::after {
+    transition: opacity 0.3s var(--ease-standard);
+  }
+}
+
+.site-header[data-scrolled]::after {
+  opacity: 1;
+}
+
+/*
+ * <details>（忘记密码、花信小结、评论折叠、纪念日名单）：支持的浏览器展开 / 收起时高度有过渡，内容不瞬间弹开。
+ * interpolate-size 让 auto 高度也能插值；overflow 用 clip 并留 6px 边，免得裁掉里面链接的聚焦光环。
+ * 不支持 ::details-content 的浏览器只是没有过渡。
+ */
+:root {
+  interpolate-size: allow-keywords;
+}
+
+details::details-content {
+  block-size: 0;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+
+details[open]::details-content {
+  block-size: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  details::details-content {
+    transition:
+      block-size 0.32s var(--ease-out-soft),
+      content-visibility 0.32s allow-discrete;
+  }
+}
+
+/*
+ * 照片加载完成：0.5s 浮现，不再「弹出」。pending 是脚本确认图还没到，先隐着；ready 是刚到，播一次浮现；
+ * 没有脚本时没有这个属性，图片照常显示；reduce 下也不隐、直接显示（见 cover.tsx）。
+ */
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="cover"] img[data-cover="pending"] {
+    opacity: 0;
+  }
+
+  [data-slot="cover"] img[data-cover="ready"] {
+    animation: cover-in 0.5s var(--ease-out-soft) both;
+  }
+}
+
+@keyframes cover-in {
+  from {
+    opacity: 0;
+  }
 }

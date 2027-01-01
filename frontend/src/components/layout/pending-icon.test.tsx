@@ -52,7 +52,7 @@ describe("PendingText", () => {
     const span = container.querySelector("span");
     expect(span).toHaveTextContent("点点滴滴");
     expect(span).not.toHaveAttribute("data-pending");
-    expect(span).not.toHaveClass("animate-pulse");
+    expect(span).not.toHaveClass("animate-nav-pulse");
   });
 
   it("导航进行中文字轻轻呼吸；减少动态的人看到的是静止的文字", () => {
@@ -62,7 +62,7 @@ describe("PendingText", () => {
 
     const span = container.querySelector("span");
     expect(span).toHaveAttribute("data-pending");
-    expect(span).toHaveClass("animate-pulse", "motion-reduce:animate-none");
+    expect(span).toHaveClass("animate-nav-pulse", "motion-reduce:animate-none");
     expect(span).not.toHaveClass("animate-spin");
   });
 });

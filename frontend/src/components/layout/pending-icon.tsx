@@ -27,6 +27,7 @@ export function PendingIcon({
 
 /**
  * 只有文字的导航项（宽屏顶栏）：没有图标可以换转圈，就让文字轻轻呼吸，同样只在导航进行中。
+ * animate-nav-pulse 是 1.2s 一轮的浅呼吸（见 @theme），一次软导航里能看见一两下。
  * 减少动态的人看到的是静止的文字，地址栏和页面标题照样会变。
  */
 export function PendingText({ children }: { children: ReactNode }) {
@@ -35,7 +36,7 @@ export function PendingText({ children }: { children: ReactNode }) {
     <span
       data-pending={pending ? "" : undefined}
       className={
-        pending ? "animate-pulse motion-reduce:animate-none" : undefined
+        pending ? "animate-nav-pulse motion-reduce:animate-none" : undefined
       }
     >
       {children}

@@ -11,8 +11,9 @@ describe("共享原语的材质与动效", () => {
     render(<Button>保存</Button>);
     const button = screen.getByRole("button", { name: "保存" });
     expect(button.className).toContain("duration-200");
+    // translate / scale 必须在清单里：Tailwind v4 的缩放写的是独立属性，只过渡 transform 的话按压是硬切。
     expect(button.className).toContain(
-      "transition-[background-color,border-color,color,box-shadow,transform]",
+      "transition-[background-color,border-color,color,box-shadow,transform,translate,scale]",
     );
     expect(button.className).toContain("ease-[cubic-bezier(0.22,0.61,0.36,1)]");
     expect(button.className).toContain(
