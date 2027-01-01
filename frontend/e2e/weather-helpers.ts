@@ -438,6 +438,8 @@ type BackdropClockProgress = {
 /**
  * 在一次 evaluate 内抓住同一批 CSSAnimation 实例（含伪元素动画）采样前后 currentTime，
  * 不按数组索引跨次匹配，避免伪元素/隐藏节点顺序差异造成误判。
+ * 滚动驱动的动画（`animation-timeline: scroll()`，天空云层的视差）时钟跟滚动条走，页面静止时
+ * 既不前进也不算「被冻住」，不纳入这组按时间推进 / 冻结的比对（见 weather-global-helpers 的 readSceneCssClocks）。
  */
 async function measureBackdropClocks(
   page: Page,
@@ -449,6 +451,9 @@ async function measureBackdropClocks(
       new Promise<BackdropClockProgress>((resolve) => {
         const timeOf = (animation: CSSAnimation) =>
           typeof animation.currentTime === "number" ? animation.currentTime : 0;
+        const isScrollDriven = (animation: Animation) =>
+          (animation.timeline as { constructor?: { name?: string } } | null)
+            ?.constructor?.name === "ScrollTimeline";
         const collect = (root: Element | null) =>
           root
             ? (root
@@ -456,7 +461,8 @@ async function measureBackdropClocks(
                 .filter(
                   (animation): animation is CSSAnimation =>
                     animation instanceof CSSAnimation &&
-                    animation.playState === state,
+                    animation.playState === state &&
+                    !isScrollDriven(animation),
                 ) as CSSAnimation[])
             : [];
         const all = collect(backdrop);

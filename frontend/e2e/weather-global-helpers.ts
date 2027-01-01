@@ -313,17 +313,29 @@ type CssClockSample = {
   target: string;
 };
 
-/** 只采场景内 CSS 关键帧动画（排除 Motion 交叉淡化 WAAPI 与同级 glass），用于验证相位连续递增而不归零。 */
+/**
+ * 只采场景内「无限循环」的 CSS 关键帧动画（排除 Motion 交叉淡化 WAAPI 与同级 glass），用于验证相位连续递增而不归零。
+ * 两类动画天生不满足「时钟持续前进」，不采：
+ * - 滚动驱动的（`animation-timeline: scroll()`，天空云层的视差）时钟跟滚动条走，页面静止时不前进，
+ *   软导航后新页面从顶部开始又回到 0——它不是被重挂；
+ * - 有限时长的入场 / 收尾动画（如 1.8s 的 weather-scene-settle）播完就从 running 里消失，前后两次采样的名单会对不上。
+ */
 export async function readSceneCssClocks(
   page: Page,
 ): Promise<CssClockSample[]> {
-  return globalWeatherScene(page).evaluate((element) =>
-    element
+  return globalWeatherScene(page).evaluate((element) => {
+    // 这段要序列化进页面，判定只能写在这里。
+    const isEndlessLoop = (animation: CSSAnimation) =>
+      (animation.timeline as { constructor?: { name?: string } } | null)
+        ?.constructor?.name !== "ScrollTimeline" &&
+      animation.effect?.getComputedTiming().endTime === Infinity;
+    return element
       .getAnimations({ subtree: true })
       .filter(
         (animation): animation is CSSAnimation =>
           animation instanceof CSSAnimation &&
-          animation.playState === "running",
+          animation.playState === "running" &&
+          isEndlessLoop(animation),
       )
       .map((animation) => {
         const rawTarget: unknown =
@@ -343,21 +355,26 @@ export async function readSceneCssClocks(
           playState: animation.playState,
           target,
         };
-      }),
-  );
+      });
+  });
 }
 
-/** 单独的玻璃层 CSS 时钟探针：不混入旧 scene 时钟数量，按动画名称+目标签名做连续性比对。 */
+/** 单独的玻璃层 CSS 时钟探针：不混入旧 scene 时钟数量，按动画名称+目标签名做连续性比对（同样只采无限循环）。 */
 export async function readGlassCssClocks(
   page: Page,
 ): Promise<CssClockSample[]> {
-  return globalRainGlass(page).evaluate((element) =>
-    element
+  return globalRainGlass(page).evaluate((element) => {
+    const isEndlessLoop = (animation: CSSAnimation) =>
+      (animation.timeline as { constructor?: { name?: string } } | null)
+        ?.constructor?.name !== "ScrollTimeline" &&
+      animation.effect?.getComputedTiming().endTime === Infinity;
+    return element
       .getAnimations({ subtree: true })
       .filter(
         (animation): animation is CSSAnimation =>
           animation instanceof CSSAnimation &&
-          animation.playState === "running",
+          animation.playState === "running" &&
+          isEndlessLoop(animation),
       )
       .map((animation) => {
         const rawTarget: unknown =
@@ -377,8 +394,8 @@ export async function readGlassCssClocks(
           playState: animation.playState,
           target,
         };
-      }),
-  );
+      });
+  });
 }
 
 export function expectCssClocksContinuous(
