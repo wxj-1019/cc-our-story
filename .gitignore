@@ -5,6 +5,8 @@ dist/
 release/
 publish/
 artifacts/
+# 上面那条是给 .NET 发布输出用的；后台「发布心愿」页的源码目录恰好也叫 publish，要放行
+!frontend/src/app/admin/shop/publish/
 *.user
 *.suo
 
