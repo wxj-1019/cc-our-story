@@ -1711,11 +1711,32 @@
     --sky-glow: rgb(255 255 255 / 0.5);
   }
 
+  /*
+   * 雾天（第 19 轮）：天顶是雾层之上透出来的一点灰蓝，往下很快变白，地平线整片化进雾里（最后 12% 近白）。
+   * 太阳没有日轮，只剩一团漫射的亮斑——写在 --weather-sky 的第一层，跟着天体位置走（首页宽屏天体在左时它也在左）。
+   * 深色站点有自己的规则（只换三个颜色变量 + 亮斑色），曲线形状自动跟着走。
+   */
   .weather-scene-frame[data-scene-condition="fog"] {
-    --sky-top: #a8b4c1;
-    --sky-mid: #c5cfd8;
-    --sky-horizon: #dfe5e9;
+    --sky-top: #94a5b6;
+    --sky-mid: #b9c6d1;
+    --sky-horizon: #e4e9ed;
     --sky-glow: rgb(240 244 247 / 0.28);
+    --fog-haze: light-dark(#eef1f3, #3d4859);
+    --fog-sun: light-dark(rgb(255 250 238 / 0.78), rgb(214 226 242 / 0.1));
+    --weather-sky:
+      radial-gradient(
+        circle 10rem at var(--celestial-x, 78%) var(--celestial-y, 24%),
+        var(--fog-sun) 0%,
+        color-mix(in srgb, var(--fog-sun) 35%, transparent) 48%,
+        transparent 100%
+      ),
+      linear-gradient(
+        180deg,
+        var(--sky-top) 0%,
+        var(--sky-mid) 44%,
+        var(--sky-horizon) 88%,
+        var(--fog-haze) 100%
+      );
   }
 
   .weather-scene-frame[data-scene-condition="thunderstorm"] {
@@ -3426,42 +3447,51 @@
   }
 
   /*
-   * 雾带：几团大小错落的径向椭圆叠成一条雾带，上下左右都靠渐变本身渐隐
-   * （背板里 filter: none，羽化不能再依赖 blur），横向再罩一层遮罩让两端化开。
+   * 雾带（第 19 轮重做）：一条雾带 = 七团大小、位置都不一样的径向椭圆，上面三团是受光的亮雾（--fog-soft，比天色白），
+   * 中间两团偏下的暗雾（--fog-color，比天色灰蓝一点），最底下一团把整条带子的身子连起来——亮上暗下，
+   * 雾才有「一团一团的体积」而不是一层平灰。四边全靠渐变本身渐隐（背板里 filter: none，羽化不能依赖 blur；
+   * 也不用 mask，两端最外侧的椭圆在到达元素边之前就淡完了）。三层雾带（远 / 中 / 近）共用这副团块，
+   * 各自的高度不同，椭圆被拉扁拉高的比例就不同，读起来不像同一个图案印了三遍。
    */
   .weather-fog {
     position: absolute;
     left: -20%;
     width: 140%;
-    border-radius: 999px;
+    border-radius: 0;
     background:
       radial-gradient(
-        ellipse 28% 42% at 27% 56%,
-        var(--fog-color) 0%,
-        transparent 100%
-      ),
-      radial-gradient(
-        ellipse 33% 50% at 56% 46%,
-        var(--fog-color) 0%,
-        transparent 100%
-      ),
-      radial-gradient(
-        ellipse 26% 38% at 81% 58%,
-        var(--fog-color) 0%,
-        transparent 100%
-      ),
-      radial-gradient(
-        ellipse 50% 62% at 50% 50%,
+        ellipse 24% 40% at 18% 46%,
         var(--fog-soft) 0%,
+        color-mix(in srgb, var(--fog-soft) 55%, transparent) 46%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 32% 42% at 47% 44%,
+        var(--fog-soft) 0%,
+        color-mix(in srgb, var(--fog-soft) 50%, transparent) 50%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 22% 38% at 76% 52%,
+        var(--fog-soft) 0%,
+        color-mix(in srgb, var(--fog-soft) 45%, transparent) 48%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 30% 13% at 32% 84%,
+        var(--fog-color) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 26% 11% at 68% 86%,
+        var(--fog-color) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 70% 42% at 50% 54%,
+        color-mix(in srgb, var(--fog-color) 70%, transparent) 0%,
         transparent 100%
       );
-    -webkit-mask-image: linear-gradient(
-      90deg,
-      transparent,
-      #000 22% 78%,
-      transparent
-    );
-    mask-image: linear-gradient(90deg, transparent, #000 22% 78%, transparent);
     opacity: calc(var(--weather-opacity) * 0.9);
   }
 
@@ -3483,15 +3513,15 @@
     filter: blur(13px);
   }
 
-  /* 雾天贴地的积雾：越接近底边越浓，和最下面一条雾带连成一片，而不是悬着的几条带子。 */
+  /* 雾天贴地的积雾：越接近底边越浓（第 19 轮从 40% 提前到 30% 起雾），和最下面一条雾带连成一片，而不是悬着的几条带子。 */
   .weather-scene-frame[data-scene-condition="fog"] .weather-scene-wash::before {
     content: "";
     position: absolute;
     inset: 0;
     background: linear-gradient(
       180deg,
-      transparent 40%,
-      var(--fog-soft) 66%,
+      transparent light-dark(30%, 42%),
+      var(--fog-soft) light-dark(62%, 68%),
       var(--fog-color) 100%
     );
   }
@@ -3742,16 +3772,53 @@
     mask-image: radial-gradient(ellipse at 50% 45%, #000 30%, transparent 92%);
   }
 
+  /* 静态雾（无 JS / reduce，第 19 轮）：与动态三层雾带同一副「亮雾团 + 暗雾团 + 贴地积雾」的样子，只是不动、不模糊。 */
   .weather-static-detail-fog {
-    background: linear-gradient(
-      180deg,
-      transparent 8%,
-      var(--fog-soft) 34%,
-      var(--fog-color) 62%,
-      transparent 92%
-    );
-    filter: blur(14px);
-    opacity: 0.86;
+    /* 铺满整幅画面：雾团位置按整幅画面计，与动态三层雾带同一构图，也不会在缩进盒子的边上被切出直线。 */
+    inset: 0;
+    background:
+      radial-gradient(
+        ellipse 30% 11% at 26% 15%,
+        var(--fog-soft) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 26% 10% at 66% 19%,
+        color-mix(in srgb, var(--fog-soft) 70%, transparent) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 24% 13% at 14% 40%,
+        color-mix(in srgb, var(--fog-soft) 90%, transparent) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 34% 14% at 50% 38%,
+        var(--fog-soft) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 26% 12% at 82% 46%,
+        color-mix(in srgb, var(--fog-soft) 80%, transparent) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 36% 10% at 36% 58%,
+        var(--fog-color) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 30% 11% at 74% 60%,
+        color-mix(in srgb, var(--fog-color) 85%, transparent) 0%,
+        transparent 100%
+      ),
+      linear-gradient(
+        180deg,
+        transparent 42%,
+        var(--fog-soft) 70%,
+        var(--fog-color) 100%
+      );
+    opacity: 0.9;
   }
 
   .weather-static-detail-cloudy {
@@ -3837,10 +3904,11 @@
 
   [data-theme="dark"]
     .weather-scene-frame[data-scene-condition="fog"][data-scene-phase="day"] {
-    --sky-top: #1b2029;
-    --sky-mid: #252c37;
+    --sky-top: #171d27;
+    --sky-mid: #212a36;
     --sky-horizon: #36404e;
     --sky-glow: rgb(180 196 214 / 0.12);
+    --fog-sun: rgb(214 226 242 / 0.1);
   }
 
   [data-theme="dark"]
@@ -3886,6 +3954,9 @@
     --cloud-hi: rgb(176 190 210 / 0.5);
     --cloud-body: rgb(150 164 184 / 0.5);
     --cloud-shade: rgb(8 12 18 / 0.4);
+    /* 第 19 轮：深色下雾团与贴地积雾都收淡一档——雾带加高以后，底部的浅色文字余量被吃掉（黄昏 4.84 → 4.62）。 */
+    --fog-color: rgb(150 164 184 / 0.36);
+    --fog-soft: rgb(176 190 210 / 0.18);
   }
 
   /* 系统深色回退（脚本尚未写 data-theme）：与上面显式深色保持同一套天气变量。 */
@@ -3952,10 +4023,11 @@
 
     html:not([data-theme])
       .weather-scene-frame[data-scene-condition="fog"][data-scene-phase="day"] {
-      --sky-top: #1b2029;
-      --sky-mid: #252c37;
+      --sky-top: #171d27;
+      --sky-mid: #212a36;
       --sky-horizon: #36404e;
       --sky-glow: rgb(180 196 214 / 0.12);
+      --fog-sun: rgb(214 226 242 / 0.1);
     }
 
     html:not([data-theme])
@@ -3997,6 +4069,8 @@
       --cloud-hi: rgb(176 190 210 / 0.5);
       --cloud-body: rgb(150 164 184 / 0.5);
       --cloud-shade: rgb(8 12 18 / 0.4);
+      --fog-color: rgb(150 164 184 / 0.36);
+      --fog-soft: rgb(176 190 210 / 0.18);
     }
   }
 
@@ -4349,9 +4423,11 @@
       animation: weather-fog-drift 90s ease-in-out infinite alternate;
     }
 
+    /* 第 19 轮：中层雾（主体）同时慢慢「一阵浓一阵淡」——能见度在呼吸，雾才像活的。只动 opacity，合成层里完成。 */
     .weather-scene[data-animated="true"] .weather-fog-mid {
-      animation-duration: 110s;
-      animation-delay: -30s;
+      animation:
+        weather-fog-drift 110s ease-in-out -30s infinite alternate,
+        weather-fog-breathe 41s ease-in-out -12s infinite alternate;
     }
 
     .weather-scene[data-animated="true"] .weather-fog-near {
@@ -4964,6 +5040,16 @@
     }
     to {
       transform: translate3d(9%, 0.3rem, 0);
+    }
+  }
+
+  /* 第 19 轮：中层雾的能见度呼吸——最淡 0.62、最实 0.95（都再乘场景的不透明度）。 */
+  @keyframes weather-fog-breathe {
+    from {
+      opacity: calc(var(--weather-opacity) * 0.62);
+    }
+    to {
+      opacity: calc(var(--weather-opacity) * 0.95);
     }
   }
 
@@ -6368,19 +6454,26 @@
   filter: none;
 }
 
+/* 第 19 轮：三层雾带各占一段天空——远层薄而高（只留一点影子），中层是雾的主体，近层贴地最厚；高度按视口给，椭圆随之变形。 */
 .weather-backdrop .weather-fog-far {
-  height: clamp(6rem, 14vh, 12rem);
+  top: 4%;
+  height: clamp(8rem, 24vh, 20rem);
   filter: none;
+  opacity: calc(var(--weather-opacity) * 0.55);
 }
 
 .weather-backdrop .weather-fog-mid {
-  height: clamp(7rem, 18vh, 15rem);
+  top: 26%;
+  height: clamp(10rem, 32vh, 26rem);
   filter: none;
 }
 
 .weather-backdrop .weather-fog-near {
-  height: clamp(6rem, 16vh, 14rem);
+  bottom: -6%;
+  height: clamp(10rem, 36vh, 28rem);
   filter: none;
+  /* 贴地这层最厚，深色站点压一档：它正好盖在视口底部的小字上。 */
+  opacity: calc(var(--weather-opacity) * light-dark(0.9, 0.4));
 }
 
 .weather-backdrop .weather-snow-far,

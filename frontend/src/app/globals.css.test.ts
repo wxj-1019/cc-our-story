@@ -7133,6 +7133,248 @@ describe("晴天落到卡片上（第 18 轮）：太阳一侧的光边、受光
   });
 });
 
+describe("雾天质感（第 19 轮）：分层雾幕、漫射的太阳、隐没的地平线", () => {
+  const frame = '.weather-scene-frame[data-scene-condition="fog"]';
+  const alphaOf = (value: string) => Number(/\/ ([\d.]+)\)/.exec(value)![1]);
+  const rgbOf = (value: string, index = 0) => {
+    const match = /rgb\((\d+) (\d+) (\d+)/g;
+    let m = match.exec(value);
+    for (let i = 0; i < index; i += 1) m = match.exec(value);
+    return m!.slice(1).map(Number) as [number, number, number];
+  };
+  const hexOf = (value: string, index = 0) => {
+    const match = /#[0-9a-f]{6}/g;
+    let m = match.exec(value);
+    for (let i = 0; i < index; i += 1) m = match.exec(value);
+    return m![0];
+  };
+  const lum = (hex: string) => relativeLuminance(parseHexChannels(hex));
+  // 解析「ellipse 横半径% 竖半径% at 横位置% 竖位置%」。
+  const lobes = (value: string) =>
+    [
+      ...value.matchAll(
+        /ellipse ([\d.]+)% ([\d.]+)% at ([\d.]+)% ([\d.]+)%([\s\S]*?)(?=radial-gradient|linear-gradient|$)/g,
+      ),
+    ].map((m) => {
+      const [rx, ry, px, py] = m.slice(1, 5).map(Number);
+      return {
+        rx,
+        ry,
+        px,
+        py,
+        color: /var\(--(fog-soft|fog-color)\)/.exec(m[5])![1],
+        // 亮团有中间站（color-mix … N%），不是实心一团直接淡到透明。
+        falloff: /color-mix\([^)]*\) \d+%/.test(m[5]),
+      };
+    });
+
+  it("天色：灰蓝的天顶 → 近白的地平线，最底下一道霾带；太阳只是一团跟着天体位置走的暖色光斑", () => {
+    const rule = mergedDeclarations(frame);
+    const sky = rule.get("--weather-sky")!;
+    // 第一层：太阳的漫射光斑——半径 10rem，位置跟随 --celestial-x / --celestial-y（默认右上 78% / 24%）。
+    expect(sky).toMatch(
+      /^radial-gradient\( circle 10rem at var\(--celestial-x, 78%\) var\(--celestial-y, 24%\), var\(--fog-sun\) 0%, /,
+    );
+    // 到一半半径已经淡到 35%：雾里的太阳没有轮廓，只是一团更亮。
+    expect(sky).toContain(
+      "color-mix(in srgb, var(--fog-sun) 35%, transparent) 48%",
+    );
+    // 第二层：四段竖直渐变，由暗到亮，最后一站是雾霾（天顶到地平线差三个色阶）。
+    expect(sky).toMatch(
+      /linear-gradient\( 180deg, var\(--sky-top\) 0%, var\(--sky-mid\) 44%, var\(--sky-horizon\) 88%, var\(--fog-haze\) 100% \)$/,
+    );
+    expect(lum(rule.get("--sky-top")!)).toBeLessThan(
+      lum(rule.get("--sky-mid")!),
+    );
+    expect(lum(rule.get("--sky-mid")!)).toBeLessThan(
+      lum(rule.get("--sky-horizon")!),
+    );
+    expect(lum(rule.get("--sky-horizon")!)).toBeLessThan(
+      lum(hexOf(rule.get("--fog-haze")!)),
+    );
+    // 浅色站点：光斑是暖的、给得足；深色站点：光斑是冷的、几乎看不见（深色没有亮度余量）。
+    const sun = rule.get("--fog-sun")!;
+    const [r, , b] = rgbOf(sun, 0);
+    expect(r - b).toBeGreaterThanOrEqual(10);
+    expect(alphaOf(sun)).toBeGreaterThanOrEqual(0.7);
+    const [dr, , db] = rgbOf(sun, 1);
+    expect(db - dr).toBeGreaterThanOrEqual(20);
+    expect(Number(/, [^/]*\/ ([\d.]+)\)/.exec(sun)![1])).toBeLessThanOrEqual(
+      0.12,
+    );
+    // 雾霾带两套主题各给一个颜色。
+    expect(rule.get("--fog-haze")).toMatch(/^light-dark\(#/);
+  });
+
+  it("深色白天：天顶 / 中段 / 地平线都压到暗灰蓝，光晕不超过 0.12；系统深色回退同一套雾色", () => {
+    const dark = mergedDeclarations(
+      `[data-theme="dark"] ${frame}[data-scene-phase="day"]`,
+    );
+    expect(dark.get("--sky-top")).toBe("#171d27");
+    expect(dark.get("--sky-mid")).toBe("#212a36");
+    expect(dark.get("--sky-horizon")).toBe("#36404e");
+    expect(lum(dark.get("--sky-top")!)).toBeLessThan(
+      lum(hexOf(mergedDeclarations(frame).get("--sky-top")!)),
+    );
+    expect(alphaOf(dark.get("--sky-glow")!)).toBeLessThanOrEqual(0.12);
+    expect(alphaOf(dark.get("--fog-sun")!)).toBeLessThanOrEqual(0.12);
+    const fallback = mergedDeclarations(
+      `html:not([data-theme]) ${frame}[data-scene-phase="day"]`,
+      { media: "prefers-color-scheme: dark" },
+    );
+    for (const name of [
+      "--sky-top",
+      "--sky-mid",
+      "--sky-horizon",
+      "--sky-glow",
+      "--fog-sun",
+    ]) {
+      expect(fallback.get(name), name).toBe(dark.get(name));
+    }
+  });
+
+  it("三层雾带：远层高而薄、中层是主体、近层贴地最厚；高度按视口给，全都不靠 blur 羽化", () => {
+    const far = mergedDeclarations(".weather-backdrop .weather-fog-far", {
+      unlayered: true,
+    });
+    const mid = mergedDeclarations(".weather-backdrop .weather-fog-mid", {
+      unlayered: true,
+    });
+    const near = mergedDeclarations(".weather-backdrop .weather-fog-near", {
+      unlayered: true,
+    });
+    for (const layer of [far, mid, near]) {
+      expect(layer.get("filter")).toBe("none");
+      expect(layer.get("height")).toMatch(/^clamp\(/);
+    }
+    expect(far.get("top")).toBe("4%");
+    expect(mid.get("top")).toBe("26%");
+    expect(near.get("bottom")).toBe("-6%");
+    // 远层 24vh、中层 32vh、近层 36vh：越近越厚。
+    expect(far.get("height")).toContain("24vh");
+    expect(mid.get("height")).toContain("32vh");
+    expect(near.get("height")).toContain("36vh");
+    // 远层只留一点影子（0.55）；近层最实（浅色 0.9），深色站点压到 0.4——它正盖在视口底部的小字上。
+    expect(far.get("opacity")).toBe("calc(var(--weather-opacity) * 0.55)");
+    expect(near.get("opacity")).toBe(
+      "calc(var(--weather-opacity) * light-dark(0.9, 0.4))",
+    );
+  });
+
+  it("雾团：至少三团亮雾 + 两团暗雾 + 雾体垫底，亮团带中间过渡、宽窄各不相同；每团竖直方向都收在雾带之内，不会在雾带上下边切出直线", () => {
+    const fog = blockAfter(".weather-fog {");
+    // 雾带比画面宽，横向上伸出画面外，所以左右两端不需要羽化。
+    expect(fog).toContain("left: -20%;");
+    expect(fog).toContain("width: 140%;");
+    expect(fog).not.toMatch(/mask-image/);
+    expect(fog).not.toMatch(/filter:/);
+    const all = lobes(fog);
+    const lit = all.filter((lobe) => lobe.color === "fog-soft");
+    const shade = all.filter((lobe) => lobe.color === "fog-color");
+    expect(lit.length).toBeGreaterThanOrEqual(3);
+    expect(shade.length).toBeGreaterThanOrEqual(2);
+    // 最后一团是铺满整条雾带的雾体（横半径 70%）。
+    expect(all.at(-1)!.rx).toBeGreaterThanOrEqual(60);
+    for (const lobe of lit) expect(lobe.falloff).toBe(true);
+    expect(new Set(lit.map((lobe) => lobe.rx)).size).toBe(lit.length);
+    expect(new Set(lit.map((lobe) => lobe.px)).size).toBe(lit.length);
+    for (const lobe of all) {
+      expect(
+        lobe.py - lobe.ry,
+        `${lobe.px}% ${lobe.py}%`,
+      ).toBeGreaterThanOrEqual(0);
+      expect(lobe.py + lobe.ry, `${lobe.px}% ${lobe.py}%`).toBeLessThanOrEqual(
+        100,
+      );
+    }
+  });
+
+  it("动效：三层雾各走各的（70 / 90 / 110s，负延迟错开），中层同时慢慢呼吸能见度；只动 transform / opacity，且只在「不减少动态」时开", () => {
+    const noPref = { media: "prefers-reduced-motion: no-preference" };
+    const base = '.weather-scene[data-animated="true"] .weather-fog';
+    const midSelector = `${base}-mid`;
+    const nearSelector = `${base}-near`;
+    for (const selector of [base, midSelector, nearSelector]) {
+      for (const rule of rulesFor(selector)) {
+        expect(rule.media.join(" ")).toContain(
+          "prefers-reduced-motion: no-preference",
+        );
+      }
+    }
+    expect(
+      animationTiming(mergedDeclarations(base, noPref).get("animation")),
+    ).toMatchObject({ name: "weather-fog-drift", duration: "90s" });
+    const mid = mergedDeclarations(midSelector, noPref).get("animation")!;
+    expect(mid).toMatch(
+      /weather-fog-drift 110s ease-in-out -30s infinite alternate/,
+    );
+    expect(mid).toMatch(
+      /weather-fog-breathe 41s ease-in-out -12s infinite alternate/,
+    );
+    const near = mergedDeclarations(nearSelector, noPref);
+    expect(near.get("animation-duration")).toBe("70s");
+    expect(near.get("animation-delay")).toBe("-18s");
+    // 横漂 ±9% 只动 transform；呼吸最淡 0.62、最实 0.95，只动 opacity。
+    const drift = keyframeStops("weather-fog-drift");
+    expect(drift.byPoint.get(0)!.get("transform")).toBe(
+      "translate3d(-9%, 0, 0)",
+    );
+    expect(drift.byPoint.get(100)!.get("transform")).toBe(
+      "translate3d(9%, 0.3rem, 0)",
+    );
+    const breathe = keyframeStops("weather-fog-breathe");
+    for (const point of [0, 100]) {
+      expect([...breathe.byPoint.get(point)!.keys()]).toEqual(["opacity"]);
+      expect([...drift.byPoint.get(point)!.keys()]).toEqual(["transform"]);
+    }
+    expect(breathe.byPoint.get(0)!.get("opacity")).toBe(
+      "calc(var(--weather-opacity) * 0.62)",
+    );
+    expect(breathe.byPoint.get(100)!.get("opacity")).toBe(
+      "calc(var(--weather-opacity) * 0.95)",
+    );
+  });
+
+  it("贴地积雾：浅色从 30%、深色从 42% 起雾，越往下越浓，和近层连成一片；深色站点的雾团与积雾都比浅色淡一档", () => {
+    const ground = blockAfter(`${frame} .weather-scene-wash::before`);
+    expect(ground).toContain("transparent light-dark(30%, 42%)");
+    expect(ground).toContain("var(--fog-soft) light-dark(62%, 68%)");
+    expect(ground).toContain("var(--fog-color) 100%");
+    const dark = mergedDeclarations(`[data-theme="dark"] ${frame}`);
+    expect(dark.get("--fog-color")).toBe("rgb(150 164 184 / 0.36)");
+    expect(dark.get("--fog-soft")).toBe("rgb(176 190 210 / 0.18)");
+    const fallback = mergedDeclarations(`html:not([data-theme]) ${frame}`, {
+      media: "prefers-color-scheme: dark",
+    });
+    expect(fallback.get("--fog-color")).toBe(dark.get("--fog-color"));
+    expect(fallback.get("--fog-soft")).toBe(dark.get("--fog-soft"));
+    // 浅色站点雾更浓；深色不能比基础变量里深色那一档还厚。
+    const base = mergedDeclarations(".weather-scene-frame");
+    expect(alphaOf(dark.get("--fog-color")!)).toBeLessThan(
+      alphaOf(/, [^)]*\)/.exec(base.get("--fog-color")!)![0]),
+    );
+    expect(alphaOf(dark.get("--fog-soft")!)).toBeLessThan(
+      alphaOf(/, [^)]*\)/.exec(base.get("--fog-soft")!)![0]),
+    );
+  });
+
+  it("静态雾（无 JS / reduce）：铺满整幅画面（不在缩进盒子的边上切出直线），同一副雾团构图——7 团雾 + 贴地渐变，不模糊、不裁切", () => {
+    const still = mergedDeclarations(".weather-static-detail-fog");
+    expect(still.get("inset")).toBe("0");
+    expect(still.get("opacity")).toBe("0.9");
+    for (const name of ["filter", "mask-image", "-webkit-mask-image"]) {
+      expect(still.has(name), name).toBe(false);
+    }
+    const background = still.get("background")!;
+    expect(background.match(/radial-gradient\(/g)).toHaveLength(7);
+    expect(background).toContain("linear-gradient(");
+    expect(background).toContain("var(--fog-color) 100%");
+    const all = lobes(background);
+    expect(all.filter((lobe) => lobe.color === "fog-soft").length).toBe(5);
+    expect(all.filter((lobe) => lobe.color === "fog-color").length).toBe(2);
+  });
+});
+
 describe("塔罗占卜：牌、牌堆、翻牌", () => {
   it("单张牌不是卡片：不挂 data-slot=card、不用 bg-card，所以不接天气光边和雨层", () => {
     const card = mergedDeclarations(".tarot-card");
