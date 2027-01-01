@@ -1,7 +1,7 @@
 # 心与君 · 迭代 TODO
 
 > **编写日期**：2026-12-31
-> **线上基线**：`362a716`（`fork/main`，部署于 http://49.234.190.85）
+> **线上基线**：`4d66e8b`（`fork/main`，2027-01-01 部署于 http://49.234.190.85；服务器 `.env` 的 `NEXT_ROUTES` 已含 `/tarot`）
 > **测试基线**：前端 117 个测试文件 / 1584 用例通过（5 跳过）；后端 956 用例通过；tsc / eslint / prettier 干净
 > **来源**：线上 UI/UX 体检（8 个公开页 × 浅/深 × 桌面/手机 = 32 次渲染 + 登录后 9 个后台页），辅以代码核对。截图留在 `C:\Users\Administrator\AppData\Local\Temp\weather-shots\uiux\`。
 >
